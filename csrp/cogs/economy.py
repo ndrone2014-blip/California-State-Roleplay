@@ -121,7 +121,7 @@ class Economy(commands.Cog):
         worth = await self.crypto_value(member.id)
         rank = (await self.bot.db.one("SELECT COUNT(*) + 1 AS r FROM economy WHERE wallet + bank > ?",
                                       (acc["wallet"] + acc["bank"],)))["r"]
-        p = ui.card(f"{ui.e('money')} {member.display_name}'s Balance", lines=[
+        p = ui.card(f"{ui.e('money')} {member.display_name}'s Balance", banner="economy", footer=True, lines=[
             f"**Wallet:** {ui.money(acc['wallet'])}", f"**Bank:** {ui.money(acc['bank'])}",
             f"**Crypto:** {ui.money(worth)}", f"**Net worth:** {ui.money(acc['wallet'] + acc['bank'] + worth)}  ·  Rank **#{rank}**"])
         await self.reply(ctx, p)
@@ -267,7 +267,7 @@ class Economy(commands.Cog):
         rows = await self.bot.db.all("SELECT user_id, wallet + bank AS total FROM economy ORDER BY total DESC LIMIT 10")
         medals = [ui.e("crown"), "🥈", "🥉"]
         lines = [f"{medals[i] if i < 3 else f'`{i + 1}.`'} <@{r['user_id']}> — {ui.money(r['total'])}" for i, r in enumerate(rows)]
-        p = ui.Panel("economy", footer=False)
+        p = ui.Panel("economy")
         p.title(f"{ui.e('crown')} Richest members", 3)
         p.text("\n".join(lines) or "Nobody has money yet.")
         await self.reply(ctx, p)
@@ -441,6 +441,7 @@ class Economy(commands.Cog):
             lines.append(f"{coins()[r['symbol']].get('emoji', '•')} **{r['symbol']}** {r['amount']:,.6f} — {ui.money(value)} "
                          f"({'+' if pl >= 0 else '-'}{ui.money(abs(pl))})")
         p = ui.card(f"{ui.e('chart_up')} {member.display_name}'s Portfolio", "\n".join(lines) or "No crypto yet. Try `buy doge 1k`.",
+                    banner="market", footer=True,
                     lines=[f"**Value:** {ui.money(total)}", f"**Profit/loss:** {'+' if total >= spent else '-'}{ui.money(abs(total - spent))}"]
                     if lines else [])
         await self.reply(ctx, p)

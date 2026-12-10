@@ -124,7 +124,7 @@ class Dispatch(commands.Cog):
     async def incident_panel(self, inc: dict) -> ui.Panel:
         prio = inc.get("priority") or "routine"
         closed = inc["status"] == "closed"
-        p = ui.Panel(None, footer=False, accent_color=0x4F545C if closed else PRIORITY_COLOR.get(prio))
+        p = ui.Panel("dispatch", accent_color=0x4F545C if closed else PRIORITY_COLOR.get(prio))
         src = {"erlc": f"{ui.e('game')} In-game 911", "discord": f"{ui.e('siren')} 911 call",
                "officer": f"{ui.e('police')} Officer report", "manual": f"{ui.e('radio')} Manual"}.get(inc["source"], inc["source"])
         p.text(f"### {PRIORITY_EMOJI.get(prio, '')} Incident #{inc['id']} — {inc.get('nature') or 'Call for service'}\n"
@@ -362,7 +362,7 @@ class Dispatch(commands.Cog):
         inc = await self.svc.get(unit["incident_id"]) if unit.get("incident_id") else None
         where = f" on incident #{inc['id']}, {inc.get('location') or 'location unknown'}" if inc else ""
         role = await self.bot.role("dispatch_unit")
-        p = ui.Panel(None, footer=False, accent_color=0xED4245 if urgency == "emergency" else 0xFAA61A)
+        p = ui.Panel("dispatch", accent_color=0xED4245 if urgency == "emergency" else 0xFAA61A)
         p.text(f"{role.mention + ' ' if role and urgency == 'emergency' else ''}### {ui.e('siren') + ' EMERGENCY ' if urgency == 'emergency' else ui.e('megaphone') + ' '}"
                f"Backup requested\n`{unit['callsign']}` {member.mention} is requesting {'emergency ' if urgency == 'emergency' else ''}"
                f"backup{where}." + (f"\n> {text[:300]}" if text else ""))
@@ -411,7 +411,7 @@ class Dispatch(commands.Cog):
 
     async def calls_panel(self) -> ui.Panel:
         active = await self.svc.active()
-        p = ui.card(f"Active incidents — {len(active)}")
+        p = ui.card(f"{ui.e('radio')} Active incidents — {len(active)}", banner="dispatch", footer=True)
         for i in active[:15]:
             units = await self.svc.units_on(i["id"])
             p.text(f"{PRIORITY_EMOJI.get(i['priority'] or '', '')} **#{i['id']} {i['nature']}** — {i.get('location') or 'unknown'}\n"
@@ -634,7 +634,7 @@ class Dispatch(commands.Cog):
         if channel is None:
             return await ui.respond_text(interaction, "Not set up", "Set the dispatch_board channel with /setup.", ok=False)
         role = await self.bot.role("dispatch_unit")
-        p = ui.Panel(None, footer=False, accent_color=0x5865F2)
+        p = ui.Panel("dispatch", accent_color=0x5865F2)
         p.text(f"{role.mention if role else ''}\n### {ui.e('radio')} {self.agency} broadcast\n> {message}\n-# From {interaction.user.mention}")
         view, files = p.build()
         await channel.send(view=view, files=files, allowed_mentions=discord.AllowedMentions(roles=True))
@@ -648,7 +648,7 @@ class Dispatch(commands.Cog):
         b = await self.svc.add_bolo(kind, subject, reason, plate or "", interaction.user.id)
         channel = await self.bot.channel("bolo") or await self.bot.channel("dispatch_board")
         if channel:
-            p = ui.Panel(None, footer=False, accent_color=0xFAA61A)
+            p = ui.Panel("dispatch", accent_color=0xFAA61A)
             p.text(f"### {ui.e('warning')} BOLO #{b['id']} — {'Vehicle' if kind == 'vehicle' else 'Person'}\n**Subject:** {subject}"
                    + (f"\n**Plate:** `{plate}`" if plate else "") + f"\n**Reason:** {reason}\n-# Issued by {interaction.user.mention}")
             view, files = p.build()

@@ -159,7 +159,7 @@ class Tickets(commands.Cog):
         cat = categories().get(row["category"], {"name": row["category"]})
         log_channel = await self.bot.channel("ticket_logs")
         claimed = f"<@{row['claimed_by']}>" if row["claimed_by"] else "nobody"
-        info = ui.card(f"Ticket closed — {cat['name']}", lines=[
+        info = ui.card(f"{ui.e('lock')} Ticket closed — {cat['name']}", banner="assistance", footer=True, lines=[
             f"**Opened by:** <@{row['user_id']}>", f"**Claimed by:** {claimed}",
             f"**Closed by:** {interaction.user.mention}", f"**Reason:** {reason or 'none'}",
             f"**Opened:** <t:{int(row['created_at'])}:f>"])

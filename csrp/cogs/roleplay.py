@@ -61,7 +61,7 @@ class Roleplay(commands.Cog):
         if kind == "citation":
             lines.append(f"**Fine:** {ui.money(amount)}" + (f" — {paid_note}" if paid_note else ""))
         lines.append(f"**Total records:** {count}")
-        card = ui.Panel(None, footer=False, accent_color=color)
+        card = ui.Panel("records", accent_color=color)
         card.text(f"### {ui.e(icon)} {label} #{rid}")
         card.quote("\n".join(lines))
         card.text(f"-# <t:{int(time.time())}:f>")
@@ -93,7 +93,7 @@ class Roleplay(commands.Cog):
         if not rows:
             return await ui.respond_text(interaction, f"{ui.e('check')} Clean record", f"No records for **{player}**.")
         totals = {k: sum(1 for r in rows if r["kind"] == k) for k in KIND}
-        p = ui.card(f"{ui.e('gavel')} Record — {player}", " · ".join(f"{KIND[k][1]}s: **{n}**" for k, n in totals.items()))
+        p = ui.card(f"{ui.e('gavel')} Record — {player}", banner="records", footer=True, body=" · ".join(f"{KIND[k][1]}s: **{n}**" for k, n in totals.items()))
         p.text("\n".join(f"{ui.e(KIND[r['kind']][0])} `#{r['id']}` <t:{int(r['at'])}:d> {r['details'][:120]}"
                          + (f" ({ui.money(r['amount'])})" if r["amount"] else "") + f" — <@{r['officer_id']}>" for r in rows))
         await ui.respond(interaction, p)
@@ -118,7 +118,7 @@ class Roleplay(commands.Cog):
         await self.bot.db.execute("INSERT INTO vehicles(plate, owner_id, model, color, registered_at) VALUES(?,?,?,?,?) "
                                   "ON CONFLICT(plate) DO UPDATE SET model = excluded.model, color = excluded.color",
                                   (plate, interaction.user.id, model[:60], color[:30], time.time()))
-        await self.bot.log_to("vehicles", ui.card(f"{ui.e('car')} Vehicle registered", lines=[
+        await self.bot.log_to("vehicles", ui.card(f"{ui.e('car')} Vehicle registered", banner="vehicles", footer=True, lines=[
             f"**Owner:** {interaction.user.mention}", f"**Plate:** `{plate}`", f"**Vehicle:** {color} {model}"]))
         await ui.respond_text(interaction, f"{ui.e('car')} Vehicle registered", f"`{plate}` — {color} {model}", ok=True)
 
@@ -140,7 +140,8 @@ class Roleplay(commands.Cog):
         if bolo:
             lines.append(f"{ui.e('warning')} **ACTIVE BOLO #{bolo['id']}:** {bolo['subject']} — {bolo['reason']}")
         flagged = bool(bolo) or bool(row and row["stolen"])
-        await ui.respond(interaction, ui.card(f"{ui.e('car')} Plate `{plate}`", lines=lines, ok=False if flagged else None))
+        await ui.respond(interaction, ui.card(f"{ui.e('car')} Plate `{plate}`", lines=lines, ok=False if flagged else None,
+                                              banner="vehicles", footer=True))
 
     @vehicle.command(name="list", description="Vehicles registered to you (or someone)")
     async def v_list(self, interaction: discord.Interaction, member: Optional[discord.Member] = None):

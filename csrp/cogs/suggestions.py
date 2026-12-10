@@ -37,7 +37,7 @@ class Suggestions(commands.Cog):
     def panel(self, s: dict) -> ui.Panel:
         up, down = json.loads(s["up"]), json.loads(s["down"])
         color, label = STATUS[s["status"]]
-        p = ui.Panel(None, footer=False, accent_color=color)
+        p = ui.Panel("suggestions", accent_color=color)
         p.text(f"### {ui.e('megaphone')} Suggestion #{s['id']}\n-# by <@{s['user_id']}> • <t:{int(s['at'])}:R>")
         p.quote(s["text"])
         total = len(up) + len(down)

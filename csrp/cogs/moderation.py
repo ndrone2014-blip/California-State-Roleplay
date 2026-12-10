@@ -21,12 +21,13 @@ class Moderation(commands.Cog):
         self.bot = bot
 
     async def _log(self, action: str, target: discord.abc.User, mod: discord.abc.User, reason: str, extra: str = "") -> None:
-        await self.bot.log_to("mod_logs", ui.card(f"🔨 {action}", lines=[
+        await self.bot.log_to("mod_logs", ui.card(f"{ui.e('gavel')} {action}", banner="moderation", footer=True, lines=[
             f"**Member:** {target.mention} (`{target.id}`)", f"**Moderator:** {mod.mention}", f"**Reason:** {reason or 'none'}", extra]))
 
     async def _dm(self, target: discord.abc.User, action: str, reason: str) -> None:
         try:
-            view, files = ui.card(f"You were {action} in {ui.brand()}", f"**Reason:** {reason or 'none'}", ok=False).build()
+            view, files = ui.card(f"You were {action} in {ui.brand()}", f"**Reason:** {reason or 'none'}", ok=False,
+                                  banner="moderation", footer=True).build()
             await target.send(view=view, files=files)
         except discord.HTTPException:
             pass

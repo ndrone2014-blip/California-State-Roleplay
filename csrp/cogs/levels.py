@@ -96,7 +96,7 @@ class Levels(commands.Cog):
         medals = ["👑", "🥈", "🥉"]
         lines = [f"{medals[i] if i < 3 else f'`{i + 1}.`'} <@{r['user_id']}> — Level **{r['level']}** ({r['xp']:,} XP)"
                  for i, r in enumerate(rows)]
-        p = ui.Panel("levels", footer=False)
+        p = ui.Panel("levels")
         p.title("Level leaderboard", 3)
         p.text("\n".join(lines) or "Nobody has XP yet.")
         view, files = p.build(timeout=300)

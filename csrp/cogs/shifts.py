@@ -31,7 +31,8 @@ class Shifts(commands.Cog):
         if await self.current(interaction.user.id):
             return await ui.respond_text(interaction, "Already on shift", "End it with `/shift end`.", ok=False)
         await self.bot.db.execute("INSERT INTO shifts(user_id, start) VALUES(?, ?)", (interaction.user.id, time.time()))
-        await self.bot.log_to("shift_logs", ui.card("🟢 Shift started", f"{interaction.user.mention} <t:{int(time.time())}:t>", ok=True))
+        await self.bot.log_to("shift_logs", ui.card(f"{ui.e('online')} Shift started", f"{interaction.user.mention} <t:{int(time.time())}:t>", ok=True,
+                                                    banner="shifts", footer=True))
         await ui.respond_text(interaction, "Shift started", "Have a good shift! 🚓", ok=True)
 
     @shift.command(name="break", description="Start or end a break")
@@ -57,7 +58,7 @@ class Shifts(commands.Cog):
         brk = row["break_s"] + ((now - row["break_start"]) if row["break_start"] else 0)
         await self.bot.db.execute("UPDATE shifts SET end = ?, break_s = ?, break_start = NULL WHERE id = ?", (now, brk, row["id"]))
         worked = now - row["start"] - brk
-        await self.bot.log_to("shift_logs", ui.card("🔴 Shift ended", lines=[f"**Staff:** {interaction.user.mention}",
+        await self.bot.log_to("shift_logs", ui.card(f"{ui.e('offline')} Shift ended", banner="shifts", footer=True, lines=[f"**Staff:** {interaction.user.mention}",
                                                                             f"**Worked:** {hms(worked)}", f"**Breaks:** {hms(brk)}"]))
         await ui.respond_text(interaction, "Shift ended", f"You worked **{hms(worked)}**.", ok=True)
 
@@ -68,7 +69,7 @@ class Shifts(commands.Cog):
             "SELECT user_id, SUM(COALESCE(end, strftime('%s','now')) - start - break_s) AS t FROM shifts WHERE start >= ? "
             "GROUP BY user_id ORDER BY t DESC LIMIT 15", (since,))
         lines = [f"`{i + 1}.` <@{r['user_id']}> — {hms(r['t'] or 0)}" for i, r in enumerate(rows)]
-        p = ui.Panel("shifts", footer=False)
+        p = ui.Panel("shifts")
         p.title("Shift leaderboard (7 days)", 3)
         p.text("\n".join(lines) or "No shifts yet.")
         await ui.respond(interaction, p, ephemeral=False)

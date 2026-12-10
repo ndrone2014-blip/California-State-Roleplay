@@ -102,7 +102,7 @@ class Verification(commands.Cog):
                                          "That Roblox account is linked to another Discord member. Open a ticket if this is wrong.", ok=False)
         code = " ".join(secrets.choice(WORDS) for _ in range(4)) + f" {secrets.randbelow(9000) + 1000}"
         self.pending[interaction.user.id] = {"id": user["id"], "name": user["name"], "code": code, "expires": time.time() + 900}
-        p = ui.card("Almost done!", f"Roblox account: **{user['name']}**")
+        p = ui.card(f"{ui.e('shield')} Almost done!", f"Roblox account: **{user['name']}**", banner="verification", footer=True)
         p.text(f"**1.** Open your Roblox profile → **About** and paste this code:\n```\n{code}\n```"
                "**2.** Save, then press **Check**. You have 15 minutes. You can remove the code afterwards.")
         p.buttons(ui.link_button("Open profile", f"https://www.roblox.com/users/{user['id']}/profile"),
@@ -130,8 +130,8 @@ class Verification(commands.Cog):
             "ON CONFLICT(user_id) DO UPDATE SET roblox_id=excluded.roblox_id, roblox_name=excluded.roblox_name, verified_at=excluded.verified_at",
             (interaction.user.id, pend["id"], pend["name"], time.time()))
         problems = await self.apply(interaction.user, pend["name"])
-        await ui.respond_text(interaction, "You're verified! 🎉",
-                              f"Welcome to {ui.brand()}, **{pend['name']}**." + (f"\n-# {problems}" if problems else ""), ok=True)
+        await ui.respond(interaction, ui.card(f"{ui.e('check')} You're verified!", f"Welcome to {ui.brand()}, **{pend['name']}**."
+                                              + (f"\n-# {problems}" if problems else ""), ok=True, banner="verification", footer=True))
         await self.bot.log_to("bot_logs", ui.card("Member verified", lines=[
             f"**Member:** {interaction.user.mention}", f"**Roblox:** [{pend['name']}](https://www.roblox.com/users/{pend['id']}/profile)"]))
 

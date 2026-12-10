@@ -96,7 +96,7 @@ Then add self roles with `/setup selfrole-add`, level rewards with `/setup level
 ## Customising
 
 * **Text, prices, rules, application questions, ticket categories, economy numbers, coins, prizes, dispatch codes:** edit `config.toml`, restart, then `/panel send <name>` again.
-* **Banners:** made from your logo by `python tools/make_banners.py`. Add a title in the `TITLES` list to create a new one.
+* **Banners:** light-blue style like the reference panels (preview: `assets/banner_sheet.png`), made from your logo by `python tools/make_banners.py` (add `--dark` for a black version). Add a title in the `TITLES` list to create a new one.
 * **Emojis:** drawn by `python tools/make_emojis.py` into `assets/emojis/`. Use them in `config.toml` as `emoji = "csrp:siren"`. After changing the pictures run `/setup emojis-refresh`.
 * **Updating:** `git pull`, then restart. `config.toml`, `.env` and `data/` are never overwritten.
 

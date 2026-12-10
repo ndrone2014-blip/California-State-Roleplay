@@ -124,7 +124,7 @@ class Staff(commands.Cog):
         inf = (await self.bot.db.one("SELECT COUNT(*) AS n FROM infractions WHERE user_id = ? AND active = 1", (member.id,)))["n"]
         changes = await self.bot.db.all("SELECT * FROM staff_changes WHERE user_id = ? ORDER BY id DESC LIMIT 5", (member.id,))
         on_loa = await self.bot.db.one("SELECT end FROM loa WHERE user_id = ? AND status = 'approved' AND end > ?", (member.id, time.time()))
-        p = ui.Panel("staff", footer=False)
+        p = ui.Panel("staff")
         t = int(shift["t"] or 0)
         p.thumb_section(f"### {ui.e('staff')} {member.display_name}\n"
                         f"**Top role:** {member.top_role.mention}\n**Joined:** <t:{int(member.joined_at.timestamp())}:R>",
@@ -156,7 +156,7 @@ class Staff(commands.Cog):
 
     def loa_panel(self, lid: int, member, start: float, end: float, reason: str, status: str, reviewer=None, note: str = "") -> ui.Panel:
         color = {"pending": 0x5865F2, "approved": 0x3BA55D, "denied": 0xED4245, "ended": 0x4F545C}[status]
-        p = ui.Panel(None, footer=False, accent_color=color)
+        p = ui.Panel("loa", accent_color=color)
         p.text(f"### {ui.e('clock')} Leave of Absence #{lid}")
         p.quote(f"**Staff:** {member.mention}\n**From:** <t:{int(start)}:D>\n**Until:** <t:{int(end)}:D>\n**Reason:** {reason}")
         if status == "pending":

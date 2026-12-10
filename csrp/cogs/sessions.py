@@ -168,7 +168,7 @@ class Sessions(commands.Cog):
         view, files = p.build()
         msg = await channel.send(view=view, files=files, allowed_mentions=discord.AllowedMentions(roles=True, users=True))
         await self.bot.db.execute("INSERT INTO sessions_log(kind, by_id, at, note) VALUES(?,?,?,?)", (kind, by.id, time.time(), text[:300]))
-        await self.bot.log_to("session_logs", ui.card(f"Session {kind}", lines=[f"**By:** {by.mention}", f"**Message:** {msg.jump_url}"]))
+        await self.bot.log_to("session_logs", ui.card(f"{ui.e('clock')} Session {kind}", banner="sessions", footer=True, lines=[f"**By:** {by.mention}", f"**Message:** {msg.jump_url}"]))
         return msg
 
     @session.command(name="startup", description="Announce a server start-up (pings Session Notification)")

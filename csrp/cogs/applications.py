@@ -136,7 +136,7 @@ class Applications(commands.Cog):
     def review_panel(self, app_id: int, form: dict, user: discord.abc.User, qa: list[dict], status: str,
                      reviewer: Optional[discord.abc.User] = None, reason: str = "") -> ui.Panel:
         color = {"pending": 0x5865F2, "accepted": 0x3BA55D, "denied": 0xED4245}[status]
-        p = ui.Panel(None, footer=False, accent_color=color)
+        p = ui.Panel("applications", accent_color=color)
         p.thumb_section(f"### {form['name']} #{app_id}\n**Applicant:** {user.mention} (`{user.id}`)\n"
                         f"**Account created:** <t:{int(user.created_at.timestamp())}:R>",
                         user.display_avatar.url)
@@ -182,7 +182,7 @@ class Applications(commands.Cog):
                 except discord.Forbidden:
                     note = " (couldn't give the role: my role is too low)"
         dm = ui.card(f"Your {form['name']} was {'accepted 🎉' if accept else 'denied'}",
-                     f"**{ui.brand()}**" + (f"\n> {reason}" if reason else ""), ok=accept)
+                     f"**{ui.brand()}**" + (f"\n> {reason}" if reason else ""), ok=accept, banner="applications", footer=True)
         try:
             view, files = dm.build()
             await user.send(view=view, files=files)

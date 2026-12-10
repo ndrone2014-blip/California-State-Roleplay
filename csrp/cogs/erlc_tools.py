@@ -204,7 +204,7 @@ class ERLCTools(commands.Cog):
         for p in snap.players:
             teams[p.team or "Civilian"] = teams.get(p.team or "Civilian", 0) + 1
         queue = (snap.raw or {}).get("Queue")
-        p = ui.card(f"{ui.e('logo')} " + (snap.name or cfg("erlc", "server_name", default="Server")), lines=[
+        p = ui.card(f"{ui.e('logo')} " + (snap.name or cfg("erlc", "server_name", default="Server")), banner="sessions", footer=True, lines=[
             f"**Players:** {snap.current_players or len(snap.players)}/{snap.max_players or '?'}",
             f"**In queue:** {len(queue) if isinstance(queue, list) else 'n/a'}",
             f"**Staff in game:** {len(staff_in_game(snap))}",
@@ -245,7 +245,7 @@ class ERLCTools(commands.Cog):
                                        f"postal {loc.postal}" if loc and loc.postal else None] if x) or "unknown"
         records = (await self.bot.db.one("SELECT COUNT(*) AS n FROM records WHERE player = ? COLLATE NOCASE", (pl.name,)))["n"]
         linked = await self.bot.db.one("SELECT user_id FROM verifications WHERE roblox_id = ?", (pl.roblox_id,)) if pl.roblox_id else None
-        p = ui.card(f"{ui.e('people')} {pl.name}", lines=[
+        p = ui.card(f"{ui.e('people')} {pl.name}", banner="sessions", footer=True, lines=[
             f"**Discord:** <@{linked['user_id']}>" if linked else "**Discord:** not verified",
             f"**Team:** {pl.team or 'Civilian'}" + (f" · **Callsign:** `{pl.callsign}`" if pl.callsign else ""),
             f"**Location:** {where}",

@@ -161,7 +161,7 @@ class Challenge(commands.Cog):
         row = await self.bot.db.one("SELECT * FROM challenge WHERE user_id = ?", (member.id,)) or {"count": 0, "prize_index": 0}
         plist = prizes()
         nxt = plist[row["prize_index"]] if row["prize_index"] < len(plist) else None
-        p = ui.card(f"{member.display_name}'s messages", lines=[
+        p = ui.card(f"{ui.e('crown')} {member.display_name}'s messages", banner="leaderboard", footer=True, lines=[
             f"**Counted:** {row['count']:,}",
             f"**Next prize:** {nxt['prize']} at {int(nxt['at']):,} ({max(0, int(nxt['at']) - row['count']):,} to go)" if nxt else "All prizes won!"])
         view, files = p.build(timeout=300)
