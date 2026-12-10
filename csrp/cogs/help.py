@@ -65,5 +65,23 @@ class Help(commands.Cog):
         await ui.respond_text(interaction, "🏓 Pong!", f"{round(self.bot.latency * 1000)} ms", ok=True)
 
 
+class Sync(commands.Cog):
+    """Type -sync (or @Bot sync) as an admin to re-register the slash commands right away."""
+
+    def __init__(self, bot: CSRPBot):
+        self.bot = bot
+
+    @commands.command(name="sync")
+    @commands.guild_only()
+    async def sync(self, ctx: commands.Context):
+        if not await self.bot.has_role(ctx.author, "management"):
+            return await ctx.reply("❌ Only admins can sync commands.", mention_author=False)
+        msg = await ctx.reply("⏳ Syncing slash commands…", mention_author=False)
+        report = await self.bot.sync_commands()
+        await msg.edit(content="✅ Slash commands synced:\n" + "\n".join(f"• {r}" for r in report)
+                       + "\n-# If they still don't show, fully close and reopen Discord (Ctrl+R on PC).")
+
+
 async def setup(bot: CSRPBot):
+    await bot.add_cog(Sync(bot))
     await bot.add_cog(Help(bot))

@@ -111,13 +111,31 @@ class CSRPBot(commands.Bot):
             except Exception:
                 log.exception("Failed to load cog %s", name)
         self.tree.on_error = self.on_app_command_error
-        if settings.guild_id:
-            guild = discord.Object(settings.guild_id)
-            self.tree.copy_global_to(guild=guild)
-            synced = await self.tree.sync(guild=guild)
-            log.info("Synced %d slash commands to the server", len(synced))
-        else:
-            log.warning("GUILD_ID is not set in .env: slash commands were not synced")
+        self._synced = False
+        log.info("Loaded %d slash commands (%s)", len(self.tree.get_commands()),
+                 ", ".join(sorted(c.name for c in self.tree.get_commands())))
+
+    async def sync_commands(self) -> list[str]:
+        """Register the slash commands in every server the bot is in (instant), so a missing or wrong
+        GUILD_ID can't leave the server without commands. Returns a line per server for logs / -sync."""
+        report = []
+        for g in self.guilds:
+            try:
+                self.tree.copy_global_to(guild=g)
+                synced = await self.tree.sync(guild=g)
+                report.append(f"{g.name}: {len(synced)} commands")
+                log.info("Synced %d slash commands to %s (%s)", len(synced), g.name, g.id)
+            except discord.Forbidden:
+                report.append(f"{g.name}: missing access — re-invite the bot with the applications.commands scope")
+                log.error("No permission to add slash commands in %s. Re-invite the bot with the bot + "
+                          "applications.commands scopes.", g.name)
+            except discord.HTTPException as e:
+                report.append(f"{g.name}: failed ({e.status}) {e.text[:200]}")
+                log.error("Slash command sync failed in %s: %s %s", g.name, e.status, e.text)
+        if not self.guilds:
+            report.append("The bot isn't in any server yet — invite it first.")
+            log.warning("The bot is not in any server: invite it, then restart or run -sync.")
+        return report
 
     async def sync_emojis(self, *, replace: bool = False) -> int:
         """Upload assets/emojis/*.png as application emojis (csrp_<name>) so every panel can use them.
@@ -155,8 +173,14 @@ class CSRPBot(commands.Bot):
 
     async def on_ready(self) -> None:
         log.info("Logged in as %s (%s)", self.user, self.user.id if self.user else "?")
-        if settings.guild_id and self.get_guild(settings.guild_id) is None:
-            log.error("The bot is not in the server set as GUILD_ID (%s). Check .env and invite the bot.", settings.guild_id)
+        if not getattr(self, "_synced", True):
+            self._synced = True
+            await self.sync_commands()
+        if not settings.guild_id:
+            log.warning("GUILD_ID is not set in .env — using the first server the bot is in.")
+        elif self.get_guild(settings.guild_id) is None:
+            log.error("GUILD_ID (%s) doesn't match a server the bot is in — using %s instead. Fix GUILD_ID in .env.",
+                      settings.guild_id, self.guilds[0].name if self.guilds else "none")
         others = [g.name for g in self.guilds if g.id != settings.guild_id]
         if settings.guild_id and others:
             log.warning("This bot is built for one server; it is also in: %s", ", ".join(others))
@@ -164,6 +188,9 @@ class CSRPBot(commands.Bot):
                                                              name=cfg("bot", "status", default="California State Roleplay")))
 
     async def on_guild_join(self, guild: discord.Guild) -> None:
+        if not settings.guild_id or self.get_guild(settings.guild_id) is None:
+            await self.sync_commands()
+            return
         # One-server bot: leave any other server it gets added to (only once the real server is confirmed).
         if settings.guild_id and guild.id != settings.guild_id and self.get_guild(settings.guild_id) is not None:
             log.warning("Leaving %s: this bot only runs in California State Roleplay", guild.name)
@@ -172,7 +199,8 @@ class CSRPBot(commands.Bot):
     # ------------------------------------------------------------------ server objects
     @property
     def guild(self) -> Optional[discord.Guild]:
-        return self.get_guild(settings.guild_id) if settings.guild_id else (self.guilds[0] if self.guilds else None)
+        g = self.get_guild(settings.guild_id) if settings.guild_id else None
+        return g or (self.guilds[0] if self.guilds else None)
 
     async def channel(self, key: str):
         cid = await self.db.get(f"channel:{key}")
