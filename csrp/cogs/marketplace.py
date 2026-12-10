@@ -36,8 +36,7 @@ class Marketplace(commands.Cog):
             key = cfg("marketplace", "purchase_ticket", default="general")
             if tickets is None:
                 return await ui.respond_text(interaction, "Unavailable", "Tickets are not enabled.", ok=False)
-            from .tickets import ReasonModal
-            await interaction.response.send_modal(ReasonModal(tickets, key))
+            await tickets.ask_urgency(interaction, key)
 
 
 async def setup(bot: CSRPBot):

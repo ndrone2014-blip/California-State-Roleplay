@@ -15,8 +15,9 @@ An all-in-one ER:LC bot built for **one server: California State Roleplay**. Eve
 | 🚨 **Dispatch** | People describe emergencies in plain English in the dispatch channel. The dispatcher understands spelling mistakes, slang and 10-codes, asks for a missing location, merges duplicate calls and posts an **incident card** with Respond / Clear me / Add info / Close buttons. `/911` form. **In-game ER:LC 911 calls appear automatically** and close when the call ends. Units: `/unit register`, status by command or by typing (`10-8`, `show me en route to 4`, `on scene`, `clear`, `requesting backup`, `10-99`). Live **unit status board**, BOLOs, backup requests, reminders for calls nobody took. AI is optional. |
 | 🗓️ **Sessions** | Live panel: player count, queue, staff in game, Online/Offline status, Quick-Join, Session Notification role toggle. `/session startup`, `shutdown`, `boost`, `vote` (voters are pinged at start-up). |
 | 🎮 **ER:LC tools** | `/erlc status`, `players`, `player` (team, callsign, postal, wanted stars, records, linked Discord), `wanted`, `staff`, `command`, `announce`, `kick`, `ban`. Join / leave / kill / command / mod-call logs. **Rotating in-game announcements** while the server is online. **Live stat voice channels** (players in game, member count). |
-| 📝 **Applications** | Dropdown of forms (staff, LEO, Fire/EMS — edit in `config.toml`), up to 10 questions in pop-up forms, review card with **Accept / Deny + reason**, result by DM, role on accept, cooldown, blacklist, open/close forms. |
-| 🎫 **Assistance tickets** | General / High Rank / Senior High Rank categories, private channels, claim, close with reason, transcript to a log channel and DM. |
+| 📝 **Applications (in DMs)** | **Staff, LAPD, CHP, LAFD, Caltrans and Communications** forms with detailed knowledge and **scenario questions**. The bot asks one question at a time **in DMs** (answer-length checks, yes/no questions, `cancel`, time limits), then the applicant reviews and submits. Staff get a review card with the applicant's Roblox account, account age, previous applications and the **full transcript file**, and Accept / Deny with feedback; the result and role arrive by DM. Cooldowns, blacklist, open/close forms, `/apply`. |
+| 🏛️ **Departments** | Professional profiles for LAPD, CHP, LAFD, Caltrans and Communications: overview, motto, divisions, chain of command, requirements, and an **Apply** button that starts the DM application. |
+| 🎫 **Tickets** | 9 categories (General, Player Report, Staff Report, Ban Appeal, Department, Partnerships, Purchases, Bot Issue, Management), each with its own questions and handler role. **Urgency** (Low / Normal / High / Urgent, shown in the channel name; Urgent pings management), **Claim / Unclaim**, **Request close** (the other side confirms, auto-closes after 24 h with no answer), **Close** with reason, transcript file in the log, DM summary with a **1–5 star rating**, `/ticket stats`. |
 | 🛒 **Marketplace** | Pricing and TOS buttons, Purchase opens a ticket. |
 | ✅ **Verification** | Free Roblox verification with a profile code (no Melonly/RoVer key needed): verified role, nickname, `/whois`. |
 | 📜 **Regulations** | Panel with a dropdown + buttons: **ER:LC Rules, Discord Rules, Discord TOS & Guidelines, Roblox TOS, Department Guidelines**. Tapping one opens the rules privately (only you can see them). Fully editable in `config.toml`. |
@@ -31,7 +32,7 @@ An all-in-one ER:LC bot built for **one server: California State Roleplay**. Eve
 | ⭐ **Levels** | XP for chatting, black **level-up cards** (`2 → 3`), rank cards, leaderboard, role rewards. |
 | 🏆 **Message challenge** | Live leaderboard with progress bars, prize milestones, latest winners, anti-spam rules (5+ characters, 8 s apart, no repeats/mashing, deleted messages don't count). |
 | 🔥 **Roast chat** | Playful AI roasts in a roast channel (kept PG-13, never about who someone is). Built-in lines if no AI key. |
-| 🛡️ **Moderation & staff** | warn / warnings / timeout / kick / ban / purge / slowmode with logs and DMs; staff **shifts** with breaks and a leaderboard. |
+| 🛡️ **Moderation & staff** | Warn, timeout, kick, ban and unban all **DM the member** (kicks and bans DM *before* the action) with a **case number**, the reason, the moderator and how to appeal. Automatic timeout every 3rd warning, `/case`, `/modlogs`, purge, slowmode. In-game `/erlc kick` and `/erlc ban` DM verified players too. Staff **shifts** with breaks and a leaderboard. |
 | 👋 **Welcome** | Welcome card with banner and join roles. |
 
 All commands: `/help` in Discord.
@@ -101,6 +102,15 @@ Then add self roles with `/setup selfrole-add`, level rewards with `/setup level
 * **Updating:** `git pull`, then restart. `config.toml`, `.env` and `data/` are never overwritten.
 
 Data is stored in `data/csrp.db` (SQLite) — back this file up.
+
+---
+
+## Tests
+
+```
+python -m unittest discover -s tests -v
+```
+32 automated checks: the dispatch brain (911 reports, follow-up questions, duplicate calls, unit status, attach/clear, backup, 10-codes), money/XP/spam helpers, database upgrades, config limits (Discord text and form limits), and that every banner, emoji and button handler exists. They need no Discord connection.
 
 ---
 

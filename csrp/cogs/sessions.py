@@ -74,6 +74,12 @@ class Sessions(commands.Cog):
     @commands.Cog.listener()
     async def on_erlc_snapshot(self, snap) -> None:
         st = await self.state()
+        if st["players"] != getattr(self, "_last_players", object()):
+            self._last_players = st["players"]
+            try:
+                await self._presence(st)
+            except discord.HTTPException:
+                pass
         sig = (st["online"], st["players"], st["queue"], st["staff"])
         # refresh when something changed, and at most every 30 s (each edit re-uploads the banner)
         if sig == self.last_sig or time.time() - self.last_refresh < 30:
@@ -81,17 +87,14 @@ class Sessions(commands.Cog):
         was_online = self.last_sig[0] if self.last_sig else None
         self.last_sig, self.last_refresh = sig, time.time()
         await self.bot.refresh_panel("sessions")
-        try:
-            await self._presence(st)
-        except discord.HTTPException:
-            pass
         if was_online is True and not st["online"]:
             await self.bot.db.set("session:state", {"status": "offline", "at": time.time()})
 
     async def _presence(self, st: dict) -> None:
-        name = (f"{st['players']} players in {cfg('branding', 'short_name', default='CSRP')}" if st["online"]
-                else cfg("bot", "status", default=ui.brand()))
-        await self.bot.change_presence(activity=discord.Activity(type=discord.ActivityType.watching, name=name))
+        """Watching "California State Roleplay | 12 People in Game"."""
+        base = cfg("bot", "status", default=ui.brand())
+        name = f"{base} | {st['players'] or 0} People in Game" if st["live"] else base
+        await self.bot.change_presence(activity=discord.Activity(type=discord.ActivityType.watching, name=name[:128]))
 
     # ---------------------------------------------------------------- buttons
     async def on_component(self, interaction: discord.Interaction, args: list[str]) -> None:

@@ -73,6 +73,21 @@ CREATE TABLE IF NOT EXISTS shifts (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id
 """
 
 
+# Columns added after the first release: (table, column, type). Added automatically to older databases.
+MIGRATIONS = [
+    ("tickets", "urgency", "TEXT DEFAULT 'normal'"),
+    ("tickets", "subject", "TEXT"),
+    ("tickets", "fields", "TEXT DEFAULT '{}'"),
+    ("tickets", "rating", "INTEGER"),
+    ("tickets", "message_id", "INTEGER"),
+    ("tickets", "close_requested_by", "INTEGER"),
+]
+EXTRA_TABLES = """
+CREATE TABLE IF NOT EXISTS mod_cases (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, mod_id INTEGER, action TEXT,
+    reason TEXT, duration INTEGER, at REAL);
+"""
+
+
 class Database:
     def __init__(self, path: Path):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -80,6 +95,11 @@ class Database:
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA journal_mode=WAL")
         self.conn.executescript(SCHEMA)
+        self.conn.executescript(EXTRA_TABLES)
+        for table, column, kind in MIGRATIONS:
+            have = {r[1] for r in self.conn.execute(f"PRAGMA table_info({table})")}
+            if column not in have:
+                self.conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
         self._lock = asyncio.Lock()
 
     # ---------------------------------------------------------------- raw

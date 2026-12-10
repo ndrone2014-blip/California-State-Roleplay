@@ -129,6 +129,12 @@ class Panel:
         self.items.append(discord.ui.MediaGallery(discord.MediaGalleryItem(f"attachment://{file.filename}")))
         return self
 
+    def file(self, file: discord.File) -> "Panel":
+        """Attach a downloadable file (e.g. a transcript) shown inside the container."""
+        self.extra_files.append(file)
+        self.items.append(discord.ui.File(f"attachment://{file.filename}"))
+        return self
+
     # -------------------------------------------------------------- output
     def build(self, *, timeout: Optional[float] = None) -> tuple[discord.ui.LayoutView, list[discord.File]]:
         files: list[discord.File] = []

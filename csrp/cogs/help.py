@@ -22,10 +22,11 @@ SECTIONS = [
                        "`/erlc announce` · `/erlc kick` · `/erlc ban`"),
     ("csrp:gavel Roleplay records", "`/record arrest` · `/record citation` · `/record warning` · `/record lookup` · "
                                     "`/vehicle register` · `/vehicle lookup` · `/vehicle stolen` · `/vehicle list`"),
-    ("csrp:megaphone Community", "`/suggest` · giveaways (`/giveaway start|end|reroll`) · Regulations panel · `/whois`"),
+    ("csrp:application Applications", "`/apply` — LAPD, CHP, LAFD, Caltrans, Communications or Staff. The questions are asked in your DMs."),
+    ("csrp:megaphone Community", "`/suggest` · giveaways (`/giveaway start|end|reroll`) · Regulations & Departments panels · `/whois`"),
     ("csrp:clock Sessions (staff)", "`/session startup` · `/session shutdown` · `/session boost` · `/session vote` · `/session history`"),
     ("csrp:shield Staff", "`/warn` · `/warnings` · `/timeout` · `/kick` · `/ban` · `/purge` · `/shift start|break|end` · "
-                         "`/ticket add|remove|close` · `/loa request|end|list` · `/staff profile|infractions`"),
+                         "`/case` · `/modlogs` · `/ticket add|remove|rename|close|stats` · `/loa request|end|list` · `/staff profile|infractions`"),
     ("csrp:crown Management", "`/staff promote` · `/staff demote` · `/staff infract` · `/staff revoke` · LOA approvals"),
     ("csrp:lock Admin", "`/setup channel` · `/setup role` · `/setup view` · `/setup selfrole-add` · `/setup levelrole` · "
                 "`/setup emojis` · `/panel send` · `/panel send-all` · `/applications toggle` · `/economy give|take|reset` · `/challenge reset`"),

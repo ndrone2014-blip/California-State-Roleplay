@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 import random
-import re
 import time
 from typing import Optional
 
@@ -13,13 +12,7 @@ from discord.ext import commands, tasks
 
 from .. import ui
 from ..bot import CSRPBot, staff_only
-
-
-def parse_duration(text: str) -> Optional[int]:
-    total = 0
-    for n, unit in re.findall(r"(\d+)\s*([smhdw])", text.lower()):
-        total += int(n) * {"s": 1, "m": 60, "h": 3600, "d": 86400, "w": 604800}[unit]
-    return total or None
+from ..util import parse_duration
 
 
 class Giveaways(commands.Cog):

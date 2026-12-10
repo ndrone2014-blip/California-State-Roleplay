@@ -1,7 +1,6 @@
 """Message Challenge: a live leaderboard of real messages with prize milestones."""
 from __future__ import annotations
 
-import re
 import time
 from typing import Optional
 
@@ -12,22 +11,11 @@ from discord.ext import commands, tasks
 from .. import ui
 from ..bot import CSRPBot, management_only
 from ..settings import cfg
+from ..util import looks_like_spam
 
 
 def prizes() -> list[dict]:
     return sorted(cfg("challenge", "prizes", default=[]), key=lambda p: int(p["at"]))
-
-
-def looks_like_spam(text: str) -> bool:
-    t = re.sub(r"<a?:\w+:\d+>|<@!?\d+>|https?://\S+", "", text.lower()).strip()
-    letters = re.sub(r"[^a-z]", "", t)
-    if len(letters) < 3:
-        return True
-    if len(set(letters)) <= 2:                       # "aaaaaa", "hahahaha"
-        return True
-    if re.search(r"[bcdfghjklmnpqrstvwxz]{6,}", letters):   # keyboard mash "sdfghjk"
-        return True
-    return False
 
 
 class Challenge(commands.Cog):

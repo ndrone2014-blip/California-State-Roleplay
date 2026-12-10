@@ -12,19 +12,7 @@ from discord.ext import commands
 from .. import images, ui
 from ..bot import CSRPBot, management_only
 from ..settings import cfg
-
-
-def xp_for_next(level: int) -> int:
-    return 5 * level * level + 50 * level + 100
-
-
-def level_from_xp(total: int) -> tuple[int, int, int]:
-    """total XP -> (level, xp into this level, xp needed for the next level)"""
-    level = 0
-    while total >= xp_for_next(level):
-        total -= xp_for_next(level)
-        level += 1
-    return level, total, xp_for_next(level)
+from ..util import level_from_xp, xp_for_next
 
 
 class Levels(commands.Cog):

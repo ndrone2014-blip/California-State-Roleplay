@@ -297,11 +297,30 @@ class ERLCTools(commands.Cog):
     @staff_only()
     async def kick(self, interaction: discord.Interaction, player: str, reason: Optional[str] = None):
         await self.run_cmd.callback(self, interaction, f":kick {player}" + (f" {reason}" if reason else ""))
+        await self.notify_player(player, "kicked from the in-game server", reason, interaction.user)
 
     @erlc.command(name="ban", description="Ban a player from the private server (staff)")
     @staff_only()
-    async def ban(self, interaction: discord.Interaction, player: str):
+    async def ban(self, interaction: discord.Interaction, player: str, reason: Optional[str] = None):
         await self.run_cmd.callback(self, interaction, f":ban {player}")
+        await self.notify_player(player, "banned from the in-game server", reason, interaction.user)
+
+    async def notify_player(self, roblox_name: str, what: str, reason: Optional[str], mod: discord.abc.User) -> None:
+        """DM the player's Discord account when their Roblox account is verified here."""
+        row = await self.bot.db.one("SELECT user_id FROM verifications WHERE roblox_name = ? COLLATE NOCASE", (roblox_name.strip(),))
+        g = self.bot.guild
+        member = g.get_member(row["user_id"]) if row and g else None
+        if not member:
+            return
+        p = ui.card(f"{ui.e('gavel')} You were {what}", f"**{ui.brand()}** · Roblox account **{roblox_name}**", ok=False,
+                    banner="moderation", footer=True, lines=[f"**Reason:** {reason or 'No reason given'}",
+                                                             f"**Moderator:** {mod}" if cfg("moderation", "show_moderator", default=True) else "",
+                                                             cfg("moderation", "appeal_text", default="")])
+        try:
+            view, files = p.build()
+            await member.send(view=view, files=files)
+        except discord.HTTPException:
+            pass
 
 
 async def setup(bot: CSRPBot):

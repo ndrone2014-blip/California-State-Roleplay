@@ -24,6 +24,7 @@ TITLES = {
     "economy": "ECONOMY", "market": "CRYPTO MARKET", "levels": "LEVELS", "dispatch": "DISPATCH", "welcome": "WELCOME",
     "regulations": "REGULATIONS", "staff": "STAFF", "moderation": "MODERATION", "shifts": "SHIFTS", "giveaway": "GIVEAWAY",
     "records": "RECORDS", "suggestions": "SUGGESTIONS", "vehicles": "VEHICLES", "loa": "LEAVE OF ABSENCE",
+    "departments": "DEPARTMENTS", "tickets": "SUPPORT TICKET",
 }
 SUB_PLAIN, SUB_SCRIPT = "Experience More in", "California"
 TAG_BOLD, TAG_LIGHT = "CALIFORNIA STATE", "ROLEPLAY"

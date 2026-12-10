@@ -7,7 +7,7 @@
 
 [bot]
 prefix = "-"                                 # prefix commands, e.g. -bal, -buy doge 100
-status = "California State Roleplay"         # "Watching ..."
+status = "California State Roleplay"         # "Watching California State Roleplay | 12 People in Game"
 
 [branding]
 server_name = "California State Roleplay"
@@ -39,7 +39,8 @@ links = [
   { key = "marketplace", emoji = "csrp:money", text = "Purchase paid advertisements and custom roles, or donate to support the server." },
   { key = "assistance", emoji = "csrp:ticket", text = "Open a support ticket for any reason and our team will help you." },
   { key = "sessions", emoji = "csrp:game", text = "Join our sessions here and vote for a server start-up." },
-  { key = "applications", emoji = "csrp:application", text = "Apply for a staff position and help us grow." },
+  { key = "departments", emoji = "csrp:police", text = "Meet LAPD, CHP, LAFD, Caltrans and Communications." },
+  { key = "applications", emoji = "csrp:application", text = "Apply for a department or the staff team (in your DMs)." },
   { key = "dispatch", emoji = "csrp:siren", text = "Call 911 or talk to dispatch." },
 ]
 self_roles_text = "By assigning a self role, you can be notified when certain updates or events occur."
@@ -202,89 +203,322 @@ boost_text = "The server needs players! Hop in and help us fill up the server."
 startup_ingame = "Session started! Welcome to California State Roleplay."   # in-game :m message on start-up
 
 # ---------------------------------------------------------------------------- applications
+# Applications run in DMs: the bot asks one question at a time, the applicant replies in the DM.
+# Question types: "short" (one line), "long" (needs min_long_chars), "yesno". Up to 25 questions per form.
 [applications]
 intro = """
-Want to join the California State Roleplay staff team? Complete the application below and give accurate, detailed answers. Every application is read by the high-ranking team, so take your time.
-To start, choose a form from the dropdown.
+Want to join the California State Roleplay team? Pick a form from the dropdown below. The application takes place in your **DMs** — the bot will ask you one question at a time.
+Every application is read by the department's command staff, so take your time and give detailed, realistic answers.
 """
 requirements = """
-You must be 13 or older.
-Have your Roblox username, user ID and timezone ready, along with anything else that supports your application.
+You must be 13 or older and verified in our server.
+Your DMs must be open (Privacy Settings → allow direct messages from server members).
+Have your Roblox username, timezone and availability ready.
 """
-footer = "You will get the outcome by DM, so please be patient. Trolling or false information means a permanent blacklist."
-cooldown_hours = 24                          # how long someone must wait after being denied
+footer = "You will receive the outcome by DM. Trolling, AI-written answers or false information means a permanent blacklist."
+cooldown_hours = 48                          # wait time after a denial
+question_timeout_minutes = 15                # how long the bot waits for each answer
+min_long_chars = 60                          # minimum length for "long" answers
+require_verified = true                      # applicants must have verified their Roblox account
 
-# Each form: up to 10 questions (shown as two pages of 5). style = "short" or "long".
 [[applications.forms]]
 key = "staff"
-name = "Staff Application"
-description = "Apply to join the moderation team."
+name = "Staff Team"
+description = "Moderate the server, run sessions and help the community."
 emoji = "csrp:shield"
 accept_role = ""                             # role ID given on acceptance (optional)
 questions = [
-  { label = "Roblox username", style = "short" },
-  { label = "Roblox user ID", style = "short" },
-  { label = "Age and timezone", style = "short" },
-  { label = "Why do you want to be staff?", style = "long" },
-  { label = "Previous staff experience", style = "long" },
-  { label = "Someone is RDMing in game. What do you do?", style = "long" },
-  { label = "A member reports a staff member to you. What do you do?", style = "long" },
-  { label = "How active can you be each week?", style = "short" },
+  { section = "About you", q = "What is your Roblox username?", type = "short" },
+  { section = "About you", q = "What is your timezone, and how many hours per week can you be active as staff?", type = "short" },
+  { section = "About you", q = "Are you 13 years of age or older?", type = "yesno" },
+  { section = "About you", q = "Do you have any previous staff experience in ER:LC or other Discord/Roblox communities? Name the server, your rank and what you did.", type = "long" },
+  { section = "Motivation", q = "Why do you want to join the California State Roleplay staff team, and what makes you a better choice than other applicants?", type = "long" },
+  { section = "Knowledge", q = "In your own words, explain RDM, VDM, FRP and NLR.", type = "long" },
+  { section = "Knowledge", q = "What is the difference between a warning, a kick and a ban, and when would you use each one?", type = "long" },
+  { section = "Scenario", q = "You are the only staff member in game. A player is randomly killing other players at the spawn. Walk us through exactly what you do, step by step.", type = "long" },
+  { section = "Scenario", q = "Your close friend breaks a rule in game and asks you to let it slide. How do you handle it?", type = "long" },
+  { section = "Scenario", q = "You see another staff member abusing their in-game commands (for example killing players for fun). What do you do?", type = "long" },
+  { section = "Scenario", q = "Three moderator calls come in at once: an RDMer, a player stuck in a wall, and someone being harassed in chat. In what order do you handle them, and why?", type = "long" },
+  { section = "Scenario", q = "A member argues with your punishment publicly in general chat and gets others involved. How do you respond?", type = "long" },
+  { section = "Scenario", q = "A member DMs you saying they're being harassed by another member and sends screenshots. What are your next steps?", type = "long" },
+  { section = "Final", q = "Is there anything else you would like the high-ranking team to know about you?", type = "long" },
+  { section = "Final", q = "Do you understand that false information or AI-written answers will result in a permanent blacklist?", type = "yesno" },
 ]
 
 [[applications.forms]]
-key = "leo"
-name = "Law Enforcement Application"
-description = "Join California Highway Patrol or a sheriff's office."
+key = "lapd"
+name = "Los Angeles Police Department"
+description = "Patrol the city, answer 911 calls and keep LA safe."
 emoji = "csrp:police"
 accept_role = ""
 questions = [
-  { label = "Roblox username", style = "short" },
-  { label = "Department you want to join", style = "short" },
-  { label = "What does 10-4 and 10-8 mean?", style = "long" },
-  { label = "Explain how you would conduct a traffic stop", style = "long" },
-  { label = "Why should we accept you?", style = "long" },
+  { section = "About you", q = "What is your Roblox username?", type = "short" },
+  { section = "About you", q = "What is your timezone, and how many hours per week can you patrol?", type = "short" },
+  { section = "About you", q = "Describe any previous law enforcement roleplay experience (server, department, rank).", type = "long" },
+  { section = "Motivation", q = "Why do you want to join the LAPD specifically, rather than another department?", type = "long" },
+  { section = "Knowledge", q = "What do the following mean: 10-4, 10-8, 10-97, 10-23 and 10-99?", type = "long" },
+  { section = "Knowledge", q = "Explain the difference between Code 1, Code 2 and Code 3 responses, and when you would use lights and sirens.", type = "long" },
+  { section = "Knowledge", q = "Explain the use-of-force continuum in your own words.", type = "long" },
+  { section = "Scenario", q = "Walk us through a routine traffic stop from start to finish: radio traffic, positioning, approach and how you end the stop.", type = "long" },
+  { section = "Scenario", q = "You run a plate and it comes back stolen. The vehicle has two occupants. How do you conduct the stop?", type = "long" },
+  { section = "Scenario", q = "During a stop the driver jumps out and runs on foot. What do you do, and what do you tell dispatch?", type = "long" },
+  { section = "Scenario", q = "You are on a traffic stop when a shots-fired call comes in two blocks away. How do you handle both?", type = "long" },
+  { section = "Scenario", q = "A civilian keeps driving recklessly past you to bait you into a chase. How do you respond in character and out of character?", type = "long" },
+  { section = "Final", q = "Do you agree to follow the LAPD chain of command and department guidelines?", type = "yesno" },
 ]
 
 [[applications.forms]]
-key = "fire"
-name = "Fire & EMS Application"
-description = "Join California Fire & EMS."
+key = "chp"
+name = "California Highway Patrol"
+description = "Enforce traffic laws on the freeways and highways of California."
+emoji = "csrp:car"
+accept_role = ""
+questions = [
+  { section = "About you", q = "What is your Roblox username?", type = "short" },
+  { section = "About you", q = "What is your timezone, and how many hours per week can you patrol?", type = "short" },
+  { section = "About you", q = "Describe any previous law enforcement or highway patrol roleplay experience.", type = "long" },
+  { section = "Motivation", q = "Why do you want to be a CHP trooper, and what do you think makes the CHP different from the LAPD?", type = "long" },
+  { section = "Knowledge", q = "When is a PIT maneuver allowed? List the conditions you would check first.", type = "long" },
+  { section = "Knowledge", q = "What do 10-50, 10-55 and 10-80 mean, and what is the CHP's main jurisdiction?", type = "long" },
+  { section = "Scenario", q = "You clock a vehicle doing 120 mph on the freeway. Describe the stop from the moment you see it.", type = "long" },
+  { section = "Scenario", q = "You suspect a driver is under the influence. How do you investigate and what tests do you roleplay?", type = "long" },
+  { section = "Scenario", q = "A multi-vehicle collision blocks three freeway lanes with injuries. What are your priorities and who do you request?", type = "long" },
+  { section = "Scenario", q = "A pursuit you started leaves the freeway and enters the city. How do you coordinate with the LAPD?", type = "long" },
+  { section = "Scenario", q = "The suspect in your pursuit is driving into oncoming traffic. Do you continue the pursuit? Explain.", type = "long" },
+  { section = "Final", q = "Do you agree to follow the CHP chain of command and pursuit policy?", type = "yesno" },
+]
+
+[[applications.forms]]
+key = "lafd"
+name = "Los Angeles Fire Department"
+description = "Fight fires, run rescues and provide emergency medical care."
 emoji = "csrp:fire"
 accept_role = ""
 questions = [
-  { label = "Roblox username", style = "short" },
-  { label = "Why do you want to join Fire & EMS?", style = "long" },
-  { label = "How would you handle a multi-vehicle collision?", style = "long" },
-  { label = "How active can you be each week?", style = "short" },
+  { section = "About you", q = "What is your Roblox username?", type = "short" },
+  { section = "About you", q = "What is your timezone, and how many hours per week can you be on shift?", type = "short" },
+  { section = "About you", q = "Describe any previous fire, EMS or rescue roleplay experience.", type = "long" },
+  { section = "Motivation", q = "Why do you want to join the LAFD?", type = "long" },
+  { section = "Knowledge", q = "What is a size-up, and what should your first radio report on scene include?", type = "long" },
+  { section = "Knowledge", q = "Explain the difference between BLS and ALS care, and give an example of each.", type = "long" },
+  { section = "Scenario", q = "You arrive first at a two-story house fire with a report of someone trapped. Walk us through your actions.", type = "long" },
+  { section = "Scenario", q = "A multi-vehicle collision with a driver pinned in their car. How do you manage the scene and the patient?", type = "long" },
+  { section = "Scenario", q = "You are dispatched to an unconscious person who is not breathing. Describe your patient care until transport.", type = "long" },
+  { section = "Scenario", q = "You are called to treat a gunshot victim but the shooter may still be nearby. What do you do?", type = "long" },
+  { section = "Scenario", q = "A brush fire is spreading toward homes. What resources do you request and how do you protect the structures?", type = "long" },
+  { section = "Final", q = "Do you agree to follow the LAFD chain of command and fire/EMS guidelines?", type = "yesno" },
 ]
 
+[[applications.forms]]
+key = "caltrans"
+name = "Caltrans (DOT)"
+description = "Keep California's roads clear: tows, road hazards and traffic control."
+emoji = "csrp:warning"
+accept_role = ""
+questions = [
+  { section = "About you", q = "What is your Roblox username?", type = "short" },
+  { section = "About you", q = "What is your timezone, and how many hours per week can you work?", type = "short" },
+  { section = "Motivation", q = "Why do you want to join Caltrans?", type = "long" },
+  { section = "Scenario", q = "A disabled vehicle is blocking the freeway's fast lane. Describe how you secure the scene and remove it.", type = "long" },
+  { section = "Scenario", q = "Police ask you to tow a vehicle from an active crime scene. What do you check before touching it?", type = "long" },
+  { section = "Scenario", q = "Explain how you set up traffic control (cones, signs, positioning) for a crash on a city street.", type = "long" },
+  { section = "Scenario", q = "Someone asks you to block a road so they can escape the police. What do you do?", type = "long" },
+  { section = "Final", q = "Do you agree to follow the Caltrans guidelines and chain of command?", type = "yesno" },
+]
+
+[[applications.forms]]
+key = "communications"
+name = "Communications (Dispatch)"
+description = "Answer 911 calls and coordinate every unit on the radio."
+emoji = "csrp:radio"
+accept_role = ""
+questions = [
+  { section = "About you", q = "What is your Roblox username?", type = "short" },
+  { section = "About you", q = "What is your timezone, and how many hours per week can you dispatch?", type = "short" },
+  { section = "About you", q = "Describe any previous dispatching experience.", type = "long" },
+  { section = "Knowledge", q = "What information must you get from every 911 caller before sending units?", type = "long" },
+  { section = "Knowledge", q = "Explain good radio etiquette for a dispatcher.", type = "long" },
+  { section = "Scenario", q = "An officer calls a 10-99 while you're taking a 911 call about a car crash. What do you do, in order?", type = "long" },
+  { section = "Scenario", q = "Three calls come in at once: a robbery in progress, a noise complaint and a medical emergency. How do you prioritize and who do you send?", type = "long" },
+  { section = "Scenario", q = "A caller is panicking and can't give a location. How do you calm them down and find out where they are?", type = "long" },
+  { section = "Final", q = "Do you agree to follow the Communications guidelines and chain of command?", type = "yesno" },
+]
+
+# ---------------------------------------------------------------------------- departments
+# Shown on the Departments panel (/panel send departments). Each one has an Apply button that starts its DM application.
+[departments_panel]
+title = "Departments of California State Roleplay"
+intro = """
+Every department in California State Roleplay is run by a dedicated command staff with its own ranks, training and standards. Pick a department below to read about it and apply — the details open privately, only you can see them.
+"""
+
+[[departments]]
+key = "lapd"
+short = "LAPD"
+name = "Los Angeles Police Department"
+emoji = "csrp:police"
+motto = "To Protect and to Serve"
+application = "lapd"
+overview = """
+The Los Angeles Police Department is the primary law enforcement agency of the city. Officers patrol the streets, answer 911 calls, conduct traffic enforcement and investigate crimes from petty theft to armed robbery. LAPD officers are expected to be professional, use proper radio traffic and follow the use-of-force continuum at all times.
+"""
+divisions = ["Patrol Division", "Traffic Division", "Metropolitan Division (SWAT)", "K-9 Unit", "Air Support Division"]
+ranks = ["Chief of Police", "Deputy Chief", "Captain", "Lieutenant", "Sergeant", "Officer III", "Officer II", "Officer I", "Probationary Officer"]
+requirements = ["Verified in the server", "Pass the LAPD application", "Complete academy training and a ride-along", "Active at least 3 hours per week"]
+
+[[departments]]
+key = "chp"
+short = "CHP"
+name = "California Highway Patrol"
+emoji = "csrp:car"
+motto = "Safety, Service and Security"
+application = "chp"
+overview = """
+The California Highway Patrol enforces traffic laws on the state's freeways and highways. Troopers stop speeders and impaired drivers, work collisions, lead high-speed pursuits under strict policy and assist city agencies whenever a call reaches the freeway.
+"""
+divisions = ["Patrol", "Motor Unit", "Commercial Enforcement", "Air Operations", "Special Response Team"]
+ranks = ["Commissioner", "Deputy Commissioner", "Chief", "Captain", "Lieutenant", "Sergeant", "Senior Trooper", "Trooper", "Cadet"]
+requirements = ["Verified in the server", "Pass the CHP application", "Complete pursuit and PIT training", "Active at least 3 hours per week"]
+
+[[departments]]
+key = "lafd"
+short = "LAFD"
+name = "Los Angeles Fire Department"
+emoji = "csrp:fire"
+motto = "Serving with Courage, Integrity and Pride"
+application = "lafd"
+overview = """
+The Los Angeles Fire Department responds to fires, rescues, hazardous conditions and medical emergencies across the city. Firefighters and paramedics work as crews, perform size-ups on arrival, treat and transport patients, and work alongside law enforcement on every major scene.
+"""
+divisions = ["Fire Suppression", "Emergency Medical Services", "Urban Search & Rescue", "Hazardous Materials", "Air Operations"]
+ranks = ["Fire Chief", "Deputy Chief", "Battalion Chief", "Captain", "Engineer", "Firefighter/Paramedic", "Firefighter", "Probationary Firefighter"]
+requirements = ["Verified in the server", "Pass the LAFD application", "Complete fire and EMS training", "Active at least 3 hours per week"]
+
+[[departments]]
+key = "caltrans"
+short = "Caltrans"
+name = "California Department of Transportation"
+emoji = "csrp:warning"
+motto = "Keeping California Moving"
+application = "caltrans"
+overview = """
+Caltrans keeps the roads clear and safe. Crews tow disabled and impounded vehicles, clear road hazards, set up traffic control at collisions and assist police and fire on scene.
+"""
+divisions = ["Roadside Assistance", "Towing & Recovery", "Traffic Management"]
+ranks = ["Director", "Deputy Director", "District Supervisor", "Senior Operator", "Operator", "Trainee"]
+requirements = ["Verified in the server", "Pass the Caltrans application", "Active at least 2 hours per week"]
+
+[[departments]]
+key = "communications"
+short = "Comms"
+name = "California Communications Center"
+emoji = "csrp:radio"
+motto = "The Voice Behind Every Response"
+application = "communications"
+overview = """
+The Communications Center answers every 911 call and coordinates all units on the radio. Dispatchers gather caller information, prioritize calls, assign units, track statuses and handle priority traffic such as a 10-99.
+"""
+divisions = ["911 Call Taking", "Police Dispatch", "Fire/EMS Dispatch"]
+ranks = ["Communications Director", "Communications Supervisor", "Senior Dispatcher", "Dispatcher", "Trainee Dispatcher"]
+requirements = ["Verified in the server", "Pass the Communications application", "Clear radio etiquette", "Active at least 2 hours per week"]
+
 # ---------------------------------------------------------------------------- tickets
+# Flow: pick a category -> pick an urgency -> fill a short form -> a private ticket channel opens.
+# Each category: role = the /setup role key that handles it. fields = up to 3 extra questions for that category.
 [tickets]
 intro = """
-Need assistance? Feel free to open a ticket by choosing one of our options below and a support member will help you as soon as possible. Please do not ping any staff member in the ticket and wait for them to arrive and assist you.
+Need assistance? Open a ticket by choosing a category below. You'll choose how urgent it is and fill a short form, then a private channel opens with our team. Please do not ping staff members in your ticket — they will be with you as soon as possible.
 """
 response_time = "10 minutes"
+max_open_per_user = 3
+auto_close_hours = 24                        # after a close request, close automatically if nobody answers (0 = off)
 
 [[tickets.categories]]
 key = "general"
 name = "General Support"
 emoji = "csrp:ticket"
-description = "Questions that our lower ranks are able to handle."
-role = "support"                             # /setup role key that can see these tickets
+description = "Questions or help that our support team can handle."
+role = "support"
 
 [[tickets.categories]]
-key = "high"
-name = "High Rank Support"
+key = "player_report"
+name = "Player Report"
+emoji = "csrp:warning"
+description = "Report a player for breaking the rules in game or in Discord."
+role = "support"
+fields = [
+  { label = "Player's Roblox / Discord username", style = "short" },
+  { label = "Rule(s) broken", style = "short" },
+  { label = "Evidence (links to clips or screenshots)", style = "long", required = false },
+]
+
+[[tickets.categories]]
+key = "staff_report"
+name = "Staff Report"
 emoji = "csrp:staff"
-description = "Reports on staff members."
+description = "Report a staff member. Handled privately by High Rank."
 role = "high_rank"
+fields = [
+  { label = "Staff member's username", style = "short" },
+  { label = "What happened?", style = "long" },
+  { label = "Evidence (links to clips or screenshots)", style = "long", required = false },
+]
 
 [[tickets.categories]]
-key = "senior"
-name = "Senior High Rank Support"
+key = "ban_appeal"
+name = "Ban / Punishment Appeal"
+emoji = "csrp:gavel"
+description = "Appeal an in-game or Discord punishment."
+role = "senior_high_rank"
+fields = [
+  { label = "Punishment & when it happened", style = "short" },
+  { label = "Why should it be removed?", style = "long" },
+]
+
+[[tickets.categories]]
+key = "department"
+name = "Department Support"
+emoji = "csrp:police"
+description = "LAPD, CHP, LAFD, Caltrans and Communications questions."
+role = "department_heads"
+fields = [
+  { label = "Department (LAPD, CHP, LAFD, Caltrans, Comms)", style = "short" },
+]
+
+[[tickets.categories]]
+key = "partnership"
+name = "Partnerships"
+emoji = "csrp:link"
+description = "Partner your server with California State Roleplay."
+role = "partnership_team"
+fields = [
+  { label = "Server name & invite link", style = "short" },
+  { label = "Member count", style = "short" },
+  { label = "What does your server offer?", style = "long" },
+]
+
+[[tickets.categories]]
+key = "purchase"
+name = "Purchases & Marketplace"
+emoji = "csrp:money"
+description = "Buy paid ads, custom roles, or ask about a purchase."
+role = "management"
+fields = [
+  { label = "What would you like to buy?", style = "short" },
+]
+
+[[tickets.categories]]
+key = "bot"
+name = "Bot / Technical Issue"
+emoji = "csrp:info"
+description = "Something with the bot or server isn't working."
+role = "management"
+
+[[tickets.categories]]
+key = "management"
+name = "Management / SHR"
 emoji = "csrp:shield"
-description = "Issues that only our SHR team is able to handle."
+description = "Issues only our Senior High Rank team can handle."
 role = "senior_high_rank"
 
 # ---------------------------------------------------------------------------- marketplace
@@ -307,7 +541,7 @@ tos = """
 3. We may remove any advertisement that breaks our rules, without a refund.
 4. Prices may change at any time; your purchase price is locked once paid.
 """
-purchase_ticket = "general"                  # the ticket category opened by the "Purchase" button
+purchase_ticket = "purchase"                 # the ticket category opened by the "Purchase" button
 
 # ---------------------------------------------------------------------------- verification
 [verification]
@@ -321,6 +555,14 @@ set_nickname = true                          # change the member's nickname to t
 [welcome]
 enabled = true
 text = "Welcome to **California State Roleplay**, {mention}! You are member **#{count}**. Verify in {verification} to get started."
+
+# ---------------------------------------------------------------------------- moderation
+[moderation]
+show_moderator = true                        # show the moderator's name in the DM members receive
+appeal_text = "Open a **Ban / Punishment Appeal** ticket in our server, or contact Senior High Rank if you were banned."
+rejoin_invite = ""                           # e.g. https://discord.gg/yourinvite (sent with kicks and unbans)
+auto_timeout_warnings = 3                    # every 3rd warning gives an automatic timeout (0 = off)
+auto_timeout_minutes = 60
 
 # ---------------------------------------------------------------------------- economy
 [economy]
@@ -436,7 +678,7 @@ roles = [
 # ---------------------------------------------------------------------------- dispatch (from Hive Dispatch)
 [dispatch]
 agency = "California Dispatch"
-departments = ["CHP", "LASD", "LAPD", "CAL FIRE", "EMS", "Caltrans"]
+departments = ["LAPD", "CHP", "LAFD", "Caltrans", "Communications"]
 repeat_unassigned_minutes = 3                # re-ping the board for calls nobody took (0 = off)
 close_erlc_calls_when_gone = true            # close in-game 911 incidents when the call disappears in game
 status_codes = [

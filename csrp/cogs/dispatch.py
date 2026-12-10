@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import re
 import time
 from typing import Optional
 
@@ -26,20 +25,12 @@ from ..ai.manager import AIUnavailable
 from ..bot import CSRPBot, staff_only
 from ..dispatch import nlu, phrases
 from ..dispatch.phrases import KIND_LABEL, PRIORITY_COLOR, PRIORITY_EMOJI, PRIORITY_LABEL, PRIORITY_RANK
+from ..dispatch.engine import Outcome, DispatchEngine
 from ..dispatch.service import DispatchService
 from ..settings import cfg
 
 log = logging.getLogger(__name__)
 
-STATUS_WORDS = {
-    "10-8": ["10-8", "10 8", "available", "in service", "back in service", "show me available"],
-    "10-7": ["10-7", "10 7", "out of service", "off duty", "end of watch"],
-    "10-6": ["10-6", "10 6", "busy"],
-    "10-97": ["10-97", "10 97", "en route", "enroute", "on my way", "responding"],
-    "10-23": ["10-23", "10 23", "on scene", "arrived", "on location"],
-    "10-15": ["10-15", "10 15", "transporting", "in custody"],
-    "10-99": ["10-99", "10 99", "officer down", "officer needs help", "panic", "shots fired at me"],
-}
 TEAM_KINDS = {"police": {"law"}, "sheriff": {"law"}, "fire": {"fire", "ems"}, "ems": {"ems"}, "dot": {"dot"}}
 AI_PARSE = (
     "You read messages sent to a roleplay 911 dispatcher (Roblox ER:LC, California). Return ONLY JSON: "
@@ -103,7 +94,7 @@ class Dispatch(commands.Cog):
     def __init__(self, bot: CSRPBot):
         self.bot = bot
         self.svc = DispatchService(bot.db)
-        self.pending: dict[int, dict] = {}            # caller -> partial report awaiting location / nature
+        self.engine = DispatchEngine(self.svc, status_codes, self.ai_parse)
         self.erlc_responders: dict[str, tuple] = {}   # erlc key -> responders shown on the card
         self.reminded: dict[int, float] = {}
         self.board_dirty = True
@@ -227,27 +218,26 @@ class Dispatch(commands.Cog):
                   ui.button("Active calls", ui.cid("dispatch", "calls"), emoji="csrp:radio"))
         return p
 
-    # ================================================================ reports (civilians)
-    async def report(self, member: discord.abc.User, text: str, *, location: Optional[str] = None, source: str = "discord",
-                     analysis: Optional[nlu.Analysis] = None) -> tuple[dict, bool]:
-        a = analysis or nlu.analyze(text)
-        loc = location or a.location
-        category = a.category
-        nature = a.nature or (text[:60] if not a.incident_type else "Call for service")
-        priority = a.incident_type.priority if a.incident_type else "medium"
-        kinds = a.kinds()
-        caller = getattr(member, "display_name", str(member))
-        dup = await self.svc.find_duplicate(category, loc)
-        if dup:
-            await self.svc.add_note(dup["id"], f"Caller {caller}", text[:500])
-            await self.refresh_card(dup["id"])
-            return dup, True
-        if a.injuries and PRIORITY_RANK.get(priority, 0) < PRIORITY_RANK["high"]:
-            priority = "high"
-        inc = await self.svc.create(source=source, nature=nature, category=category, location=loc, description=text,
-                                    caller=caller, caller_id=member.id, priority=priority, kinds=kinds, created_by=member.id)
-        await self.post_card(inc)
-        return inc, False
+    # ================================================================ reports (civilians) — logic in dispatch/engine.py
+    async def apply(self, outcome: Outcome, member: Optional[discord.abc.User] = None) -> None:
+        """Carry out what the engine decided: post / refresh cards, backup requests, board update."""
+        if outcome.created:
+            await self.post_card(outcome.created)
+        for iid in dict.fromkeys(i for i in outcome.refresh if i):
+            await self.refresh_card(iid)
+        if outcome.backup and member is not None:
+            unit = await self.svc.unit(member.id)
+            if unit:
+                await self.request_backup(member, unit, outcome.backup["urgency"], outcome.backup["text"])
+        if outcome.board_changed or outcome.created or outcome.refresh:
+            self.board_dirty = True
+
+    async def report(self, member: discord.abc.User, text: str, *, location: Optional[str] = None,
+                     source: str = "discord") -> tuple[dict, bool]:
+        out = await self.engine.report(member.id, getattr(member, "display_name", str(member)), text, location=location, source=source)
+        await self.apply(out, member)
+        inc = out.created or await self.svc.get(out.merged_into)
+        return inc, out.merged_into is not None
 
     async def ai_parse(self, text: str) -> Optional[dict]:
         if not (self.bot.ai and self.bot.ai.enabled):
@@ -277,83 +267,9 @@ class Dispatch(commands.Cog):
                 pass
 
     async def handle_text(self, member: discord.Member, text: str) -> str:
-        unit = await self.svc.unit(member.id)
-        if unit and (nlu.looks_like_officer_request(text) or self._status_in(text) or re.search(r"\b(clear|detach|attach|backup)\b", text, re.I)):
-            return await self.officer_traffic(member, unit, text)
-        # civilian report, possibly finishing an earlier one
-        pend = self.pending.pop(member.id, None)
-        if pend and time.time() - pend["at"] < 180:
-            text = f"{pend['text']}. {text}"
-        a = nlu.analyze(text)
-        if a.incident_type is None:
-            ai = await self.ai_parse(text)
-            if ai and ai.get("is_emergency") and ai.get("nature"):
-                prio = ai.get("priority") if ai.get("priority") in PRIORITY_RANK else "medium"
-                loc = ai.get("location") or a.location
-                if not loc:
-                    self.pending[member.id] = {"text": text, "at": time.time()}
-                    return f"Copy, {str(ai['nature']).lower()}. What is the location? A street, landmark or postal works."
-                kinds = {k for k in ai.get("departments") or [] if k in KIND_LABEL} or {"law"}
-                inc = await self.svc.create(source="discord", nature=str(ai["nature"])[:80], category=None, location=str(loc)[:150],
-                                            description=text, caller=member.display_name, caller_id=member.id, priority=prio,
-                                            kinds=kinds, created_by=member.id)
-                await self.post_card(inc)
-                return phrases.call_received(inc)
-        question = a.follow_up()
-        if question and len(text) < 400:
-            if a.incident_type is None and not a.location and not pend and not re.search(r"\b(911|help|emergency|report)\b", text, re.I):
-                return ""      # small talk in the dispatch channel: stay quiet
-            self.pending[member.id] = {"text": text, "at": time.time()}
-            return question
-        inc, merged = await self.report(member, text, analysis=a)
-        return phrases.duplicate(inc) if merged else phrases.call_received(inc)
-
-    # ================================================================ unit traffic
-    def _status_in(self, text: str) -> Optional[str]:
-        t = text.lower()
-        for code, words in STATUS_WORDS.items():
-            if code in status_codes() and any(re.search(rf"(?<![\w-]){re.escape(w)}(?![\w-])", t) for w in words):
-                return code
-        return None
-
-    async def officer_traffic(self, member: discord.Member, unit: dict, text: str) -> str:
-        t = text.lower()
-        cs = unit["callsign"]
-        num = re.search(r"(?:incident|call|#|to|attach)\s*#?\s*(\d{1,6})\b", t)
-        code = self._status_in(t)
-        if re.search(r"\b(backup|10-78|10-32)\b", t) or code == "10-99":
-            await self.request_backup(member, unit, "emergency" if code == "10-99" or "emergency" in t else "routine", text)
-            if code == "10-99":
-                await self.svc.set_status(member.id, "10-99")
-                self.board_dirty = True
-            return f"Copy {cs}, backup requested{' — priority traffic' if code == '10-99' else ''}. Units are being notified."
-        if num and (code in {None, "10-97", "10-23"} or "attach" in t):
-            inc = await self.svc.get(int(num.group(1)))
-            if not inc or inc["status"] == "closed":
-                return f"{cs}, incident #{num.group(1)} isn't an active call."
-            prev = await self.svc.attach(member.id, inc["id"])
-            if code == "10-23":
-                await self.svc.set_status(member.id, "10-23")
-            await self.refresh_card(inc["id"])
-            if prev:
-                await self.refresh_card(prev)
-            return phrases.ack_attach(cs, inc)
-        if re.search(r"\b(clear|detach)\b", t) and code not in {"10-8", "10-7"}:
-            iid = await self.svc.detach(member.id)
-            if iid:
-                await self.refresh_card(iid)
-            self.board_dirty = True
-            return f"Copy {cs}, clear" + (f" of incident #{iid}" if iid else "") + ", showing you 10-8."
-        if code:
-            cleared = await self.svc.set_status(member.id, code)
-            if cleared:
-                await self.refresh_card(cleared)
-            elif unit["incident_id"]:
-                await self.refresh_card(unit["incident_id"])
-            self.board_dirty = True
-            s = status_codes().get(code, {})
-            return phrases.ack_status(cs, code, s.get("label", ""))
-        return phrases.ask_again()
+        out = await self.engine.handle(member.id, member.display_name, text)
+        await self.apply(out, member)
+        return out.reply
 
     async def request_backup(self, member: discord.Member, unit: dict, urgency: str, text: str = "") -> None:
         channel = await self.bot.channel("dispatch_board") or await self.bot.channel("dispatch")

@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import math
 import random
-import re
 import time
 from typing import Optional
 
@@ -18,6 +17,7 @@ from discord.ext import commands, tasks
 from .. import images, ui
 from ..bot import CSRPBot, management_only
 from ..settings import cfg
+from ..util import parse_amount
 
 TICK_SECONDS = 300
 MAX_BAL = int(cfg("economy", "max_balance", default=1_000_000_000_000))
@@ -29,25 +29,6 @@ def coins() -> dict[str, dict]:
 
 class NotEnough(Exception):
     pass
-
-
-def parse_amount(raw: str, available: float) -> int:
-    """'all', 'half', '50%', '10k', '1.5m', '2,500' -> int. Raises ValueError for anything invalid."""
-    s = (raw or "").strip().lower().replace(",", "").replace("_", "")
-    if s in {"all", "max", "everything"}:
-        return int(available)
-    if s == "half":
-        return int(available // 2)
-    m = re.fullmatch(r"(\d+(?:\.\d+)?)%", s)
-    if m:
-        return int(available * min(float(m.group(1)), 100) / 100)
-    m = re.fullmatch(r"(\d+(?:\.\d+)?)([kmb]?)", s)
-    if not m:
-        raise ValueError("Enter a number like `500`, `10k`, `1.5m`, `half` or `all`.")
-    value = float(m.group(1)) * {"": 1, "k": 1e3, "m": 1e6, "b": 1e9}[m.group(2)]
-    if not math.isfinite(value):
-        raise ValueError("That number is too large.")
-    return int(value)
 
 
 def fmt_price(v: float) -> str:

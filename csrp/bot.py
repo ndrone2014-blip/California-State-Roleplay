@@ -21,7 +21,7 @@ log = logging.getLogger("csrp")
 COGS = [
     "setup", "information", "verification", "sessions", "applications", "tickets", "marketplace",
     "economy", "levels", "challenge", "roast", "dispatch", "erlc_tools", "moderation", "shifts",
-    "welcome", "help", "regulations", "roleplay", "staff", "giveaways", "suggestions",
+    "welcome", "help", "regulations", "roleplay", "staff", "giveaways", "suggestions", "departments",
 ]
 
 # Channel and role keys used by /setup. key -> description
@@ -59,6 +59,7 @@ CHANNEL_KEYS = {
     "stats_players": "Voice channel renamed to the live player count",
     "stats_members": "Voice channel renamed to the member count",
     "staff_team": "Live staff team list panel",
+    "departments": "Departments panel (profiles + Apply buttons)",
 }
 ROLE_KEYS = {
     "verified": "Given after Roblox verification",
@@ -74,6 +75,8 @@ ROLE_KEYS = {
     "loa": "Given while a staff member is on leave of absence",
     "giveaway_ping": "Pinged when a giveaway starts (optional)",
     "leo": "Law enforcement (can file arrests/citations; optional)",
+    "partnership_team": "Handles Partnership tickets",
+    "department_heads": "Handles Department tickets (department command staff)",
 }
 
 Handler = Callable[[discord.Interaction, list[str]], Awaitable[None]]
