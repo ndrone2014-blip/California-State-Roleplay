@@ -51,7 +51,7 @@ All commands: `/help` in Discord.
 1. Install **Python 3.11 or newer** from <https://www.python.org/downloads/> (tick *Add Python to PATH*).
 2. Download this repo (`git clone https://github.com/ndrone2014-blip/California-State-Roleplay`).
 3. Double-click **`setup.bat`**. It installs everything and creates `.env` and `config.toml`.
-4. Open `.env` and fill in `DISCORD_TOKEN`, `GUILD_ID` (right-click your server → Copy Server ID) and `OWNER_IDS`. Add `ERLC_SERVER_KEY` for live sessions and in-game 911 calls, and any free AI key (optional).
+4. Open `.env` (or save an `env.txt` — the bot reads either) and fill in `DISCORD_TOKEN`, `GUILD_ID` (right-click your server → Copy Server ID) and `OWNER_IDS`. Add `ERLC_SERVER_KEY` for live sessions and in-game 911 calls, and any free AI key (optional).
 5. Double-click **`start.bat`**. It restarts the bot automatically if it ever stops.
 
 ### 3. Configure in Discord

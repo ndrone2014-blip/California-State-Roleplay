@@ -1,4 +1,6 @@
 .env
+env.txt
+.env.txt
 config.toml
 data/
 logs/
@@ -8,3 +10,4 @@ __pycache__/
 venv/
 .vscode/
 .idea/
+out/

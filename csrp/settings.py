@@ -22,7 +22,11 @@ BANNERS = ASSETS / "banners"
 FONTS = ASSETS / "fonts"
 
 if load_dotenv is not None:
-    load_dotenv(ROOT / ".env")
+    # ".env" is the usual name; "env.txt" also works (easier to make on Windows/phones).
+    for _name in (".env", "env.txt", ".env.txt"):
+        if (ROOT / _name).exists():
+            load_dotenv(ROOT / _name)
+            break
 
 
 def _s(name: str, default: str = "") -> str:
