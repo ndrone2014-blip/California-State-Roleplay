@@ -177,7 +177,9 @@ class CSRPBot(commands.Bot):
             self._synced = True
             await self.sync_commands()
         if not settings.guild_id:
-            log.warning("GUILD_ID is not set in .env — using the first server the bot is in.")
+            if self.guild:
+                log.info("Running in %s (%s). Tip: put GUILD_ID=%s in .env to lock the bot to this server.",
+                         self.guild.name, self.guild.id, self.guild.id)
         elif self.get_guild(settings.guild_id) is None:
             log.error("GUILD_ID (%s) doesn't match a server the bot is in — using %s instead. Fix GUILD_ID in .env.",
                       settings.guild_id, self.guilds[0].name if self.guilds else "none")
