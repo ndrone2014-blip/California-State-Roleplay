@@ -1,0 +1,169 @@
+"""Components V2 builders: every panel is one container with a banner on top and the footer strip at the bottom,
+the same layout as the example screenshots.
+
+    p = Panel("sessions")
+    p.title("California State Roleplay Sessions")
+    p.quote("Welcome to ...")
+    p.buttons(link_button("Quick-Join", url))
+    view, files = p.build()
+    await channel.send(view=view, files=files)
+"""
+from __future__ import annotations
+
+from typing import Iterable, Optional
+
+import discord
+
+from .settings import BANNERS, cfg
+
+# Custom-ID prefix for every persistent component. The bot routes "csrp:<area>:..." to the cog that owns <area>.
+PREFIX = "csrp"
+
+
+def cid(*parts) -> str:
+    return ":".join([PREFIX, *[str(p) for p in parts]])[:100]
+
+
+def accent() -> Optional[int]:
+    raw = str(cfg("branding", "accent_color", default="") or "").lstrip("#")
+    try:
+        return int(raw, 16) if raw else None
+    except ValueError:
+        return None
+
+
+def brand() -> str:
+    return cfg("branding", "server_name", default="California State Roleplay")
+
+
+def banner_file(key: str) -> Optional[discord.File]:
+    path = BANNERS / f"{key}.png"
+    return discord.File(path, filename=f"{key}.png") if path.exists() else None
+
+
+def quote(text: str) -> str:
+    return "\n".join("> " + line if line.strip() else ">" for line in text.strip().splitlines())
+
+
+def money(n: float | int) -> str:
+    sym = cfg("economy", "currency_symbol", default="💵")
+    return f"{sym} {int(round(n)):,}"
+
+
+class Panel:
+    def __init__(self, banner: Optional[str] = None, *, footer: bool = True, accent_color: Optional[int] = None):
+        self.banner = banner
+        self.footer = footer and (BANNERS / "footer.png").exists()
+        self.items: list[discord.ui.Item] = []
+        self.accent = accent_color if accent_color is not None else accent()
+        self.extra_files: list[discord.File] = []
+
+    # -------------------------------------------------------------- content
+    def text(self, content: str) -> "Panel":
+        content = content.strip()
+        while content:   # TextDisplay limit is 4000 characters
+            self.items.append(discord.ui.TextDisplay(content[:3900]))
+            content = content[3900:]
+        return self
+
+    def title(self, text: str, level: int = 2) -> "Panel":
+        return self.text(f"{'#' * level} {text}")
+
+    def quote(self, text: str) -> "Panel":
+        return self.text(quote(text))
+
+    def sep(self, *, visible: bool = True, large: bool = False) -> "Panel":
+        self.items.append(discord.ui.Separator(visible=visible, spacing=discord.SeparatorSpacing.large if large
+                                               else discord.SeparatorSpacing.small))
+        return self
+
+    def section(self, text: str, accessory: discord.ui.Item) -> "Panel":
+        self.items.append(discord.ui.Section(discord.ui.TextDisplay(text), accessory=accessory))
+        return self
+
+    def thumb_section(self, text: str, url: str) -> "Panel":
+        return self.section(text, discord.ui.Thumbnail(url))
+
+    def buttons(self, *buttons: discord.ui.Item) -> "Panel":
+        buttons = [b for b in buttons if b is not None]
+        for i in range(0, len(buttons), 5):
+            self.items.append(discord.ui.ActionRow(*buttons[i:i + 5]))
+        return self
+
+    def select(self, select: discord.ui.Select) -> "Panel":
+        self.items.append(discord.ui.ActionRow(select))
+        return self
+
+    def image(self, file: discord.File) -> "Panel":
+        self.extra_files.append(file)
+        self.items.append(discord.ui.MediaGallery(discord.MediaGalleryItem(f"attachment://{file.filename}")))
+        return self
+
+    # -------------------------------------------------------------- output
+    def build(self, *, timeout: Optional[float] = None) -> tuple[discord.ui.LayoutView, list[discord.File]]:
+        files: list[discord.File] = []
+        children: list[discord.ui.Item] = []
+        if self.banner:
+            f = banner_file(self.banner)
+            if f:
+                files.append(f)
+                children.append(discord.ui.MediaGallery(discord.MediaGalleryItem(f"attachment://{f.filename}")))
+                children.append(discord.ui.Separator(spacing=discord.SeparatorSpacing.small))
+        children.extend(self.items)
+        files.extend(self.extra_files)
+        if self.footer:
+            f = banner_file("footer")
+            files.append(f)
+            children.append(discord.ui.MediaGallery(discord.MediaGalleryItem("attachment://footer.png")))
+        view = discord.ui.LayoutView(timeout=timeout)
+        view.add_item(discord.ui.Container(*children, accent_colour=self.accent))
+        return view, files
+
+
+def card(title: str, body: str = "", *, banner: Optional[str] = None, footer: bool = False, ok: Optional[bool] = None,
+         lines: Iterable[str] = ()) -> Panel:
+    """Small response card (no banner by default), like the economy 'Withdrawal' card."""
+    color = None
+    if ok is True:
+        color = 0x3BA55D
+    elif ok is False:
+        color = 0xED4245
+    p = Panel(banner, footer=footer, accent_color=color)
+    p.text(f"### {title}" + (f"\n{body}" if body else ""))
+    lines = [ln for ln in lines if ln]
+    if lines:
+        p.quote("\n".join(lines))
+    return p
+
+
+async def respond(interaction: discord.Interaction, panel: Panel, *, ephemeral: bool = True) -> None:
+    view, files = panel.build(timeout=600)
+    if interaction.response.is_done():
+        await interaction.followup.send(view=view, files=files, ephemeral=ephemeral)
+    else:
+        await interaction.response.send_message(view=view, files=files, ephemeral=ephemeral)
+
+
+async def respond_text(interaction: discord.Interaction, title: str, body: str = "", *, ok: Optional[bool] = None,
+                       ephemeral: bool = True) -> None:
+    await respond(interaction, card(title, body, ok=ok), ephemeral=ephemeral)
+
+
+def link_button(label: str, url: str, emoji: Optional[str] = None) -> Optional[discord.ui.Button]:
+    if not url:
+        return None
+    return discord.ui.Button(style=discord.ButtonStyle.link, label=label, url=url, emoji=emoji)
+
+
+def button(label: str, custom_id: str, *, style: discord.ButtonStyle = discord.ButtonStyle.secondary,
+           emoji: Optional[str] = None, disabled: bool = False) -> discord.ui.Button:
+    return discord.ui.Button(style=style, label=label, custom_id=custom_id, emoji=emoji, disabled=disabled)
+
+
+def ch(channel_id: Optional[int]) -> str:
+    return f"<#{channel_id}>" if channel_id else "`not set`"
+
+
+def progress_bar(value: float, total: float, width: int = 10) -> str:
+    filled = 0 if total <= 0 else max(0, min(width, round(width * value / total)))
+    return "█" * filled + "░" * (width - filled)

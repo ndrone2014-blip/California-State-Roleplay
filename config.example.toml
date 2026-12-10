@@ -1,0 +1,314 @@
+# ============================================================================
+#  California State Roleplay bot — server content
+#  Copy this file to config.toml and edit it. Restart the bot after changes,
+#  then run /panel send <panel> to post the updated panel.
+#  Channels and roles are NOT set here: use /setup in Discord.
+# ============================================================================
+
+[bot]
+prefix = "-"                                 # prefix commands, e.g. -bal, -buy doge 100
+status = "California State Roleplay"         # "Watching ..."
+
+[branding]
+server_name = "California State Roleplay"
+short_name = "CSRP"
+accent_color = ""                            # e.g. "FFFFFF" for a coloured bar on every panel; empty = none
+credit = "Developed by Drone Hive Studios | Developer @ndrone40"
+
+[erlc]
+server_name = "California State Roleplay"
+join_code = "CALRPX"
+owner = ""                                   # Roblox username of the in-game server owner (shown on the sessions panel)
+quick_join_url = "https://policeroleplay.community/join/CALRPX"
+poll_seconds = 20                            # how often the sessions panel and 911 calls are refreshed
+
+# ---------------------------------------------------------------------------- information panel
+[information]
+title = "Welcome to California State Roleplay"
+intro = "Tap a channel below to jump straight to it."
+# Channels shown as a list. "key" is a /setup channel key, or use "channel_id" for any other channel.
+links = [
+  { key = "marketplace", text = "Purchase paid advertisements and custom roles, or donate to support the server." },
+  { key = "assistance", text = "Open a support ticket for any reason and our team will help you." },
+  { key = "sessions", text = "Join our sessions here and vote for a server start-up." },
+  { key = "applications", text = "Apply for a staff position and help us grow." },
+]
+self_roles_text = "By assigning a self role, you can be notified when certain updates or events occur."
+whitelist_group_url = ""                     # shows a "WL group" button when set
+in_game_map_url = ""                         # shows an "In Game Map" button on the dashboard when set
+
+[dashboard]
+text = """
+Welcome to **California State Roleplay**, the most realistic California server in all of ER:LC!
+Our goal is to provide enjoyment and realistic roleplays for you. We host big giveaways and events for holidays!
+Below you will see a couple of options for some important stuff you need to know about our server.
+"""
+
+# Pressing "Regulations" shows these sections.
+[[regulations]]
+title = "Discord Regulations"
+text = """
+1. Be respectful. No harassment, hate speech or discrimination.
+2. No NSFW content of any kind.
+3. No advertising other servers outside the marketplace.
+4. No spamming, mass pinging or keyboard mashing.
+5. Follow the Discord Terms of Service and Community Guidelines.
+"""
+
+[[regulations]]
+title = "In-Game Regulations"
+text = """
+1. Serious roleplay at all times. No FRP, RDM or VDM.
+2. Follow staff instructions in game.
+3. Realistic vehicle and weapon use for your department.
+4. No cop baiting or fail roleplay.
+5. Use your callsign and stay in character on the radio.
+"""
+
+[[other_servers]]
+name = "Partner server"
+invite = ""                                  # https://discord.gg/...
+
+# ---------------------------------------------------------------------------- sessions
+[sessions]
+intro = """
+Welcome to **California State Roleplay** sessions. We run on a session-based operating system — sessions are managed by our Management teams, but please don't demand a session management action be taken.
+"""
+votes_needed = 5                             # votes needed before staff are told a start-up can begin
+startup_text = "A server start-up has been initiated! Please ensure you have read and understood our regulations prior to joining."
+shutdown_text = "The server has been shut down. Thank you for attending! See you at the next session."
+boost_text = "The server needs players! Hop in and help us fill up the server."
+startup_ingame = "Session started! Welcome to California State Roleplay."   # in-game :m message on start-up
+
+# ---------------------------------------------------------------------------- applications
+[applications]
+intro = """
+Want to join the California State Roleplay staff team? Complete the application below and give accurate, detailed answers. Every application is read by the high-ranking team, so take your time.
+To start, choose a form from the dropdown.
+"""
+requirements = """
+You must be 13 or older.
+Have your Roblox username, user ID and timezone ready, along with anything else that supports your application.
+"""
+footer = "You will get the outcome by DM, so please be patient. Trolling or false information means a permanent blacklist."
+cooldown_hours = 24                          # how long someone must wait after being denied
+
+# Each form: up to 10 questions (shown as two pages of 5). style = "short" or "long".
+[[applications.forms]]
+key = "staff"
+name = "Staff Application"
+description = "Apply to join the moderation team."
+emoji = "🛡️"
+accept_role = ""                             # role ID given on acceptance (optional)
+questions = [
+  { label = "Roblox username", style = "short" },
+  { label = "Roblox user ID", style = "short" },
+  { label = "Age and timezone", style = "short" },
+  { label = "Why do you want to be staff?", style = "long" },
+  { label = "Previous staff experience", style = "long" },
+  { label = "Someone is RDMing in game. What do you do?", style = "long" },
+  { label = "A member reports a staff member to you. What do you do?", style = "long" },
+  { label = "How active can you be each week?", style = "short" },
+]
+
+[[applications.forms]]
+key = "leo"
+name = "Law Enforcement Application"
+description = "Join California Highway Patrol or a sheriff's office."
+emoji = "🚓"
+accept_role = ""
+questions = [
+  { label = "Roblox username", style = "short" },
+  { label = "Department you want to join", style = "short" },
+  { label = "What does 10-4 and 10-8 mean?", style = "long" },
+  { label = "Explain how you would conduct a traffic stop", style = "long" },
+  { label = "Why should we accept you?", style = "long" },
+]
+
+[[applications.forms]]
+key = "fire"
+name = "Fire & EMS Application"
+description = "Join California Fire & EMS."
+emoji = "🚒"
+accept_role = ""
+questions = [
+  { label = "Roblox username", style = "short" },
+  { label = "Why do you want to join Fire & EMS?", style = "long" },
+  { label = "How would you handle a multi-vehicle collision?", style = "long" },
+  { label = "How active can you be each week?", style = "short" },
+]
+
+# ---------------------------------------------------------------------------- tickets
+[tickets]
+intro = """
+Need assistance? Feel free to open a ticket by choosing one of our options below and a support member will help you as soon as possible. Please do not ping any staff member in the ticket and wait for them to arrive and assist you.
+"""
+response_time = "10 minutes"
+
+[[tickets.categories]]
+key = "general"
+name = "General Support"
+emoji = "💬"
+description = "Questions that our lower ranks are able to handle."
+role = "support"                             # /setup role key that can see these tickets
+
+[[tickets.categories]]
+key = "high"
+name = "High Rank Support"
+emoji = "🪪"
+description = "Reports on staff members."
+role = "high_rank"
+
+[[tickets.categories]]
+key = "senior"
+name = "Senior High Rank Support"
+emoji = "⚙️"
+description = "Issues that only our SHR team is able to handle."
+role = "senior_high_rank"
+
+# ---------------------------------------------------------------------------- marketplace
+[marketplace]
+intro = """
+Welcome to the California State Roleplay Marketplace. Here you will find our paid advertisements, custom roles and more, all at amazing low prices. Press **Pricing** to see everything we offer and **TOS** to read our terms.
+"""
+pricing = """
+**Paid Advertisement** — 150 Robux
+**Paid Ad + @here** — 300 Robux
+**Paid Ad + @everyone** — 600 Robux
+**Custom Role** — 200 Robux
+**Custom Role + Icon** — 350 Robux
+**Donation** — any amount ❤️
+Open a General Support ticket to purchase.
+"""
+tos = """
+1. All sales are final. No refunds.
+2. Advertisements must follow Discord's Terms of Service.
+3. We may remove any advertisement that breaks our rules, without a refund.
+4. Prices may change at any time; your purchase price is locked once paid.
+"""
+purchase_ticket = "general"                  # the ticket category opened by the "Purchase" button
+
+# ---------------------------------------------------------------------------- verification
+[verification]
+text = """
+At **California State Roleplay**, you verify your Roblox account to gain access to the rest of the server.
+Press **Begin Verification**, enter your Roblox username, put the code you are given in your Roblox profile's **About** section, then press **Check**.
+"""
+set_nickname = true                          # change the member's nickname to their Roblox name
+
+# ---------------------------------------------------------------------------- welcome
+[welcome]
+enabled = true
+text = "Welcome to **California State Roleplay**, {mention}! You are member **#{count}**. Verify in {verification} to get started."
+
+# ---------------------------------------------------------------------------- economy
+[economy]
+currency_symbol = "💵"
+start_balance = 1000
+daily_amount = 1500
+weekly_amount = 7500
+work_min = 150
+work_max = 600
+work_cooldown_minutes = 30
+crime_min = 300
+crime_max = 1500
+crime_fail_chance = 0.45
+crime_cooldown_minutes = 60
+rob_cooldown_minutes = 120
+rob_success_chance = 0.4
+max_balance = 1000000000000                  # hard cap per account (stops runaway numbers)
+jobs = ["patrolled the highway", "towed a broken-down car", "worked a shift at the gas station",
+        "delivered packages across Los Angeles", "put out a brush fire", "repaired a traffic light",
+        "drove a city bus", "worked the counter at the burger joint"]
+
+# Crypto coins (prices move every 5 minutes). volatility = how much the price can move each tick.
+[[economy.coins]]
+symbol = "BTC"
+name = "Bitcoin"
+emoji = "🟠"
+start = 74000
+volatility = 0.012
+
+[[economy.coins]]
+symbol = "ETH"
+name = "Ethereum"
+emoji = "🔷"
+start = 3400
+volatility = 0.015
+
+[[economy.coins]]
+symbol = "SOL"
+name = "Solana"
+emoji = "🟢"
+start = 150
+volatility = 0.02
+
+[[economy.coins]]
+symbol = "LTC"
+name = "Litecoin"
+emoji = "⚪"
+start = 80
+volatility = 0.02
+
+[[economy.coins]]
+symbol = "XRP"
+name = "XRP"
+emoji = "✖️"
+start = 0.75
+volatility = 0.025
+
+[[economy.coins]]
+symbol = "DOGE"
+name = "Dogecoin"
+emoji = "🐕"
+start = 0.14
+volatility = 0.03
+
+# ---------------------------------------------------------------------------- levels
+[levels]
+xp_min = 15
+xp_max = 25
+cooldown_seconds = 60                        # one XP gain per minute per member
+ignored_channels = []                        # channel IDs that give no XP
+
+# ---------------------------------------------------------------------------- message challenge
+[challenge]
+title = "Message Challenge"
+text = "Chat normally in the server and climb the leaderboard. **Staff count too.**"
+min_length = 5
+min_gap_seconds = 8
+goal = 10000
+prizes = [
+  { at = 500, prize = "Gif perms" },
+  { at = 800, prize = "Image perms" },
+  { at = 1000, prize = "Paid ad here ping" },
+  { at = 2500, prize = "Free Paid Ad (announced with @everyone)" },
+  { at = 2800, prize = "Custom role" },
+  { at = 3200, prize = "Custom office" },
+  { at = 3500, prize = "Paid channel + here ping" },
+  { at = 4000, prize = "Instant post (everyone ping) (announced with @everyone)" },
+  { at = 5000, prize = "Paid channel + everyone ping (announced with @everyone)" },
+  { at = 10000, prize = "Ping for life (announced with @everyone)" },
+]
+
+# ---------------------------------------------------------------------------- roast chat
+[roast]
+cooldown_seconds = 8
+# Kept playful: the bot is told never to target race, religion, gender, sexuality, disability, family or real-life looks.
+style = "short, witty, playful roast in lowercase, 2-3 sentences, PG-13, no slurs"
+
+# ---------------------------------------------------------------------------- dispatch (from Hive Dispatch)
+[dispatch]
+agency = "California Dispatch"
+departments = ["CHP", "LASD", "LAPD", "CAL FIRE", "EMS", "Caltrans"]
+repeat_unassigned_minutes = 3                # re-ping the board for calls nobody took (0 = off)
+close_erlc_calls_when_gone = true            # close in-game 911 incidents when the call disappears in game
+status_codes = [
+  { code = "10-8", label = "Available", emoji = "🟢" },
+  { code = "10-7", label = "Out of service", emoji = "⚫" },
+  { code = "10-6", label = "Busy", emoji = "🟠" },
+  { code = "10-97", label = "En route", emoji = "🔵" },
+  { code = "10-23", label = "On scene", emoji = "🟣" },
+  { code = "10-15", label = "Transporting prisoner", emoji = "🟤" },
+  { code = "10-99", label = "Officer needs help", emoji = "🔴" },
+]

@@ -1,0 +1,277 @@
+"""The bot: one server, Components V2 panels, persistent buttons routed by custom ID."""
+from __future__ import annotations
+
+import logging
+import traceback
+from typing import Awaitable, Callable, Optional
+
+import aiohttp
+import discord
+from discord import app_commands
+from discord.ext import commands
+
+from . import ui
+from .ai.manager import AIManager
+from .db import Database
+from .erlc.client import ERLCClient
+from .settings import cfg, settings
+
+log = logging.getLogger("csrp")
+
+COGS = [
+    "setup", "information", "verification", "sessions", "applications", "tickets", "marketplace",
+    "economy", "levels", "challenge", "roast", "dispatch", "erlc_tools", "moderation", "shifts",
+    "welcome", "help",
+]
+
+# Channel and role keys used by /setup. key -> description
+CHANNEL_KEYS = {
+    "welcome": "Welcome messages for new members",
+    "information": "Information / dashboard panel",
+    "verification": "Verification panel",
+    "sessions": "Sessions panel (live ER:LC status, start-ups, votes)",
+    "applications": "Applications panel",
+    "application_reviews": "Where staff review submitted applications",
+    "assistance": "Support ticket panel",
+    "ticket_category": "Category where ticket channels are created",
+    "ticket_logs": "Ticket transcripts and logs",
+    "marketplace": "Marketplace panel",
+    "economy": "Economy / crypto market channel",
+    "level_up": "Level-up announcements",
+    "leaderboard": "Message challenge leaderboard",
+    "roast": "AI roast chat",
+    "dispatch": "Dispatch channel: report emergencies / talk to dispatch in plain English",
+    "dispatch_board": "Incident cards (CAD) for units",
+    "unit_board": "Live unit status board",
+    "bolo": "BOLO announcements",
+    "erlc_logs": "ER:LC join / kill / command logs",
+    "mod_logs": "Moderation logs",
+    "shift_logs": "Staff shift logs",
+    "session_logs": "Session start-up / shutdown log",
+    "bot_logs": "General bot logs (verifications, applications, economy admin)",
+}
+ROLE_KEYS = {
+    "verified": "Given after Roblox verification",
+    "unverified": "Removed after verification (optional)",
+    "session_ping": "Pinged when a session starts (Session Notification)",
+    "staff": "Staff team: moderation, sessions, dispatch control",
+    "management": "Management: reviews applications, economy admin",
+    "support": "Answers General Support tickets",
+    "high_rank": "Answers High Rank Support tickets",
+    "senior_high_rank": "Answers Senior High Rank Support tickets",
+    "dispatch_unit": "Allowed to register as a unit (optional; empty = anyone verified)",
+    "member": "Given to every new member on join (optional)",
+}
+
+Handler = Callable[[discord.Interaction, list[str]], Awaitable[None]]
+
+
+class CSRPBot(commands.Bot):
+    def __init__(self) -> None:
+        intents = discord.Intents.default()
+        intents.members = True
+        intents.message_content = True
+        prefix = cfg("bot", "prefix", default="-")
+        super().__init__(command_prefix=commands.when_mentioned_or(prefix), intents=intents, help_command=None,
+                         case_insensitive=True, allowed_mentions=discord.AllowedMentions(everyone=False, roles=True, users=True))
+        self.db = Database(settings.database_path)
+        self.http_session: Optional[aiohttp.ClientSession] = None
+        self.ai: Optional[AIManager] = None
+        self.erlc: Optional[ERLCClient] = None
+        self.routes: dict[str, Handler] = {}
+        self.panels: dict[str, tuple] = {}
+        # Latest ER:LC state, filled by the erlc_tools poller (shared by sessions, dispatch and logs).
+        self.erlc_snap = None            # ServerSnapshot or None
+        self.erlc_online: Optional[bool] = None
+        self.erlc_error: str = ""
+
+    # ------------------------------------------------------------------ startup
+    async def setup_hook(self) -> None:
+        self.http_session = aiohttp.ClientSession()
+        self.ai = AIManager(settings.ai, lambda: self.http_session)
+        if settings.erlc_server_key:
+            self.erlc = ERLCClient(settings.erlc_server_key, self.http_session, settings.erlc_base_url, settings.erlc_global_key)
+        for name in COGS:
+            try:
+                await self.load_extension(f"csrp.cogs.{name}")
+            except Exception:
+                log.exception("Failed to load cog %s", name)
+        self.tree.on_error = self.on_app_command_error
+        if settings.guild_id:
+            guild = discord.Object(settings.guild_id)
+            self.tree.copy_global_to(guild=guild)
+            synced = await self.tree.sync(guild=guild)
+            log.info("Synced %d slash commands to the server", len(synced))
+        else:
+            log.warning("GUILD_ID is not set in .env: slash commands were not synced")
+
+    async def close(self) -> None:
+        if self.http_session:
+            await self.http_session.close()
+        await super().close()
+
+    async def on_ready(self) -> None:
+        log.info("Logged in as %s (%s)", self.user, self.user.id if self.user else "?")
+        if settings.guild_id and self.get_guild(settings.guild_id) is None:
+            log.error("The bot is not in the server set as GUILD_ID (%s). Check .env and invite the bot.", settings.guild_id)
+        others = [g.name for g in self.guilds if g.id != settings.guild_id]
+        if settings.guild_id and others:
+            log.warning("This bot is built for one server; it is also in: %s", ", ".join(others))
+        await self.change_presence(activity=discord.Activity(type=discord.ActivityType.watching,
+                                                             name=cfg("bot", "status", default="California State Roleplay")))
+
+    async def on_guild_join(self, guild: discord.Guild) -> None:
+        # One-server bot: leave any other server it gets added to (only once the real server is confirmed).
+        if settings.guild_id and guild.id != settings.guild_id and self.get_guild(settings.guild_id) is not None:
+            log.warning("Leaving %s: this bot only runs in California State Roleplay", guild.name)
+            await guild.leave()
+
+    # ------------------------------------------------------------------ server objects
+    @property
+    def guild(self) -> Optional[discord.Guild]:
+        return self.get_guild(settings.guild_id) if settings.guild_id else (self.guilds[0] if self.guilds else None)
+
+    async def channel(self, key: str):
+        cid = await self.db.get(f"channel:{key}")
+        g = self.guild
+        return g.get_channel(int(cid)) if cid and g else None
+
+    async def channel_id(self, key: str) -> Optional[int]:
+        cid = await self.db.get(f"channel:{key}")
+        return int(cid) if cid else None
+
+    async def role(self, key: str) -> Optional[discord.Role]:
+        rid = await self.db.get(f"role:{key}")
+        g = self.guild
+        return g.get_role(int(rid)) if rid and g else None
+
+    async def has_role(self, member: discord.abc.User, *keys: str, admin_ok: bool = True) -> bool:
+        if not isinstance(member, discord.Member):
+            return False
+        if admin_ok and (member.guild_permissions.administrator or member.id in settings.owner_ids):
+            return True
+        ids = {r.id for r in member.roles}
+        for k in keys:
+            rid = await self.db.get(f"role:{k}")
+            if rid and int(rid) in ids:
+                return True
+        return False
+
+    async def is_staff(self, member) -> bool:
+        return await self.has_role(member, "staff", "management", "high_rank", "senior_high_rank")
+
+    async def is_management(self, member) -> bool:
+        return await self.has_role(member, "management", "senior_high_rank")
+
+    async def log_to(self, key: str, panel: ui.Panel) -> Optional[discord.Message]:
+        channel = await self.channel(key)
+        if channel is None:
+            return None
+        try:
+            view, files = panel.build()
+            return await channel.send(view=view, files=files, allowed_mentions=discord.AllowedMentions.none())
+        except discord.HTTPException as e:
+            log.warning("Could not log to %s: %s", key, e)
+            return None
+
+    # ------------------------------------------------------------------ panels (/panel send <name>)
+    def register_panel(self, name: str, channel_key: str, builder: Callable[[], Awaitable[ui.Panel]], label: str) -> None:
+        self.panels[name] = (channel_key, builder, label)
+
+    async def send_panel(self, name: str, channel=None) -> discord.Message:
+        channel_key, builder, _ = self.panels[name]
+        channel = channel or await self.channel(channel_key)
+        if channel is None:
+            raise LookupError(f"No channel set for `{channel_key}`. Use /setup channel first, or pick a channel.")
+        panel = await builder()
+        view, files = panel.build()
+        msg = await channel.send(view=view, files=files, allowed_mentions=discord.AllowedMentions.none())
+        await self.db.set(f"panel:{name}", [channel.id, msg.id])
+        return msg
+
+    async def refresh_panel(self, name: str) -> bool:
+        """Edit the posted panel in place (live panels: sessions, leaderboard, unit board, market)."""
+        ref = await self.db.get(f"panel:{name}")
+        g = self.guild
+        if not ref or g is None or name not in self.panels:
+            return False
+        channel = g.get_channel(int(ref[0]))
+        if channel is None:
+            return False
+        panel = await self.panels[name][1]()
+        view, files = panel.build()
+        try:
+            await channel.get_partial_message(int(ref[1])).edit(view=view, attachments=files)
+            return True
+        except discord.NotFound:
+            await self.db.delete(f"panel:{name}")
+            return False
+        except discord.HTTPException as e:
+            log.warning("Could not refresh panel %s: %s", name, e)
+            return False
+
+    # ------------------------------------------------------------------ persistent component routing
+    def route(self, area: str, handler: Handler) -> None:
+        self.routes[area] = handler
+
+    async def on_interaction(self, interaction: discord.Interaction) -> None:
+        if interaction.type not in (discord.InteractionType.component, discord.InteractionType.modal_submit):
+            return
+        custom_id = (interaction.data or {}).get("custom_id", "")
+        parts = custom_id.split(":")
+        if len(parts) < 2 or parts[0] != ui.PREFIX:
+            return
+        handler = self.routes.get(parts[1])
+        if handler is None:
+            return
+        try:
+            await handler(interaction, parts[2:])
+        except Exception:
+            log.exception("Component %s failed", custom_id)
+            try:
+                await ui.respond_text(interaction, "Something went wrong", "That action failed. It was logged for the developers.",
+                                      ok=False)
+            except discord.HTTPException:
+                pass
+
+    # ------------------------------------------------------------------ errors
+    async def on_app_command_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError) -> None:
+        if isinstance(error, app_commands.CheckFailure):
+            msg = "You don't have permission to use this command."
+        elif isinstance(error, app_commands.CommandOnCooldown):
+            msg = f"Slow down! Try again in {error.retry_after:.0f}s."
+        else:
+            msg = "That command failed. It was logged."
+            log.error("Slash command error: %s", "".join(traceback.format_exception(error)))
+        try:
+            await ui.respond_text(interaction, "Unable to do that", msg, ok=False)
+        except discord.HTTPException:
+            pass
+
+    async def on_command_error(self, ctx: commands.Context, error: commands.CommandError) -> None:
+        if isinstance(error, commands.CommandNotFound):
+            return
+        if isinstance(error, commands.CommandOnCooldown):
+            await ctx.reply(f"⏳ Slow down! Try again in **{error.retry_after:.0f}s**.", mention_author=False, delete_after=8)
+            return
+        if isinstance(error, (commands.MissingRequiredArgument, commands.BadArgument)):
+            usage = f"{ctx.clean_prefix}{ctx.command.qualified_name} {ctx.command.signature}" if ctx.command else ""
+            await ctx.reply(f"❌ {error}\nUsage: `{usage}`", mention_author=False)
+            return
+        if isinstance(error, commands.CheckFailure):
+            await ctx.reply("❌ You don't have permission to use this.", mention_author=False)
+            return
+        log.error("Command error: %s", "".join(traceback.format_exception(error)))
+        await ctx.reply("⚠️ That command failed. It was logged.", mention_author=False)
+
+
+def staff_only():
+    async def predicate(interaction: discord.Interaction) -> bool:
+        return await interaction.client.is_staff(interaction.user)
+    return app_commands.check(predicate)
+
+
+def management_only():
+    async def predicate(interaction: discord.Interaction) -> bool:
+        return await interaction.client.is_management(interaction.user)
+    return app_commands.check(predicate)

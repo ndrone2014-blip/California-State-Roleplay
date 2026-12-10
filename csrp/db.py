@@ -1,0 +1,118 @@
+"""SQLite storage. One file (data/csrp.db), no extra packages: queries run in a worker thread."""
+from __future__ import annotations
+
+import asyncio
+import json
+import sqlite3
+import time
+from pathlib import Path
+from typing import Any, Optional
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS economy (
+    user_id INTEGER PRIMARY KEY, wallet INTEGER NOT NULL DEFAULT 0, bank INTEGER NOT NULL DEFAULT 0,
+    last_daily REAL DEFAULT 0, last_work REAL DEFAULT 0, last_crime REAL DEFAULT 0, last_rob REAL DEFAULT 0,
+    last_weekly REAL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS crypto_prices (symbol TEXT PRIMARY KEY, price REAL NOT NULL, updated_at REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS crypto_history (symbol TEXT NOT NULL, ts REAL NOT NULL, price REAL NOT NULL);
+CREATE INDEX IF NOT EXISTS ix_crypto_history ON crypto_history(symbol, ts);
+CREATE TABLE IF NOT EXISTS holdings (user_id INTEGER NOT NULL, symbol TEXT NOT NULL, amount REAL NOT NULL DEFAULT 0,
+    spent INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, symbol));
+
+CREATE TABLE IF NOT EXISTS levels (user_id INTEGER PRIMARY KEY, xp INTEGER NOT NULL DEFAULT 0, level INTEGER NOT NULL DEFAULT 0,
+    messages INTEGER NOT NULL DEFAULT 0, last_xp_at REAL DEFAULT 0);
+
+CREATE TABLE IF NOT EXISTS challenge (user_id INTEGER PRIMARY KEY, count INTEGER NOT NULL DEFAULT 0,
+    prize_index INTEGER NOT NULL DEFAULT 0, last_at REAL DEFAULT 0, last_text TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS challenge_msgs (message_id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS challenge_winners (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, prize TEXT, at REAL);
+
+CREATE TABLE IF NOT EXISTS tickets (id INTEGER PRIMARY KEY AUTOINCREMENT, channel_id INTEGER, user_id INTEGER, category TEXT,
+    status TEXT DEFAULT 'open', claimed_by INTEGER, created_at REAL, closed_at REAL, closed_by INTEGER, reason TEXT);
+
+CREATE TABLE IF NOT EXISTS applications (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, form TEXT, answers TEXT,
+    status TEXT DEFAULT 'pending', reviewer_id INTEGER, reason TEXT, created_at REAL, reviewed_at REAL,
+    message_id INTEGER, channel_id INTEGER);
+
+CREATE TABLE IF NOT EXISTS verifications (user_id INTEGER PRIMARY KEY, roblox_id INTEGER, roblox_name TEXT, verified_at REAL);
+
+CREATE TABLE IF NOT EXISTS sessions_log (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, by_id INTEGER, at REAL, note TEXT);
+
+CREATE TABLE IF NOT EXISTS incidents (id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT, nature TEXT, category TEXT,
+    location TEXT, description TEXT, caller TEXT, caller_id INTEGER, priority TEXT, kinds TEXT, status TEXT DEFAULT 'pending',
+    erlc_key TEXT UNIQUE, message_id INTEGER, created_by INTEGER, created_at REAL, closed_at REAL, closed_by INTEGER,
+    notes TEXT DEFAULT '[]');
+CREATE TABLE IF NOT EXISTS units (user_id INTEGER PRIMARY KEY, callsign TEXT, department TEXT, status TEXT DEFAULT '10-7',
+    incident_id INTEGER, updated_at REAL);
+CREATE TABLE IF NOT EXISTS bolos (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, subject TEXT, reason TEXT, plate TEXT,
+    by_id INTEGER, active INTEGER DEFAULT 1, created_at REAL, message_id INTEGER);
+
+CREATE TABLE IF NOT EXISTS warnings (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, mod_id INTEGER, reason TEXT, at REAL);
+CREATE TABLE IF NOT EXISTS shifts (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, start REAL, end REAL,
+    break_s REAL DEFAULT 0, break_start REAL);
+"""
+
+
+class Database:
+    def __init__(self, path: Path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.conn = sqlite3.connect(str(path), check_same_thread=False, isolation_level=None)
+        self.conn.row_factory = sqlite3.Row
+        self.conn.execute("PRAGMA journal_mode=WAL")
+        self.conn.executescript(SCHEMA)
+        self._lock = asyncio.Lock()
+
+    # ---------------------------------------------------------------- raw
+    def _run(self, sql: str, params: tuple, mode: str):
+        cur = self.conn.execute(sql, params)
+        if mode == "one":
+            row = cur.fetchone()
+            return dict(row) if row else None
+        if mode == "all":
+            return [dict(r) for r in cur.fetchall()]
+        return cur.lastrowid
+
+    async def _go(self, sql: str, params: tuple, mode: str):
+        async with self._lock:
+            return await asyncio.to_thread(self._run, sql, params, mode)
+
+    async def execute(self, sql: str, params: tuple = ()) -> int:
+        return await self._go(sql, params, "exec")
+
+    async def one(self, sql: str, params: tuple = ()) -> Optional[dict]:
+        return await self._go(sql, params, "one")
+
+    async def all(self, sql: str, params: tuple = ()) -> list[dict]:
+        return await self._go(sql, params, "all")
+
+    async def transaction(self, fn):
+        """Run fn(conn) atomically in the worker thread (used for money moves)."""
+        def work():
+            self.conn.execute("BEGIN IMMEDIATE")
+            try:
+                out = fn(self.conn)
+                self.conn.execute("COMMIT")
+                return out
+            except Exception:
+                self.conn.execute("ROLLBACK")
+                raise
+        async with self._lock:
+            return await asyncio.to_thread(work)
+
+    # ---------------------------------------------------------------- key/value (channels, roles, panel ids...)
+    async def get(self, key: str, default: Any = None) -> Any:
+        row = await self.one("SELECT value FROM kv WHERE key = ?", (key,))
+        return json.loads(row["value"]) if row else default
+
+    async def set(self, key: str, value: Any) -> None:
+        await self.execute("INSERT INTO kv(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                           (key, json.dumps(value)))
+
+    async def delete(self, key: str) -> None:
+        await self.execute("DELETE FROM kv WHERE key = ?", (key,))
+
+
+def now() -> float:
+    return time.time()

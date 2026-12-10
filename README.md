@@ -1,1 +1,92 @@
-# California-State-Roleplay
+<p align="center"><img src="assets/banners/csrp_stripes.png" alt="California State Roleplay" width="720"></p>
+
+# California State Roleplay — Discord Bot
+
+An all-in-one ER:LC bot built for **one server: California State Roleplay**. Every panel is a modern Components V2 container with a CSRP banner on top and the *"Experience More in California"* strip at the bottom.
+
+**Includes the dispatch system from Hive Dispatch | ERLC** (text dispatch, 911 calls, units, BOLOs; no website and no voice).
+
+---
+
+## Features
+
+| Area | What it does |
+|---|---|
+| 🚨 **Dispatch** | People describe emergencies in plain English in the dispatch channel. The dispatcher understands spelling mistakes, slang and 10-codes, asks for a missing location, merges duplicate calls and posts an **incident card** with Respond / Clear me / Add info / Close buttons. `/911` form. **In-game ER:LC 911 calls appear automatically** and close when the call ends. Units: `/unit register`, status by command or by typing (`10-8`, `show me en route to 4`, `on scene`, `clear`, `requesting backup`, `10-99`). Live **unit status board**, BOLOs, backup requests, reminders for calls nobody took. AI is optional. |
+| 🗓️ **Sessions** | Live panel: player count, queue, staff in game, Online/Offline status, Quick-Join, Session Notification role toggle. `/session startup`, `shutdown`, `boost`, `vote` (voters are pinged at start-up). |
+| 🎮 **ER:LC tools** | `/erlc status`, `players`, `command`, `announce`, `kick`, `ban`. Join / leave / kill / command / mod-call logs posted to a channel. |
+| 📝 **Applications** | Dropdown of forms (staff, LEO, Fire/EMS — edit in `config.toml`), up to 10 questions in pop-up forms, review card with **Accept / Deny + reason**, result by DM, role on accept, cooldown, blacklist, open/close forms. |
+| 🎫 **Assistance tickets** | General / High Rank / Senior High Rank categories, private channels, claim, close with reason, transcript to a log channel and DM. |
+| 🛒 **Marketplace** | Pricing and TOS buttons, Purchase opens a ticket. |
+| ✅ **Verification** | Free Roblox verification with a profile code (no Melonly/RoVer key needed): verified role, nickname, `/whois`. |
+| ℹ️ **Information & dashboard** | Channel links, Self-Roles dropdown, Regulations, Other servers, WL group / map / Quick-Join buttons. |
+| 💵 **Economy** | Wallet & bank, `daily`, `weekly`, `work`, `crime`, `rob`, `pay`, coinflip, richest list. Amounts like `10k`, `half`, `all`. Every money move is validated (no more withdrawing 999,999,999 you don't have). |
+| 📈 **Crypto market** | BTC, ETH, SOL, LTC, XRP, DOGE; prices move every 5 minutes; live market panel; `buy`, `sell`, `chart` (generated picture), `portfolio` with profit/loss. |
+| ⭐ **Levels** | XP for chatting, black **level-up cards** (`2 → 3`), rank cards, leaderboard, role rewards. |
+| 🏆 **Message challenge** | Live leaderboard with progress bars, prize milestones, latest winners, anti-spam rules (5+ characters, 8 s apart, no repeats/mashing, deleted messages don't count). |
+| 🔥 **Roast chat** | Playful AI roasts in a roast channel (kept PG-13, never about who someone is). Built-in lines if no AI key. |
+| 🛡️ **Moderation & staff** | warn / warnings / timeout / kick / ban / purge / slowmode with logs and DMs; staff **shifts** with breaks and a leaderboard. |
+| 👋 **Welcome** | Welcome card with banner and join roles. |
+
+All commands: `/help` in Discord.
+
+---
+
+## Setup (Windows PC)
+
+### 1. Create the bot
+1. Go to <https://discord.com/developers/applications> → **New Application** → name it (e.g. *California State Systems*).
+2. **Bot** tab → **Reset Token** → copy it. Upload `assets/logo_avatar.png` as the avatar and `assets/banners/csrp_stripes.png` as the banner.
+3. On the Bot tab turn on **Server Members Intent** and **Message Content Intent**.
+4. **OAuth2 → URL Generator**: scopes `bot` + `applications.commands`, permission `Administrator` → open the link and add the bot to your server.
+5. Server Settings → Roles: drag the bot's role **above** every role it should give (verified, self roles, level rewards, session ping).
+
+### 2. Install and run
+1. Install **Python 3.11 or newer** from <https://www.python.org/downloads/> (tick *Add Python to PATH*).
+2. Download this repo (`git clone https://github.com/ndrone2014-blip/California-State-Roleplay`).
+3. Double-click **`setup.bat`**. It installs everything and creates `.env` and `config.toml`.
+4. Open `.env` and fill in `DISCORD_TOKEN`, `GUILD_ID` (right-click your server → Copy Server ID) and `OWNER_IDS`. Add `ERLC_SERVER_KEY` for live sessions and in-game 911 calls, and any free AI key (optional).
+5. Double-click **`start.bat`**. It restarts the bot automatically if it ever stops.
+
+### 3. Configure in Discord
+Set channels with `/setup channel` and roles with `/setup role`. Check everything with `/setup view`.
+
+| Channel key | Use |
+|---|---|
+| `information` | Information / dashboard panel |
+| `verification` | Verification panel |
+| `sessions` | Sessions panel + start-up announcements |
+| `applications` / `application_reviews` | Applications panel / where staff review them |
+| `assistance` / `ticket_category` / `ticket_logs` | Ticket panel / category for ticket channels / transcripts |
+| `marketplace` | Marketplace panel |
+| `economy` | Live crypto market panel |
+| `level_up` | Level-up cards |
+| `leaderboard` | Message challenge leaderboard |
+| `roast` | Roast chat |
+| `dispatch` / `dispatch_board` / `unit_board` / `bolo` | Talk to dispatch / incident cards / live unit board / BOLOs |
+| `erlc_logs`, `mod_logs`, `shift_logs`, `session_logs`, `bot_logs`, `welcome` | Logs and welcome |
+
+| Role key | Use |
+|---|---|
+| `verified` / `unverified` | Given / removed on verification |
+| `session_ping` | Session Notification pings |
+| `staff`, `management` | Staff commands / applications, economy admin |
+| `support`, `high_rank`, `senior_high_rank` | Who sees each ticket category |
+| `dispatch_unit` | Who may register as a unit (optional) and gets priority-traffic pings |
+| `member` | Given to everyone on join (optional) |
+
+Then add self roles with `/setup selfrole-add`, level rewards with `/setup levelrole`, and post every panel with **`/panel send-all`** (or one at a time with `/panel send`).
+
+---
+
+## Customising
+
+* **Text, prices, rules, application questions, ticket categories, economy numbers, coins, prizes, dispatch codes:** edit `config.toml`, restart, then `/panel send <name>` again.
+* **Banners:** made from your logo by `python tools/make_banners.py`. Add a title in the `TITLES` list to create a new one.
+* **Updating:** `git pull`, then restart. `config.toml`, `.env` and `data/` are never overwritten.
+
+Data is stored in `data/csrp.db` (SQLite) — back this file up.
+
+---
+
+<sub>Developed by Drone Hive Studios | Developer @ndrone40 · Dispatch engine ported from Hive Dispatch | ERLC · Poppins font (SIL Open Font License) in `assets/fonts`.</sub>
