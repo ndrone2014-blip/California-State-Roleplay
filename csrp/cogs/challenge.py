@@ -112,16 +112,16 @@ class Challenge(commands.Cog):
             lines.append(f"{tag} <@{r['user_id']}> — **{r['count']:,}** / {goal:,} `{ui.progress_bar(r['count'], goal)}`")
         winners = await self.bot.db.all("SELECT * FROM challenge_winners ORDER BY id DESC LIMIT 3")
         p = ui.Panel("leaderboard")
-        p.title(f"♛ – {cfg('challenge', 'title', default='Message Challenge')}")
+        p.title(f"{ui.e('crown')} – {cfg('challenge', 'title', default='Message Challenge')}")
         p.text(cfg("challenge", "text", default="Chat normally and climb the leaderboard."))
         p.sep()
         p.text("### Top 10\n" + ("\n".join(lines) or "No messages counted yet. Start chatting!"))
         p.sep()
-        p.text("### Prizes\n" + "\n".join(f"✦ **{int(x['at']):,} messages:** {x['prize']}" for x in prizes()))
+        p.text(f"### {ui.e('gift')} Prizes\n" + "\n".join(f"{ui.e('star')} **{int(x['at']):,} messages:** {x['prize']}" for x in prizes()))
         if winners:
-            p.text("### Latest winners\n" + "\n".join(f"<@{w['user_id']}> — {w['prize']} (<t:{int(w['at'])}:R>)" for w in winners))
+            p.text(f"### {ui.e('crown')} Latest winners\n" + "\n".join(f"<@{w['user_id']}> — {w['prize']} (<t:{int(w['at'])}:R>)" for w in winners))
         p.sep()
-        p.text("### Rules\n"
+        p.text(f"### {ui.e('rules')} Rules\n"
                "• Real messages only: no spam, no repeats, no keyboard-mashing.\n"
                f"• Messages must be {cfg('challenge', 'min_length', default=5)}+ characters and at least "
                f"{cfg('challenge', 'min_gap_seconds', default=8)}s apart. Deleted messages don't count.\n"

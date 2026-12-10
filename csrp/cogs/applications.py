@@ -57,7 +57,7 @@ class Applications(commands.Cog):
 
     async def panel(self) -> ui.Panel:
         p = ui.Panel("applications")
-        p.title("Applications")
+        p.title(f"{ui.e('application')} Applications")
         p.quote(cfg("applications", "intro", default="Apply to join our team."))
         req = cfg("applications", "requirements", default="")
         if req:
@@ -66,8 +66,7 @@ class Applications(commands.Cog):
         foot = cfg("applications", "footer", default="")
         if foot:
             p.text(f"-# {foot}")
-        opts = [discord.SelectOption(label=f["name"][:100], value=k, description=(f.get("description") or "")[:100] or None,
-                                     emoji=f.get("emoji") or None) for k, f in forms().items()][:25]
+        opts = [ui.option(f["name"], k, f.get("emoji"), f.get("description")) for k, f in forms().items()][:25]
         if opts:
             p.select(discord.ui.Select(custom_id=ui.cid("app", "choose"), placeholder="Choose form", options=opts))
         return p
@@ -146,8 +145,8 @@ class Applications(commands.Cog):
             p.text(f"**{item['q']}**\n{item['a'][:1000] or '*no answer*'}")
         p.sep()
         if status == "pending":
-            p.buttons(ui.button("Accept", ui.cid("app", "accept", app_id), style=discord.ButtonStyle.success, emoji="✅"),
-                      ui.button("Deny", ui.cid("app", "deny", app_id), style=discord.ButtonStyle.danger, emoji="✖️"))
+            p.buttons(ui.button("Accept", ui.cid("app", "accept", app_id), style=discord.ButtonStyle.success, emoji="csrp:check"),
+                      ui.button("Deny", ui.cid("app", "deny", app_id), style=discord.ButtonStyle.danger, emoji="csrp:cross"))
         else:
             p.text(f"**{status.title()}** by {reviewer.mention if reviewer else 'staff'}" + (f"\n> {reason}" if reason else ""))
         return p

@@ -48,13 +48,20 @@ AI_PARSE = (
 )
 
 
+KIND_EMOJI = {"law": "police", "fire": "fire", "ems": "ems", "special": "shield", "dot": "car"}
+
+
+def kind_label(k: str) -> str:
+    return f"{ui.e(KIND_EMOJI.get(k, 'dot'))} {KIND_LABEL.get(k, k).split(' ', 1)[-1]}"
+
+
 def status_codes() -> dict[str, dict]:
     return {s["code"]: s for s in cfg("dispatch", "status_codes", default=[])}
 
 
 def status_label(code: str) -> str:
     s = status_codes().get(code)
-    return f"{s.get('emoji', '')} {code} {s.get('label', '')}".strip() if s else code
+    return f"{ui.emo(s.get('emoji')) or ''} {code} {s.get('label', '')}".strip() if s else code
 
 
 class NoteModal(discord.ui.Modal, title="Add information"):
@@ -84,7 +91,7 @@ class CallModal(discord.ui.Modal, title="911 — What's your emergency?"):
     async def on_submit(self, interaction: discord.Interaction) -> None:
         text = f"{self.emergency.value} at {self.location.value}. {self.details.value or ''}".strip()
         inc, merged = await self.cog.report(interaction.user, text, location=str(self.location.value), source="discord")
-        await ui.respond_text(interaction, "📞 911 call received", phrases.duplicate(inc) if merged else phrases.call_received(inc), ok=True)
+        await ui.respond_text(interaction, f"{ui.e('siren')} 911 call received", phrases.duplicate(inc) if merged else phrases.call_received(inc), ok=True)
 
 
 class Dispatch(commands.Cog):
@@ -118,14 +125,15 @@ class Dispatch(commands.Cog):
         prio = inc.get("priority") or "routine"
         closed = inc["status"] == "closed"
         p = ui.Panel(None, footer=False, accent_color=0x4F545C if closed else PRIORITY_COLOR.get(prio))
-        src = {"erlc": "📟 In-game 911", "discord": "📞 911 call", "officer": "👮 Officer report", "manual": "📝 Manual"}.get(inc["source"], inc["source"])
+        src = {"erlc": f"{ui.e('game')} In-game 911", "discord": f"{ui.e('siren')} 911 call",
+               "officer": f"{ui.e('police')} Officer report", "manual": f"{ui.e('radio')} Manual"}.get(inc["source"], inc["source"])
         p.text(f"### {PRIORITY_EMOJI.get(prio, '')} Incident #{inc['id']} — {inc.get('nature') or 'Call for service'}\n"
                f"-# {src} • <t:{int(inc['created_at'])}:R>" + (" • **CLOSED**" if closed else ""))
         lines = [f"**Priority:** {PRIORITY_LABEL.get(prio, prio)}",
                  f"**Location:** {inc.get('location') or '*unknown — ask the caller*'}",
                  f"**Caller:** {inc.get('caller') or 'Anonymous'}"]
         if inc.get("kinds"):
-            lines.append("**Recommended:** " + ", ".join(KIND_LABEL.get(k, k) for k in inc["kinds"]))
+            lines.append("**Recommended:** " + ", ".join(kind_label(k) for k in inc["kinds"]))
         p.quote("\n".join(lines))
         if inc.get("description"):
             p.text(f"**Details**\n{inc['description'][:900]}")
@@ -139,10 +147,10 @@ class Dispatch(commands.Cog):
         p.text(f"**Units:** {unit_text or '*none yet — awaiting a unit*'}")
         if not closed:
             iid = inc["id"]
-            p.buttons(ui.button("Respond", ui.cid("dispatch", "respond", iid), style=discord.ButtonStyle.success, emoji="🚓"),
-                      ui.button("Clear me", ui.cid("dispatch", "clear", iid), emoji="↩️"),
-                      ui.button("Add info", ui.cid("dispatch", "note", iid), emoji="📝"),
-                      ui.button("Close", ui.cid("dispatch", "close", iid), style=discord.ButtonStyle.danger, emoji="✖️"))
+            p.buttons(ui.button("Respond", ui.cid("dispatch", "respond", iid), style=discord.ButtonStyle.success, emoji="csrp:police"),
+                      ui.button("Clear me", ui.cid("dispatch", "clear", iid), emoji="csrp:down"),
+                      ui.button("Add info", ui.cid("dispatch", "note", iid), emoji="csrp:radio"),
+                      ui.button("Close", ui.cid("dispatch", "close", iid), style=discord.ButtonStyle.danger, emoji="csrp:cross"))
         return p
 
     async def post_card(self, inc: dict) -> None:
@@ -157,7 +165,7 @@ class Dispatch(commands.Cog):
         if ping:
             panel.items.insert(0, discord.ui.TextDisplay(f"{ping} **Priority traffic.** {phrases.broadcast(inc, self.agency)}"))
         else:
-            panel.items.insert(0, discord.ui.TextDisplay(f"-# 📻 {phrases.broadcast(inc, self.agency)}"))
+            panel.items.insert(0, discord.ui.TextDisplay(f"-# {ui.e('radio')} {phrases.broadcast(inc, self.agency)}"))
         view, files = panel.build()
         try:
             msg = await channel.send(view=view, files=files, allowed_mentions=discord.AllowedMentions(roles=True))
@@ -184,7 +192,7 @@ class Dispatch(commands.Cog):
         units = await self.svc.units()
         active = await self.svc.active()
         p = ui.Panel("dispatch")
-        p.title("Unit Status Board", 2)
+        p.title(f"{ui.e('radio')} Unit Status Board", 2)
         by_dept: dict[str, list[str]] = {}
         for u in units:
             inc = f" → #{u['incident_id']}" if u["incident_id"] else ""
@@ -200,23 +208,23 @@ class Dispatch(commands.Cog):
                 f"{PRIORITY_EMOJI.get(i['priority'] or '', '')} **#{i['id']}** {i['nature']} — {i.get('location') or 'unknown'}"
                 f" ({'awaiting unit' if i['status'] == 'pending' else 'units on scene/en route'})" for i in active[:15]))
         else:
-            p.text("**Active incidents**\nNo active incidents. 🌴")
+            p.text(f"**Active incidents**\nNo active incidents. {ui.e('palm')}")
         bolos = await self.svc.bolos()
         if bolos:
-            p.text("**BOLOs**\n" + "\n".join(f"🔎 #{b['id']} {b['subject']}" + (f" `{b['plate']}`" if b["plate"] else "") for b in bolos[:8]))
+            p.text("**BOLOs**\n" + "\n".join(f"{ui.e('warning')} #{b['id']} {b['subject']}" + (f" `{b['plate']}`" if b["plate"] else "") for b in bolos[:8]))
         available = sum(1 for u in units if u["status"] == "10-8")
         p.text(f"-# {available} available · {len(units)} registered · updated <t:{int(time.time())}:R>")
         return p
 
     async def dispatch_panel(self) -> ui.Panel:
         p = ui.Panel("dispatch")
-        p.title(f"{self.agency}", 2)
+        p.title(f"{ui.e('siren')} {self.agency}", 2)
         p.quote("**Civilians:** describe your emergency here in plain English — what is happening and where.\n"
                 "*\"Car crash at the gas station on Main, someone is hurt\"*\n\n"
                 "**Units:** register with `/unit register`, then talk to dispatch here:\n"
                 "`10-8` · `show me en route to 4` · `on scene` · `clear` · `requesting backup` · `10-99`")
-        p.buttons(ui.button("Call 911", ui.cid("dispatch", "call"), style=discord.ButtonStyle.danger, emoji="📞"),
-                  ui.button("Active calls", ui.cid("dispatch", "calls"), emoji="📋"))
+        p.buttons(ui.button("Call 911", ui.cid("dispatch", "call"), style=discord.ButtonStyle.danger, emoji="csrp:siren"),
+                  ui.button("Active calls", ui.cid("dispatch", "calls"), emoji="csrp:radio"))
         return p
 
     # ================================================================ reports (civilians)
@@ -355,11 +363,11 @@ class Dispatch(commands.Cog):
         where = f" on incident #{inc['id']}, {inc.get('location') or 'location unknown'}" if inc else ""
         role = await self.bot.role("dispatch_unit")
         p = ui.Panel(None, footer=False, accent_color=0xED4245 if urgency == "emergency" else 0xFAA61A)
-        p.text(f"{role.mention + ' ' if role and urgency == 'emergency' else ''}### {'🚨 EMERGENCY ' if urgency == 'emergency' else '📣 '}"
+        p.text(f"{role.mention + ' ' if role and urgency == 'emergency' else ''}### {ui.e('siren') + ' EMERGENCY ' if urgency == 'emergency' else ui.e('megaphone') + ' '}"
                f"Backup requested\n`{unit['callsign']}` {member.mention} is requesting {'emergency ' if urgency == 'emergency' else ''}"
                f"backup{where}." + (f"\n> {text[:300]}" if text else ""))
         if inc:
-            p.buttons(ui.button("Respond", ui.cid("dispatch", "respond", inc["id"]), style=discord.ButtonStyle.success, emoji="🚓"))
+            p.buttons(ui.button("Respond", ui.cid("dispatch", "respond", inc["id"]), style=discord.ButtonStyle.success, emoji="csrp:police"))
         view, files = p.build()
         await channel.send(view=view, files=files, allowed_mentions=discord.AllowedMentions(roles=True, users=False))
 
@@ -627,7 +635,7 @@ class Dispatch(commands.Cog):
             return await ui.respond_text(interaction, "Not set up", "Set the dispatch_board channel with /setup.", ok=False)
         role = await self.bot.role("dispatch_unit")
         p = ui.Panel(None, footer=False, accent_color=0x5865F2)
-        p.text(f"{role.mention if role else ''}\n### 📻 {self.agency} broadcast\n> {message}\n-# From {interaction.user.mention}")
+        p.text(f"{role.mention if role else ''}\n### {ui.e('radio')} {self.agency} broadcast\n> {message}\n-# From {interaction.user.mention}")
         view, files = p.build()
         await channel.send(view=view, files=files, allowed_mentions=discord.AllowedMentions(roles=True))
         await ui.respond_text(interaction, "Broadcast sent", ok=True)
@@ -641,7 +649,7 @@ class Dispatch(commands.Cog):
         channel = await self.bot.channel("bolo") or await self.bot.channel("dispatch_board")
         if channel:
             p = ui.Panel(None, footer=False, accent_color=0xFAA61A)
-            p.text(f"### 🔎 BOLO #{b['id']} — {'Vehicle' if kind == 'vehicle' else 'Person'}\n**Subject:** {subject}"
+            p.text(f"### {ui.e('warning')} BOLO #{b['id']} — {'Vehicle' if kind == 'vehicle' else 'Person'}\n**Subject:** {subject}"
                    + (f"\n**Plate:** `{plate}`" if plate else "") + f"\n**Reason:** {reason}\n-# Issued by {interaction.user.mention}")
             view, files = p.build()
             msg = await channel.send(view=view, files=files)
@@ -653,7 +661,7 @@ class Dispatch(commands.Cog):
     async def bolo_list(self, interaction: discord.Interaction):
         rows = await self.svc.bolos()
         await ui.respond_text(interaction, f"Active BOLOs — {len(rows)}", "\n".join(
-            f"🔎 **#{b['id']}** {b['subject']}" + (f" `{b['plate']}`" if b["plate"] else "") + f" — {b['reason']}" for b in rows) or "None.")
+            f"{ui.e('warning')} **#{b['id']}** {b['subject']}" + (f" `{b['plate']}`" if b["plate"] else "") + f" — {b['reason']}" for b in rows) or "None.")
 
     @bolo.command(name="clear", description="Cancel a BOLO")
     async def bolo_clear(self, interaction: discord.Interaction, bolo_id: int):

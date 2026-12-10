@@ -19,18 +19,18 @@ class Marketplace(commands.Cog):
         p = ui.Panel("marketplace")
         p.quote(cfg("marketplace", "intro", default="Welcome to the marketplace."))
         p.sep()
-        p.buttons(ui.button("Pricing", ui.cid("market", "pricing"), emoji="🏷️"),
-                  ui.button("TOS", ui.cid("market", "tos"), emoji="📄"),
-                  ui.button("Purchase", ui.cid("market", "buy"), style=discord.ButtonStyle.success, emoji="🛒"))
+        p.buttons(ui.button("Pricing", ui.cid("market", "pricing"), emoji="csrp:money"),
+                  ui.button("TOS", ui.cid("market", "tos"), emoji="csrp:rules"),
+                  ui.button("Purchase", ui.cid("market", "buy"), style=discord.ButtonStyle.success, emoji="csrp:ticket"))
         return p
 
     async def on_component(self, interaction: discord.Interaction, args: list[str]) -> None:
         action = args[0] if args else ""
         if action == "pricing":
-            await ui.respond(interaction, ui.card("Pricing", cfg("marketplace", "pricing", default="Ask staff for prices."),
+            await ui.respond(interaction, ui.card(f"{ui.e('money')} Pricing", cfg("marketplace", "pricing", default="Ask staff for prices."),
                                                   banner="marketplace"))
         elif action == "tos":
-            await ui.respond(interaction, ui.card("Terms of Service", cfg("marketplace", "tos", default="All sales are final.")))
+            await ui.respond(interaction, ui.card(f"{ui.e('rules')} Terms of Service", cfg("marketplace", "tos", default="All sales are final.")))
         elif action == "buy":
             tickets = self.bot.get_cog("Tickets")
             key = cfg("marketplace", "purchase_ticket", default="general")

@@ -44,7 +44,7 @@ class Sessions(commands.Cog):
         p.quote(cfg("sessions", "intro", default="Welcome to our sessions."))
         p.sep()
         owner = cfg("erlc", "owner", default="")
-        p.text("### 🎮 In-Game Information\n"
+        p.text(f"### {ui.e('game')} In-Game Information\n"
                f"Server Name: `{cfg('erlc', 'server_name', default=ui.brand())}`\n"
                f"Server Join Code: `{cfg('erlc', 'join_code', default='')}`" + (f"\nServer Owner: `{owner}`" if owner else ""))
         p.sep()
@@ -53,20 +53,20 @@ class Sessions(commands.Cog):
             return ui.button(text, ui.cid("session", "noop", key), disabled=True)
 
         if st["live"]:
-            p.section("### 👤 Player Count:", pill(f"{st['players']} Players" + (f" / {st['max']}" if st["max"] else ""), "p"))
-            p.section("### ⏰ In-Queue:", pill(f"{st['queue']} In Queue", "q"))
-            p.section("### 🪪 Staff In-Game:", pill(f"{st['staff']} Staff", "s"))
+            p.section(f"### {ui.e('people')} Player Count:", pill(f"{st['players']} Players" + (f" / {st['max']}" if st["max"] else ""), "p"))
+            p.section(f"### {ui.e('queue')} In-Queue:", pill(f"{st['queue']} In Queue", "q"))
+            p.section(f"### {ui.e('staff')} Staff In-Game:", pill(f"{st['staff']} Staff", "s"))
         else:
             p.text("-# Live player counts appear here once `ERLC_SERVER_KEY` is set in `.env`.")
         status = ui.button("Status: Online" if st["online"] else "Status: Offline", ui.cid("session", "noop", "status"),
                            style=discord.ButtonStyle.success if st["online"] else discord.ButtonStyle.danger,
-                           emoji="📶" if st["online"] else "📴", disabled=True)
-        p.buttons(status, ui.link_button("Quick-Join", cfg("erlc", "quick_join_url", default=""), emoji="🔗"))
+                           emoji="csrp:online" if st["online"] else "csrp:offline", disabled=True)
+        p.buttons(status, ui.link_button("Quick-Join", cfg("erlc", "quick_join_url", default=""), emoji="csrp:link"))
         vote_btn = None
         if votes and not st["online"]:
             vote_btn = ui.button(f"Vote for start-up ({len(votes.get('voters', []))}/{votes.get('needed')})",
-                                 ui.cid("session", "vote"), style=discord.ButtonStyle.primary, emoji="🗳️")
-        p.buttons(ui.button("Session Notification", ui.cid("session", "ping"), emoji="🔔"), vote_btn)
+                                 ui.cid("session", "vote"), style=discord.ButtonStyle.primary, emoji="csrp:check")
+        p.buttons(ui.button("Session Notification", ui.cid("session", "ping"), emoji="csrp:bell"), vote_btn)
         if st["live"]:
             p.text(f"-# Updated <t:{int(time.time())}:R>")
         return p
@@ -157,14 +157,14 @@ class Sessions(commands.Cog):
             p.text(" ".join(mentions)[:1900])
         p.quote(text)
         if kind != "shutdown":
-            p.title("Game Information", 3)
+            p.title(f"{ui.e('game')} Game Information", 3)
             p.quote(f"**Server Name:** {cfg('erlc', 'server_name', default=ui.brand())}\n"
                     + (f"**Server Owner:** {cfg('erlc', 'owner')}\n" if cfg("erlc", "owner", default="") else "")
                     + f"**Join Code:** {cfg('erlc', 'join_code', default='')}")
         p.text(f"-# {kind.title()} by {by.mention} • <t:{int(time.time())}:f>")
         p.sep()
-        p.buttons(ui.link_button("Quick Join", cfg("erlc", "quick_join_url", default=""), emoji="🔗") if kind != "shutdown" else None,
-                  ui.button("Session Notification", ui.cid("session", "ping"), emoji="🔔"))
+        p.buttons(ui.link_button("Quick Join", cfg("erlc", "quick_join_url", default=""), emoji="csrp:link") if kind != "shutdown" else None,
+                  ui.button("Session Notification", ui.cid("session", "ping"), emoji="csrp:bell"))
         view, files = p.build()
         msg = await channel.send(view=view, files=files, allowed_mentions=discord.AllowedMentions(roles=True, users=True))
         await self.bot.db.execute("INSERT INTO sessions_log(kind, by_id, at, note) VALUES(?,?,?,?)", (kind, by.id, time.time(), text[:300]))
@@ -220,10 +220,10 @@ class Sessions(commands.Cog):
             p = ui.Panel("sessions")
             if ping:
                 p.text(ping.mention)
-            p.title("Session Vote", 2)
+            p.title(f"{ui.e('check')} Session Vote", 2)
             p.quote(f"A start-up vote has begun! We need **{needed}** votes to start a session.\n"
                     "Press **Vote** below — voters are pinged when the session starts.")
-            p.buttons(ui.button("Vote", ui.cid("session", "vote"), style=discord.ButtonStyle.primary, emoji="🗳️"))
+            p.buttons(ui.button("Vote", ui.cid("session", "vote"), style=discord.ButtonStyle.primary, emoji="csrp:check"))
             view, files = p.build()
             await channel.send(view=view, files=files, allowed_mentions=discord.AllowedMentions(roles=True))
         await self.bot.refresh_panel("sessions")

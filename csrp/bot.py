@@ -14,14 +14,14 @@ from . import ui
 from .ai.manager import AIManager
 from .db import Database
 from .erlc.client import ERLCClient
-from .settings import cfg, settings
+from .settings import ASSETS, cfg, settings
 
 log = logging.getLogger("csrp")
 
 COGS = [
     "setup", "information", "verification", "sessions", "applications", "tickets", "marketplace",
     "economy", "levels", "challenge", "roast", "dispatch", "erlc_tools", "moderation", "shifts",
-    "welcome", "help",
+    "welcome", "help", "regulations", "roleplay", "staff", "giveaways", "suggestions",
 ]
 
 # Channel and role keys used by /setup. key -> description
@@ -49,6 +49,16 @@ CHANNEL_KEYS = {
     "shift_logs": "Staff shift logs",
     "session_logs": "Session start-up / shutdown log",
     "bot_logs": "General bot logs (verifications, applications, economy admin)",
+    "regulations": "Regulations panel (ER:LC rules, Discord rules, TOS…)",
+    "records": "Arrest / citation / warning records log",
+    "vehicles": "Vehicle registration log",
+    "staff_updates": "Staff promotions, demotions and infractions",
+    "loa": "Leave-of-absence requests (staff review)",
+    "giveaways": "Giveaways",
+    "suggestions": "Suggestions (members post here, the bot turns them into votes)",
+    "stats_players": "Voice channel renamed to the live player count",
+    "stats_members": "Voice channel renamed to the member count",
+    "staff_team": "Live staff team list panel",
 }
 ROLE_KEYS = {
     "verified": "Given after Roblox verification",
@@ -61,6 +71,9 @@ ROLE_KEYS = {
     "senior_high_rank": "Answers Senior High Rank Support tickets",
     "dispatch_unit": "Allowed to register as a unit (optional; empty = anyone verified)",
     "member": "Given to every new member on join (optional)",
+    "loa": "Given while a staff member is on leave of absence",
+    "giveaway_ping": "Pinged when a giveaway starts (optional)",
+    "leo": "Law enforcement (can file arrests/citations; optional)",
 }
 
 Handler = Callable[[discord.Interaction, list[str]], Awaitable[None]]
@@ -88,6 +101,7 @@ class CSRPBot(commands.Bot):
     # ------------------------------------------------------------------ startup
     async def setup_hook(self) -> None:
         self.http_session = aiohttp.ClientSession()
+        await self.sync_emojis()
         self.ai = AIManager(settings.ai, lambda: self.http_session)
         if settings.erlc_server_key:
             self.erlc = ERLCClient(settings.erlc_server_key, self.http_session, settings.erlc_base_url, settings.erlc_global_key)
@@ -104,6 +118,35 @@ class CSRPBot(commands.Bot):
             log.info("Synced %d slash commands to the server", len(synced))
         else:
             log.warning("GUILD_ID is not set in .env: slash commands were not synced")
+
+    async def sync_emojis(self, *, replace: bool = False) -> int:
+        """Upload assets/emojis/*.png as application emojis (csrp_<name>) so every panel can use them.
+        Application emojis belong to the bot, work in any channel and use none of the server's emoji slots."""
+        folder = ASSETS / "emojis"
+        if not folder.exists():
+            return 0
+        try:
+            existing = {em.name: em for em in await self.fetch_application_emojis()}
+        except discord.HTTPException as e:
+            log.warning("Could not load application emojis: %s", e)
+            return 0
+        made = 0
+        for png in sorted(folder.glob("*.png")):
+            name = f"csrp_{png.stem}"[:32]
+            em = existing.get(name)
+            try:
+                if em is not None and replace:
+                    await em.delete()
+                    em = None
+                if em is None:
+                    em = await self.create_application_emoji(name=name, image=png.read_bytes())
+                    made += 1
+                ui.EMOJIS[png.stem] = str(em)
+            except discord.HTTPException as e:
+                log.warning("Could not upload emoji %s: %s", name, e)
+        if made:
+            log.info("Uploaded %d custom emojis", made)
+        return made
 
     async def close(self) -> None:
         if self.http_session:

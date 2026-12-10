@@ -21,6 +21,13 @@ join_code = "CALRPX"
 owner = ""                                   # Roblox username of the in-game server owner (shown on the sessions panel)
 quick_join_url = "https://policeroleplay.community/join/CALRPX"
 poll_seconds = 20                            # how often the sessions panel and 911 calls are refreshed
+auto_message_minutes = 15                    # in-game :m announcements while the server is online (0 = off)
+auto_messages = [
+  "Welcome to California State Roleplay! Join our Discord for sessions, applications and support.",
+  "Remember: serious roleplay at all times. Read the regulations in our Discord.",
+  "Want to join the staff team? Applications are open in our Discord!",
+  "Server code: {code} — invite your friends!",
+]
 
 # ---------------------------------------------------------------------------- information panel
 [information]
@@ -28,10 +35,12 @@ title = "Welcome to California State Roleplay"
 intro = "Tap a channel below to jump straight to it."
 # Channels shown as a list. "key" is a /setup channel key, or use "channel_id" for any other channel.
 links = [
-  { key = "marketplace", text = "Purchase paid advertisements and custom roles, or donate to support the server." },
-  { key = "assistance", text = "Open a support ticket for any reason and our team will help you." },
-  { key = "sessions", text = "Join our sessions here and vote for a server start-up." },
-  { key = "applications", text = "Apply for a staff position and help us grow." },
+  { key = "regulations", emoji = "csrp:rules", text = "Read the ER:LC rules, Discord rules and Discord TOS." },
+  { key = "marketplace", emoji = "csrp:money", text = "Purchase paid advertisements and custom roles, or donate to support the server." },
+  { key = "assistance", emoji = "csrp:ticket", text = "Open a support ticket for any reason and our team will help you." },
+  { key = "sessions", emoji = "csrp:game", text = "Join our sessions here and vote for a server start-up." },
+  { key = "applications", emoji = "csrp:application", text = "Apply for a staff position and help us grow." },
+  { key = "dispatch", emoji = "csrp:siren", text = "Call 911 or talk to dispatch." },
 ]
 self_roles_text = "By assigning a self role, you can be notified when certain updates or events occur."
 whitelist_group_url = ""                     # shows a "WL group" button when set
@@ -44,25 +53,137 @@ Our goal is to provide enjoyment and realistic roleplays for you. We host big gi
 Below you will see a couple of options for some important stuff you need to know about our server.
 """
 
-# Pressing "Regulations" shows these sections.
+# ---------------------------------------------------------------------------- regulations
+# The Regulations panel: members pick a section from the dropdown (or a button) and only THEY see the rules.
+# emoji: "csrp:<name>" uses the server's custom emojis (see assets/emoji_sheet.png), or any normal emoji.
+[regulations_panel]
+title = "Server Regulations"
+intro = """
+Welcome to the **California State Roleplay** regulations. Every member is expected to know and follow these rules — not knowing a rule is not an excuse.
+Choose a category below. The rules will open privately, only you can see them.
+"""
+footer = "Breaking our regulations can result in a warning, kick, ban or blacklist. Staff have the final say."
+
 [[regulations]]
-title = "Discord Regulations"
+key = "erlc"
+name = "ER:LC Rules"
+emoji = "csrp:police"
+description = "In-game rules for our private server"
 text = """
-1. Be respectful. No harassment, hate speech or discrimination.
-2. No NSFW content of any kind.
-3. No advertising other servers outside the marketplace.
-4. No spamming, mass pinging or keyboard mashing.
-5. Follow the Discord Terms of Service and Community Guidelines.
+**General**
+**1.** Serious roleplay at all times. Stay in character and keep it realistic.
+**2.** Follow staff instructions in game. Arguing with staff in game is not allowed — open a ticket instead.
+**3.** Use a realistic, appropriate Roblox username, display name and avatar.
+**4.** You must be in the Discord server and verified to play.
+
+**Roleplay**
+**5.** No **FRP** (Fail RP) — unrealistic actions such as driving into the ocean or ignoring injuries.
+**6.** No **RDM** (Random Deathmatch) — never kill without a valid roleplay reason.
+**7.** No **VDM** (Vehicle Deathmatch) — never use a vehicle as a weapon without a valid reason.
+**8.** **NLR** (New Life Rule) — after you die, you forget the situation and may not return to it for 10 minutes.
+**9.** **FearRP** — value your life. Comply when a weapon is pointed at you and you are outnumbered.
+**10.** No **cop baiting** — do not provoke law enforcement to start a chase for no reason.
+**11.** No **meta-gaming** — do not use information your character could not know (Discord, streams, chat).
+**12.** No **power-gaming** — do not force actions on other players or make yourself unbeatable.
+**13.** No **combat logging** — never leave the game to avoid being arrested or killed.
+
+**Vehicles & driving**
+**14.** Drive realistically. Obey traffic laws unless your roleplay gives a reason not to.
+**15.** Use department vehicles only on duty in the matching team. No ramming without a valid reason.
+**16.** No spawning vehicles in the middle of roads or inside roleplay scenes.
+
+**Teams**
+**17.** **Law enforcement:** follow the use-of-force continuum, use your callsign and the radio, no corruption roleplay without permission.
+**18.** **Fire & EMS:** respond to calls, treat patients realistically, no fighting while on duty.
+**19.** **DOT:** help with tows, road hazards and traffic control. No blocking scenes.
+**20.** **Criminals:** robberies need a plan. Maximum of 4 criminals per robbery. No robbing within 5 minutes of a server start-up.
+
+**Prohibited**
+**21.** No exploiting, glitch abuse, tool abuse or third-party software.
+**22.** No trolling, griefing or mass killing.
+**23.** No racism, hate speech, harassment or inappropriate content in game chat or voice.
 """
 
 [[regulations]]
-title = "In-Game Regulations"
+key = "discord"
+name = "Discord Rules"
+emoji = "csrp:shield"
+description = "How to behave in our Discord server"
 text = """
-1. Serious roleplay at all times. No FRP, RDM or VDM.
-2. Follow staff instructions in game.
-3. Realistic vehicle and weapon use for your department.
-4. No cop baiting or fail roleplay.
-5. Use your callsign and stay in character on the radio.
+**1. Respect everyone.** No harassment, bullying, threats, discrimination or hate speech.
+**2. Keep it appropriate.** No NSFW, gore or disturbing content — including profile pictures, names and statuses.
+**3. No spam.** No flooding, mass pinging, keyboard mashing, chain messages or excessive caps.
+**4. No advertising.** Do not advertise other servers or social media outside the marketplace or without permission. This includes DMs.
+**5. Use the right channels.** Keep conversations on-topic and read each channel's description.
+**6. No drama.** Keep arguments private, and report problems through a ticket.
+**7. Do not ping staff** unless it is an emergency. Open a ticket in assistance instead.
+**8. No impersonation** of staff, members, bots or public figures.
+**9. Privacy.** Never share anyone's personal information (doxxing) — this is an instant ban.
+**10. English only** in public channels so staff can moderate.
+**11. No alternate accounts** to avoid punishments.
+**12. Staff decisions are final.** If you disagree, appeal politely through a Senior High Rank ticket.
+"""
+
+[[regulations]]
+key = "tos"
+name = "Discord TOS & Guidelines"
+emoji = "csrp:rules"
+description = "Discord's Terms of Service apply here too"
+text = """
+Everyone in **California State Roleplay** must follow Discord's **Terms of Service** and **Community Guidelines**. Breaking them here can get you banned from our server *and* reported to Discord.
+
+**Key points**
+• You must be **13 or older** (or the minimum age in your country) to use Discord.
+• No harassment, hate speech, threats or violent extremism.
+• No sharing of sexual content involving minors, ever. This is reported to Discord immediately.
+• No self-harm promotion, doxxing, or sharing other people's private information.
+• No scams, phishing, account selling, fake giveaways or malicious links.
+• No spam, raids, or using bots/self-bots to automate your account.
+• Do not evade bans or punishments with alternate accounts.
+
+**Read the full documents**
+Terms of Service: <https://discord.com/terms>
+Community Guidelines: <https://discord.com/guidelines>
+"""
+
+[[regulations]]
+key = "roblox"
+name = "Roblox TOS"
+emoji = "csrp:game"
+description = "Roblox's rules apply in game"
+text = """
+ER:LC is a Roblox game, so the **Roblox Terms of Use** and **Community Standards** apply in our private server.
+
+• No exploiting, cheats or third-party programs.
+• No dating or romantic roleplay.
+• No inappropriate avatars, usernames or chat.
+• No scamming or trading for real money.
+• No sharing personal information or asking others for theirs.
+
+Terms of Use: <https://en.help.roblox.com/hc/articles/115004647846>
+Community Standards: <https://about.roblox.com/community-standards>
+"""
+
+[[regulations]]
+key = "departments"
+name = "Department Guidelines"
+emoji = "csrp:radio"
+description = "Callsigns, radio codes and priorities"
+text = """
+**Radio**
+• Use your callsign every time you talk to dispatch. Keep traffic short.
+• Status codes: **10-8** available · **10-7** out of service · **10-6** busy · **10-97** en route · **10-23** on scene · **10-15** prisoner in custody · **10-99** officer needs help (priority traffic).
+• Talk to dispatch in the dispatch channel or with `/unit status`.
+
+**Priorities**
+• **Priority 1 (Critical):** shots fired, officer down, hostage — all available units.
+• **Priority 2 (High):** armed subjects, robberies in progress, injury crashes.
+• **Priority 3 (Medium):** crashes, fights, burglaries.
+• **Priority 4 (Routine):** thefts, suspicious activity, minor complaints.
+
+**Pursuits**
+• Announce the pursuit, vehicle, plate and direction of travel. Request a supervisor.
+• PIT maneuvers only below 60 mph and with supervisor approval.
 """
 
 [[other_servers]]
@@ -98,7 +219,7 @@ cooldown_hours = 24                          # how long someone must wait after 
 key = "staff"
 name = "Staff Application"
 description = "Apply to join the moderation team."
-emoji = "🛡️"
+emoji = "csrp:shield"
 accept_role = ""                             # role ID given on acceptance (optional)
 questions = [
   { label = "Roblox username", style = "short" },
@@ -115,7 +236,7 @@ questions = [
 key = "leo"
 name = "Law Enforcement Application"
 description = "Join California Highway Patrol or a sheriff's office."
-emoji = "🚓"
+emoji = "csrp:police"
 accept_role = ""
 questions = [
   { label = "Roblox username", style = "short" },
@@ -129,7 +250,7 @@ questions = [
 key = "fire"
 name = "Fire & EMS Application"
 description = "Join California Fire & EMS."
-emoji = "🚒"
+emoji = "csrp:fire"
 accept_role = ""
 questions = [
   { label = "Roblox username", style = "short" },
@@ -148,21 +269,21 @@ response_time = "10 minutes"
 [[tickets.categories]]
 key = "general"
 name = "General Support"
-emoji = "💬"
+emoji = "csrp:ticket"
 description = "Questions that our lower ranks are able to handle."
 role = "support"                             # /setup role key that can see these tickets
 
 [[tickets.categories]]
 key = "high"
 name = "High Rank Support"
-emoji = "🪪"
+emoji = "csrp:staff"
 description = "Reports on staff members."
 role = "high_rank"
 
 [[tickets.categories]]
 key = "senior"
 name = "Senior High Rank Support"
-emoji = "⚙️"
+emoji = "csrp:shield"
 description = "Issues that only our SHR team is able to handle."
 role = "senior_high_rank"
 
@@ -297,6 +418,21 @@ cooldown_seconds = 8
 # Kept playful: the bot is told never to target race, religion, gender, sexuality, disability, family or real-life looks.
 style = "short, witty, playful roast in lowercase, 2-3 sentences, PG-13, no slurs"
 
+# ---------------------------------------------------------------------------- roleplay records
+[roleplay]
+default_fine = 500                           # used when /record citation is given no fine
+max_vehicles = 10                            # vehicles each member can register
+
+# ---------------------------------------------------------------------------- staff team panel
+# Groups shown on the live staff list (/panel send staff_team). key = a /setup role key, or role_id = any role ID.
+[staff_team]
+roles = [
+  { key = "management", title = "Management" },
+  { key = "senior_high_rank", title = "Senior High Rank" },
+  { key = "high_rank", title = "High Rank" },
+  { key = "staff", title = "Staff Team" },
+]
+
 # ---------------------------------------------------------------------------- dispatch (from Hive Dispatch)
 [dispatch]
 agency = "California Dispatch"
@@ -304,11 +440,11 @@ departments = ["CHP", "LASD", "LAPD", "CAL FIRE", "EMS", "Caltrans"]
 repeat_unassigned_minutes = 3                # re-ping the board for calls nobody took (0 = off)
 close_erlc_calls_when_gone = true            # close in-game 911 incidents when the call disappears in game
 status_codes = [
-  { code = "10-8", label = "Available", emoji = "🟢" },
-  { code = "10-7", label = "Out of service", emoji = "⚫" },
-  { code = "10-6", label = "Busy", emoji = "🟠" },
-  { code = "10-97", label = "En route", emoji = "🔵" },
-  { code = "10-23", label = "On scene", emoji = "🟣" },
-  { code = "10-15", label = "Transporting prisoner", emoji = "🟤" },
-  { code = "10-99", label = "Officer needs help", emoji = "🔴" },
+  { code = "10-8", label = "Available", emoji = "csrp:online" },
+  { code = "10-7", label = "Out of service", emoji = "csrp:offline" },
+  { code = "10-6", label = "Busy", emoji = "csrp:idle" },
+  { code = "10-97", label = "En route", emoji = "csrp:car" },
+  { code = "10-23", label = "On scene", emoji = "csrp:pin" },
+  { code = "10-15", label = "Transporting prisoner", emoji = "csrp:lock" },
+  { code = "10-99", label = "Officer needs help", emoji = "csrp:siren" },
 ]

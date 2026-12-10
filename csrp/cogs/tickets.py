@@ -53,12 +53,12 @@ class Tickets(commands.Cog):
         p = ui.Panel("assistance")
         rt = cfg("tickets", "response_time", default="")
         intro = cfg("tickets", "intro", default="Need assistance? Open a ticket below.").strip()
-        p.quote("👋 " + intro + (f" Our usual response time is `{rt}`." if rt else ""))
+        p.quote(f"{ui.e('info')} " + intro + (f" Our usual response time is `{rt}`." if rt else ""))
         cats = categories()
-        p.text("**ℹ️ Categories:**\n" + "\n".join(f"{c.get('emoji', '•')} `{c['name']}` - {c.get('description', '')}" for c in cats.values()))
+        p.text(f"**{ui.e('info')} Categories:**\n" + "\n".join(
+            f"{ui.emo(c.get('emoji')) or ui.e('dot')} `{c['name']}` - {c.get('description', '')}" for c in cats.values()))
         p.sep()
-        opts = [discord.SelectOption(label=c["name"][:100], value=k, emoji=c.get("emoji") or None,
-                                     description=(c.get("description") or "")[:100] or None) for k, c in cats.items()][:25]
+        opts = [ui.option(c["name"], k, c.get("emoji"), c.get("description")) for k, c in cats.items()][:25]
         if opts:
             p.select(discord.ui.Select(custom_id=ui.cid("ticket", "open"), placeholder="Select a ticket category", options=opts))
         return p
@@ -119,10 +119,10 @@ class Tickets(commands.Cog):
                                   (channel.id, interaction.user.id, key, time.time()))
         p = ui.Panel("assistance")
         p.text(f"{interaction.user.mention}" + (f" {handler_role.mention}" if handler_role else ""))
-        p.title(f"{cat.get('emoji', '')} {cat['name']}", 3)
+        p.title(f"{ui.emo(cat.get('emoji')) or ''} {cat['name']}", 3)
         p.quote(f"Thanks for reaching out! A member of our team will be with you shortly. Please don't ping staff.\n\n**Reason:** {reason}")
-        p.buttons(ui.button("Claim", ui.cid("ticket", "claim"), style=discord.ButtonStyle.success, emoji="🙋"),
-                  ui.button("Close", ui.cid("ticket", "close"), style=discord.ButtonStyle.danger, emoji="🔒"))
+        p.buttons(ui.button("Claim", ui.cid("ticket", "claim"), style=discord.ButtonStyle.success, emoji="csrp:check"),
+                  ui.button("Close", ui.cid("ticket", "close"), style=discord.ButtonStyle.danger, emoji="csrp:lock"))
         view, files = p.build()
         await channel.send(view=view, files=files, allowed_mentions=discord.AllowedMentions(users=True, roles=True))
         await ui.respond_text(interaction, "Ticket opened", channel.mention, ok=True)

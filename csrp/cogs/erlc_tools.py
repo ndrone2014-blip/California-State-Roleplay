@@ -41,13 +41,17 @@ class ERLCTools(commands.Cog):
         self.extras_ok_after = 0.0
         self.seen: dict[str, float] = {}     # section -> newest timestamp already posted
         self.baseline_done = False
+        self.auto_index = 0
+        self.last_auto = time.time()
         interval = max(10, int(cfg("erlc", "poll_seconds", default=20)))
         self.poll.change_interval(seconds=interval)
         if bot.erlc:
             self.poll.start()
+        self.stats.start()
 
     def cog_unload(self):
         self.poll.cancel()
+        self.stats.cancel()
 
     # ---------------------------------------------------------------- polling
     @tasks.loop(seconds=20)
@@ -86,6 +90,46 @@ class ERLCTools(commands.Cog):
             await self.feed_logs(snap.raw or {})
         except Exception:
             log.exception("ER:LC log feed failed")
+        await self.auto_message()
+
+    async def auto_message(self) -> None:
+        """Rotating in-game announcements while the server is online ([erlc] auto_messages in config.toml)."""
+        msgs = cfg("erlc", "auto_messages", default=[])
+        minutes = float(cfg("erlc", "auto_message_minutes", default=0) or 0)
+        if not msgs or minutes <= 0 or not self.bot.erlc_online or time.time() - self.last_auto < minutes * 60:
+            return
+        self.last_auto = time.time()
+        text = msgs[self.auto_index % len(msgs)].replace("{code}", cfg("erlc", "join_code", default="CALRPX"))
+        self.auto_index += 1
+        try:
+            await self.bot.erlc.run_command(f":m {text}", max_wait=2)
+        except ERLCError as e:
+            log.info("Auto message skipped: %s", e.friendly())
+
+    # ---------------------------------------------------------------- stats channels
+    @tasks.loop(minutes=10)
+    async def stats(self):
+        """Voice channels renamed to live numbers (Discord allows 2 renames per 10 minutes per channel)."""
+        g = self.bot.guild
+        if g is None:
+            return
+        snap = self.bot.erlc_snap
+        names = {
+            "stats_members": f"👥 Members: {g.member_count:,}",
+            "stats_players": (f"🎮 In game: {snap.current_players or len(snap.players)}/{snap.max_players or '?'}" if snap
+                              else f"🎮 Server: {'offline' if self.bot.erlc else cfg('erlc', 'join_code', default='CALRPX')}"),
+        }
+        for key, name in names.items():
+            ch = await self.bot.channel(key)
+            if isinstance(ch, discord.VoiceChannel) and ch.name != name:
+                try:
+                    await ch.edit(name=name[:100], reason="Live stats")
+                except discord.HTTPException:
+                    pass
+
+    @stats.before_loop
+    async def _stats_ready(self):
+        await self.bot.wait_until_ready()
 
     @poll.before_loop
     async def _wait(self):
@@ -160,14 +204,14 @@ class ERLCTools(commands.Cog):
         for p in snap.players:
             teams[p.team or "Civilian"] = teams.get(p.team or "Civilian", 0) + 1
         queue = (snap.raw or {}).get("Queue")
-        p = ui.card(snap.name or cfg("erlc", "server_name", default="Server"), lines=[
+        p = ui.card(f"{ui.e('logo')} " + (snap.name or cfg("erlc", "server_name", default="Server")), lines=[
             f"**Players:** {snap.current_players or len(snap.players)}/{snap.max_players or '?'}",
             f"**In queue:** {len(queue) if isinstance(queue, list) else 'n/a'}",
             f"**Staff in game:** {len(staff_in_game(snap))}",
             f"**Join code:** `{snap.join_key or cfg('erlc', 'join_code', default='')}`",
             "**Teams:** " + (", ".join(f"{k} {v}" for k, v in sorted(teams.items())) or "none"),
         ], ok=True)
-        p.buttons(ui.link_button("Quick-Join", cfg("erlc", "quick_join_url", default=""), emoji="🎮"))
+        p.buttons(ui.link_button("Quick-Join", cfg("erlc", "quick_join_url", default=""), emoji="csrp:game"))
         await ui.respond(interaction, p, ephemeral=False)
 
     @erlc.command(name="players", description="Who is in the server right now")
@@ -186,6 +230,47 @@ class ERLCTools(commands.Cog):
         for team, names in sorted(by_team.items()):
             p.text(f"**{team}** ({len(names)})\n" + ", ".join(names))
         await ui.respond(interaction, p)
+
+    @erlc.command(name="player", description="Look up a player in the server (team, callsign, location, wanted level)")
+    async def player(self, interaction: discord.Interaction, name: str):
+        if (msg := self._need_key()):
+            return await ui.respond_text(interaction, "ER:LC not connected", msg, ok=False)
+        snap = self.bot.erlc_snap
+        found = [pl for pl in (snap.players if snap else []) if name.lower() in pl.name.lower()]
+        if not found:
+            return await ui.respond_text(interaction, "Not in game", f"No player matching **{name}** is in the server.", ok=False)
+        pl = found[0]
+        loc = pl.location
+        where = ", ".join(x for x in [f"{loc.building} {loc.street}".strip() if loc and loc.street else None,
+                                       f"postal {loc.postal}" if loc and loc.postal else None] if x) or "unknown"
+        records = (await self.bot.db.one("SELECT COUNT(*) AS n FROM records WHERE player = ? COLLATE NOCASE", (pl.name,)))["n"]
+        linked = await self.bot.db.one("SELECT user_id FROM verifications WHERE roblox_id = ?", (pl.roblox_id,)) if pl.roblox_id else None
+        p = ui.card(f"{ui.e('people')} {pl.name}", lines=[
+            f"**Discord:** <@{linked['user_id']}>" if linked else "**Discord:** not verified",
+            f"**Team:** {pl.team or 'Civilian'}" + (f" · **Callsign:** `{pl.callsign}`" if pl.callsign else ""),
+            f"**Location:** {where}",
+            f"**Wanted:** {'⭐' * (pl.wanted_stars or 0) or 'no'}",
+            f"**Permission:** {pl.permission or 'Normal'}",
+            f"**Records on file:** {records}",
+        ])
+        if pl.roblox_id:
+            p.buttons(ui.link_button("Roblox profile", f"https://www.roblox.com/users/{pl.roblox_id}/profile", emoji="csrp:link"))
+        await ui.respond(interaction, p)
+
+    @erlc.command(name="wanted", description="Players with wanted stars right now")
+    async def wanted(self, interaction: discord.Interaction):
+        snap = self.bot.erlc_snap
+        rows = sorted([pl for pl in (snap.players if snap else []) if (pl.wanted_stars or 0) > 0],
+                      key=lambda x: -(x.wanted_stars or 0))
+        await ui.respond_text(interaction, f"{ui.e('siren')} Wanted — {len(rows)}", "\n".join(
+            f"{'⭐' * pl.wanted_stars} **{pl.name}**" + (f" near postal {pl.location.postal}" if pl.location and pl.location.postal else "")
+            for pl in rows) or "Nobody is wanted right now.")
+
+    @erlc.command(name="staff", description="Staff in the server right now")
+    async def staff_online(self, interaction: discord.Interaction):
+        rows = staff_in_game(self.bot.erlc_snap)
+        await ui.respond_text(interaction, f"{ui.e('staff')} Staff in game — {len(rows)}", "\n".join(
+            f"**{pl.name}** — {pl.permission}" for pl in rows) or "No staff in game.")
 
     @erlc.command(name="command", description="Run an in-game command, e.g. :h Server restart in 5 (staff)")
     @staff_only()

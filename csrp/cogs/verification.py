@@ -44,11 +44,11 @@ class Verification(commands.Cog):
 
     async def panel(self) -> ui.Panel:
         p = ui.Panel("verification")
-        p.title("Verification Panel", 3)
+        p.title(f"{ui.e('shield')} Verification Panel", 3)
         p.text(cfg("verification", "text", default="Verify your Roblox account to access the server."))
         p.sep()
         p.text("Verify using the button here:")
-        p.buttons(ui.button("Begin Verification", ui.cid("verify", "begin"), style=discord.ButtonStyle.secondary, emoji="✅"))
+        p.buttons(ui.button("Begin Verification", ui.cid("verify", "begin"), style=discord.ButtonStyle.secondary, emoji="csrp:check"))
         return p
 
     # ---------------------------------------------------------------- Roblox API
@@ -106,7 +106,7 @@ class Verification(commands.Cog):
         p.text(f"**1.** Open your Roblox profile → **About** and paste this code:\n```\n{code}\n```"
                "**2.** Save, then press **Check**. You have 15 minutes. You can remove the code afterwards.")
         p.buttons(ui.link_button("Open profile", f"https://www.roblox.com/users/{user['id']}/profile"),
-                  ui.button("Check", ui.cid("verify", "check"), style=discord.ButtonStyle.success, emoji="🔍"),
+                  ui.button("Check", ui.cid("verify", "check"), style=discord.ButtonStyle.success, emoji="csrp:shield"),
                   ui.button("Cancel", ui.cid("verify", "cancel"), style=discord.ButtonStyle.danger))
         await ui.respond(interaction, p)
 

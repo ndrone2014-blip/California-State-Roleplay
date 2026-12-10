@@ -9,9 +9,14 @@ from discord.ext import commands
 
 from .. import ui
 from ..bot import CHANNEL_KEYS, ROLE_KEYS, CSRPBot
+from ..settings import ASSETS
 
-CHANNEL_CHOICES = [app_commands.Choice(name=f"{k} — {v}"[:100], value=k) for k, v in CHANNEL_KEYS.items()]
-ROLE_CHOICES = [app_commands.Choice(name=f"{k} — {v}"[:100], value=k) for k, v in ROLE_KEYS.items()]
+
+
+def _choices(keys: dict, current: str) -> list[app_commands.Choice[str]]:
+    cur = current.lower()
+    return [app_commands.Choice(name=f"{k} — {v}"[:100], value=k) for k, v in keys.items()
+            if cur in k or cur in v.lower()][:25]
 
 
 @app_commands.default_permissions(administrator=True)
@@ -20,19 +25,63 @@ class Setup(commands.GroupCog, group_name="setup", group_description="Configure 
         self.bot = bot
 
     @app_commands.command(name="channel", description="Set the channel used for a feature")
-    @app_commands.choices(key=CHANNEL_CHOICES)
-    async def channel(self, interaction: discord.Interaction, key: app_commands.Choice[str],
-                      channel: discord.abc.GuildChannel):
-        if key.value == "ticket_category" and not isinstance(channel, discord.CategoryChannel):
+    @app_commands.describe(key="Start typing: dispatch, sessions, roast, regulations…")
+    async def channel(self, interaction: discord.Interaction, key: str, channel: discord.abc.GuildChannel):
+        if key not in CHANNEL_KEYS:
+            return await ui.respond_text(interaction, "Unknown key", "Pick a key from the list.", ok=False)
+        if key == "ticket_category" and not isinstance(channel, discord.CategoryChannel):
             return await ui.respond_text(interaction, "Pick a category", "`ticket_category` must be a channel category.", ok=False)
-        await self.bot.db.set(f"channel:{key.value}", channel.id)
-        await ui.respond_text(interaction, "Channel saved", f"**{key.value}** → {channel.mention}", ok=True)
+        if key.startswith("stats_") and not isinstance(channel, discord.VoiceChannel):
+            return await ui.respond_text(interaction, "Pick a voice channel", "Stats channels must be voice channels.", ok=False)
+        await self.bot.db.set(f"channel:{key}", channel.id)
+        await ui.respond_text(interaction, "Channel saved", f"**{key}** → {channel.mention}", ok=True)
+
+    @channel.autocomplete("key")
+    async def _channel_keys(self, interaction: discord.Interaction, current: str):
+        return _choices(CHANNEL_KEYS, current)
 
     @app_commands.command(name="role", description="Set the role used for a feature")
-    @app_commands.choices(key=ROLE_CHOICES)
-    async def role(self, interaction: discord.Interaction, key: app_commands.Choice[str], role: discord.Role):
-        await self.bot.db.set(f"role:{key.value}", role.id)
-        await ui.respond_text(interaction, "Role saved", f"**{key.value}** → {role.mention}", ok=True)
+    async def role(self, interaction: discord.Interaction, key: str, role: discord.Role):
+        if key not in ROLE_KEYS:
+            return await ui.respond_text(interaction, "Unknown key", "Pick a key from the list.", ok=False)
+        await self.bot.db.set(f"role:{key}", role.id)
+        await ui.respond_text(interaction, "Role saved", f"**{key}** → {role.mention}", ok=True)
+
+    @role.autocomplete("key")
+    async def _role_keys(self, interaction: discord.Interaction, current: str):
+        return _choices(ROLE_KEYS, current)
+
+    @app_commands.command(name="emojis", description="Add the CSRP custom emojis to this server so members can use them too")
+    @app_commands.choices(which=[app_commands.Choice(name="Core set (logo, siren, police, fire, EMS, star, palm…)", value="core"),
+                                 app_commands.Choice(name="All of them", value="all")])
+    async def emojis(self, interaction: discord.Interaction, which: str = "core"):
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        folder = ASSETS / "emojis"
+        core = ["logo", "star", "palm", "siren", "police", "fire", "ems", "check", "cross", "staff", "money", "gavel", "car", "radio"]
+        names = core if which == "core" else sorted(p.stem for p in folder.glob("*.png"))
+        have = {em.name for em in interaction.guild.emojis}
+        added, failed = [], []
+        for n in names:
+            path = folder / f"{n}.png"
+            ename = f"csrp_{n}"
+            if ename in have or not path.exists():
+                continue
+            try:
+                em = await interaction.guild.create_custom_emoji(name=ename, image=path.read_bytes(), reason="CSRP emoji set")
+                added.append(str(em))
+            except discord.HTTPException as e:
+                failed.append(f"{n} ({e.text or e.status})")
+                if e.code == 30008:   # maximum number of emojis reached
+                    break
+        await ui.respond_text(interaction, "Server emojis", (f"Added: {' '.join(added)}" if added else "Nothing new to add.")
+                              + (f"\nFailed: {', '.join(failed)}" if failed else ""), ok=not failed)
+
+    @app_commands.command(name="emojis-refresh", description="Re-upload the bot's custom emojis after editing assets/emojis")
+    async def emojis_refresh(self, interaction: discord.Interaction):
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        n = await self.bot.sync_emojis(replace=True)
+        await ui.respond_text(interaction, "Emojis refreshed", f"Re-uploaded {n} emojis. Run `/panel send-all` to update the panels.",
+                              ok=True)
 
     @app_commands.command(name="clear", description="Remove a channel or role setting")
     @app_commands.describe(key="A channel or role key, e.g. roast or session_ping")

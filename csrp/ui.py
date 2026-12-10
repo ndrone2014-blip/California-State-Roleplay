@@ -20,6 +20,36 @@ from .settings import BANNERS, cfg
 PREFIX = "csrp"
 
 
+# Custom CSRP emojis (assets/emojis). Filled at start-up by CSRPBot.sync_emojis(): name -> "<:csrp_name:id>".
+EMOJIS: dict[str, str] = {}
+FALLBACK = {
+    "logo": "🌴", "star": "⭐", "palm": "🌴", "siren": "🚨", "police": "🚓", "fire": "🚒", "ems": "🚑", "online": "🟢",
+    "offline": "🔴", "idle": "🟠", "check": "✅", "cross": "❌", "bell": "🔔", "clock": "⏰", "people": "👤", "queue": "⏳",
+    "staff": "🪪", "rules": "📜", "application": "📋", "ticket": "🎫", "money": "💵", "coin": "🪙", "chart_up": "📈",
+    "chart_down": "📉", "megaphone": "📣", "gavel": "🔨", "shield": "🛡️", "pin": "📍", "car": "🚗", "radio": "📻",
+    "gift": "🎁", "crown": "👑", "lock": "🔒", "info": "ℹ️", "warning": "⚠️", "link": "🔗", "up": "⬆️", "down": "⬇️",
+    "game": "🎮", "dot": "•", "code": "🔟",
+}
+
+
+def e(name: str) -> str:
+    """Custom emoji by name (falls back to a normal emoji until the custom ones are uploaded)."""
+    return EMOJIS.get(name) or FALLBACK.get(name, "")
+
+
+def emo(value: Optional[str]) -> Optional[str]:
+    """Resolve config emoji values: "csrp:siren" -> custom emoji, anything else is used as-is."""
+    if not value:
+        return None
+    if value.startswith("csrp:"):
+        return e(value[5:]) or None
+    return value
+
+
+def option(label: str, value: str, emoji: Optional[str] = None, description: Optional[str] = None) -> discord.SelectOption:
+    return discord.SelectOption(label=label[:100], value=value[:100], emoji=emo(emoji), description=(description or "")[:100] or None)
+
+
 def cid(*parts) -> str:
     return ":".join([PREFIX, *[str(p) for p in parts]])[:100]
 
@@ -152,12 +182,12 @@ async def respond_text(interaction: discord.Interaction, title: str, body: str =
 def link_button(label: str, url: str, emoji: Optional[str] = None) -> Optional[discord.ui.Button]:
     if not url:
         return None
-    return discord.ui.Button(style=discord.ButtonStyle.link, label=label, url=url, emoji=emoji)
+    return discord.ui.Button(style=discord.ButtonStyle.link, label=label, url=url, emoji=emo(emoji))
 
 
 def button(label: str, custom_id: str, *, style: discord.ButtonStyle = discord.ButtonStyle.secondary,
            emoji: Optional[str] = None, disabled: bool = False) -> discord.ui.Button:
-    return discord.ui.Button(style=style, label=label, custom_id=custom_id, emoji=emoji, disabled=disabled)
+    return discord.ui.Button(style=style, label=label, custom_id=custom_id, emoji=emo(emoji), disabled=disabled)
 
 
 def ch(channel_id: Optional[int]) -> str:

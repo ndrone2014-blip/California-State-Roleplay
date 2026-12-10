@@ -12,17 +12,23 @@ from ..bot import CSRPBot
 from ..settings import cfg
 
 SECTIONS = [
-    ("🚨 Dispatch", "`/911` call 911 · `/calls` active incidents · `/unit register` · `/unit status` · `/unit attach` · "
+    ("csrp:siren Dispatch", "`/911` call 911 · `/calls` active incidents · `/unit register` · `/unit status` · `/unit attach` · "
                    "`/backup` · `/bolo add` · `/incident view|update|close`\nOr just type in the dispatch channel."),
-    ("💵 Economy", "`{p}bal` · `{p}dep` · `{p}with` · `{p}pay` · `{p}daily` · `{p}weekly` · `{p}work` · `{p}crime` · `{p}rob` · "
+    ("csrp:money Economy", "`{p}bal` · `{p}dep` · `{p}with` · `{p}pay` · `{p}daily` · `{p}weekly` · `{p}work` · `{p}crime` · `{p}rob` · "
                   "`{p}cf` · `{p}rich`"),
-    ("📈 Crypto", "`{p}market` · `{p}buy <coin> <amount>` · `{p}sell <coin> <amount>` · `{p}chart <coin>` · `{p}portfolio`"),
-    ("⭐ Levels & challenge", "`{p}rank` · `{p}levels` · `{p}messages`"),
-    ("🎮 ER:LC", "`/erlc status` · `/erlc players` · staff: `/erlc command` · `/erlc announce` · `/erlc kick` · `/erlc ban`"),
-    ("🗓️ Sessions (staff)", "`/session startup` · `/session shutdown` · `/session boost` · `/session vote` · `/session history`"),
-    ("🛡️ Staff", "`/warn` · `/warnings` · `/timeout` · `/kick` · `/ban` · `/purge` · `/shift start|break|end` · `/ticket add|remove|close`"),
-    ("⚙️ Admin", "`/setup channel` · `/setup role` · `/setup view` · `/setup selfrole-add` · `/setup levelrole` · "
-                "`/panel send` · `/panel send-all` · `/applications toggle` · `/economy give|take|reset` · `/challenge reset`"),
+    ("csrp:chart_up Crypto", "`{p}market` · `{p}buy <coin> <amount>` · `{p}sell <coin> <amount>` · `{p}chart <coin>` · `{p}portfolio`"),
+    ("csrp:star Levels & challenge", "`{p}rank` · `{p}levels` · `{p}messages`"),
+    ("csrp:game ER:LC", "`/erlc status` · `/erlc players` · `/erlc player` · `/erlc wanted` · `/erlc staff` · staff: `/erlc command` · "
+                       "`/erlc announce` · `/erlc kick` · `/erlc ban`"),
+    ("csrp:gavel Roleplay records", "`/record arrest` · `/record citation` · `/record warning` · `/record lookup` · "
+                                    "`/vehicle register` · `/vehicle lookup` · `/vehicle stolen` · `/vehicle list`"),
+    ("csrp:megaphone Community", "`/suggest` · giveaways (`/giveaway start|end|reroll`) · Regulations panel · `/whois`"),
+    ("csrp:clock Sessions (staff)", "`/session startup` · `/session shutdown` · `/session boost` · `/session vote` · `/session history`"),
+    ("csrp:shield Staff", "`/warn` · `/warnings` · `/timeout` · `/kick` · `/ban` · `/purge` · `/shift start|break|end` · "
+                         "`/ticket add|remove|close` · `/loa request|end|list` · `/staff profile|infractions`"),
+    ("csrp:crown Management", "`/staff promote` · `/staff demote` · `/staff infract` · `/staff revoke` · LOA approvals"),
+    ("csrp:lock Admin", "`/setup channel` · `/setup role` · `/setup view` · `/setup selfrole-add` · `/setup levelrole` · "
+                "`/setup emojis` · `/panel send` · `/panel send-all` · `/applications toggle` · `/economy give|take|reset` · `/challenge reset`"),
 ]
 
 
@@ -35,9 +41,10 @@ class Help(commands.Cog):
     async def help(self, interaction: discord.Interaction):
         prefix = cfg("bot", "prefix", default="-")
         p = ui.Panel("dashboard")
-        p.title(f"{ui.brand()} — Commands", 2)
+        p.title(f"{ui.e('logo')} {ui.brand()} — Commands", 2)
         for title, body in SECTIONS:
-            p.text(f"**{title}**\n{body.format(p=prefix)}")
+            icon, _, name = title.partition(" ")
+            p.text(f"**{ui.emo(icon)} {name}**\n{body.format(p=prefix)}")
         p.text(f"-# {cfg('branding', 'credit', default='')}")
         await ui.respond(interaction, p)
 

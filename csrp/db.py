@@ -50,6 +50,24 @@ CREATE TABLE IF NOT EXISTS bolos (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEX
     by_id INTEGER, active INTEGER DEFAULT 1, created_at REAL, message_id INTEGER);
 
 CREATE TABLE IF NOT EXISTS warnings (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, mod_id INTEGER, reason TEXT, at REAL);
+CREATE TABLE IF NOT EXISTS records (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, player TEXT, details TEXT, amount INTEGER,
+    officer_id INTEGER, at REAL, paid INTEGER DEFAULT 0);
+CREATE INDEX IF NOT EXISTS ix_records_player ON records(player COLLATE NOCASE);
+CREATE TABLE IF NOT EXISTS vehicles (plate TEXT PRIMARY KEY COLLATE NOCASE, owner_id INTEGER, model TEXT, color TEXT,
+    stolen INTEGER DEFAULT 0, registered_at REAL);
+CREATE TABLE IF NOT EXISTS infractions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, kind TEXT, reason TEXT, by_id INTEGER,
+    at REAL, active INTEGER DEFAULT 1);
+CREATE TABLE IF NOT EXISTS staff_changes (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, kind TEXT, role_id INTEGER,
+    reason TEXT, by_id INTEGER, at REAL);
+CREATE TABLE IF NOT EXISTS loa (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, start REAL, end REAL, reason TEXT,
+    status TEXT DEFAULT 'pending', reviewer_id INTEGER, message_id INTEGER, channel_id INTEGER);
+CREATE TABLE IF NOT EXISTS giveaways (id INTEGER PRIMARY KEY AUTOINCREMENT, prize TEXT, winners INTEGER, ends_at REAL, host_id INTEGER,
+    channel_id INTEGER, message_id INTEGER, entrants TEXT DEFAULT '[]', ended INTEGER DEFAULT 0, winner_ids TEXT DEFAULT '[]',
+    requirement_role INTEGER);
+CREATE TABLE IF NOT EXISTS suggestions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, text TEXT, up TEXT DEFAULT '[]',
+    down TEXT DEFAULT '[]', status TEXT DEFAULT 'open', reviewer_id INTEGER, reason TEXT, channel_id INTEGER, message_id INTEGER,
+    at REAL);
+
 CREATE TABLE IF NOT EXISTS shifts (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, start REAL, end REAL,
     break_s REAL DEFAULT 0, break_start REAL);
 """

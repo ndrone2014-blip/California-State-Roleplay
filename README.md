@@ -14,12 +14,18 @@ An all-in-one ER:LC bot built for **one server: California State Roleplay**. Eve
 |---|---|
 | 🚨 **Dispatch** | People describe emergencies in plain English in the dispatch channel. The dispatcher understands spelling mistakes, slang and 10-codes, asks for a missing location, merges duplicate calls and posts an **incident card** with Respond / Clear me / Add info / Close buttons. `/911` form. **In-game ER:LC 911 calls appear automatically** and close when the call ends. Units: `/unit register`, status by command or by typing (`10-8`, `show me en route to 4`, `on scene`, `clear`, `requesting backup`, `10-99`). Live **unit status board**, BOLOs, backup requests, reminders for calls nobody took. AI is optional. |
 | 🗓️ **Sessions** | Live panel: player count, queue, staff in game, Online/Offline status, Quick-Join, Session Notification role toggle. `/session startup`, `shutdown`, `boost`, `vote` (voters are pinged at start-up). |
-| 🎮 **ER:LC tools** | `/erlc status`, `players`, `command`, `announce`, `kick`, `ban`. Join / leave / kill / command / mod-call logs posted to a channel. |
+| 🎮 **ER:LC tools** | `/erlc status`, `players`, `player` (team, callsign, postal, wanted stars, records, linked Discord), `wanted`, `staff`, `command`, `announce`, `kick`, `ban`. Join / leave / kill / command / mod-call logs. **Rotating in-game announcements** while the server is online. **Live stat voice channels** (players in game, member count). |
 | 📝 **Applications** | Dropdown of forms (staff, LEO, Fire/EMS — edit in `config.toml`), up to 10 questions in pop-up forms, review card with **Accept / Deny + reason**, result by DM, role on accept, cooldown, blacklist, open/close forms. |
 | 🎫 **Assistance tickets** | General / High Rank / Senior High Rank categories, private channels, claim, close with reason, transcript to a log channel and DM. |
 | 🛒 **Marketplace** | Pricing and TOS buttons, Purchase opens a ticket. |
 | ✅ **Verification** | Free Roblox verification with a profile code (no Melonly/RoVer key needed): verified role, nickname, `/whois`. |
-| ℹ️ **Information & dashboard** | Channel links, Self-Roles dropdown, Regulations, Other servers, WL group / map / Quick-Join buttons. |
+| 📜 **Regulations** | Panel with a dropdown + buttons: **ER:LC Rules, Discord Rules, Discord TOS & Guidelines, Roblox TOS, Department Guidelines**. Tapping one opens the rules privately (only you can see them). Fully editable in `config.toml`. |
+| 🌴 **Custom emojis** | 41 CSRP emojis (logo, siren, police, fire, EMS, palm, star, money…) used across every panel. The bot uploads them itself on start-up as *application emojis* (no server slots used). `/setup emojis` also adds them to your server for members. Preview: `assets/emoji_sheet.png`. |
+| ℹ️ **Information & dashboard** | Channel links, Self-Roles dropdown, Regulations, Other servers, WL group / map / Quick-Join buttons, server code **CALRPX**. |
+| 🚔 **Roleplay records** | `/record arrest`, `citation`, `warning`, `lookup` on Roblox players. Citations are **paid automatically from the player's economy money** if they're verified. Vehicle registration, plate lookups that flag **stolen** vehicles and **BOLO** matches. |
+| 👔 **Staff management** | Promotions, demotions and infractions posted with a banner card and DMed; staff profiles; **LOA** requests with approve/deny and automatic role removal when they end; live **staff team list** panel (shows who's on LOA). |
+| 🎁 **Giveaways** | Enter button, timer, role requirement, auto-end, reroll. |
+| 💡 **Suggestions** | Messages in the suggestions channel become vote cards (upvote/downvote with %), a discussion thread, staff approve/deny/implemented. |
 | 💵 **Economy** | Wallet & bank, `daily`, `weekly`, `work`, `crime`, `rob`, `pay`, coinflip, richest list. Amounts like `10k`, `half`, `all`. Every money move is validated (no more withdrawing 999,999,999 you don't have). |
 | 📈 **Crypto market** | BTC, ETH, SOL, LTC, XRP, DOGE; prices move every 5 minutes; live market panel; `buy`, `sell`, `chart` (generated picture), `portfolio` with profit/loss. |
 | ⭐ **Levels** | XP for chatting, black **level-up cards** (`2 → 3`), rank cards, leaderboard, role rewards. |
@@ -64,6 +70,11 @@ Set channels with `/setup channel` and roles with `/setup role`. Check everythin
 | `leaderboard` | Message challenge leaderboard |
 | `roast` | Roast chat |
 | `dispatch` / `dispatch_board` / `unit_board` / `bolo` | Talk to dispatch / incident cards / live unit board / BOLOs |
+| `regulations` | Regulations panel |
+| `records` / `vehicles` | Arrest/citation/warning log / vehicle registrations |
+| `staff_updates` / `loa` / `staff_team` | Promotions & infractions / LOA requests / live staff list |
+| `giveaways` / `suggestions` | Giveaways / suggestions |
+| `stats_players` / `stats_members` | **Voice** channels renamed to live numbers |
 | `erlc_logs`, `mod_logs`, `shift_logs`, `session_logs`, `bot_logs`, `welcome` | Logs and welcome |
 
 | Role key | Use |
@@ -74,6 +85,9 @@ Set channels with `/setup channel` and roles with `/setup role`. Check everythin
 | `support`, `high_rank`, `senior_high_rank` | Who sees each ticket category |
 | `dispatch_unit` | Who may register as a unit (optional) and gets priority-traffic pings |
 | `member` | Given to everyone on join (optional) |
+| `loa` | Given while staff are on leave of absence |
+| `leo` | Can file arrests/citations (registered units and staff can too) |
+| `giveaway_ping` | Pinged for new giveaways (optional) |
 
 Then add self roles with `/setup selfrole-add`, level rewards with `/setup levelrole`, and post every panel with **`/panel send-all`** (or one at a time with `/panel send`).
 
@@ -83,6 +97,7 @@ Then add self roles with `/setup selfrole-add`, level rewards with `/setup level
 
 * **Text, prices, rules, application questions, ticket categories, economy numbers, coins, prizes, dispatch codes:** edit `config.toml`, restart, then `/panel send <name>` again.
 * **Banners:** made from your logo by `python tools/make_banners.py`. Add a title in the `TITLES` list to create a new one.
+* **Emojis:** drawn by `python tools/make_emojis.py` into `assets/emojis/`. Use them in `config.toml` as `emoji = "csrp:siren"`. After changing the pictures run `/setup emojis-refresh`.
 * **Updating:** `git pull`, then restart. `config.toml`, `.env` and `data/` are never overwritten.
 
 Data is stored in `data/csrp.db` (SQLite) — back this file up.
