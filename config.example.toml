@@ -841,6 +841,8 @@ warnings_before_timeout = 3
 timeout_minutes = 2
 reset_hours = 24                             # warnings reset after this long without pinging
 delete_after_seconds = 5                     # the warning (with the "turn @ off" animation) deletes itself
+admins_bypass = true                         # admins / the owner never get warnings (turn off to test with your own account)
+protected_can_ping_each_other = true         # members with a protected role can ping each other
 
 # ---------------------------------------------------------------------------- moderation
 [moderation]

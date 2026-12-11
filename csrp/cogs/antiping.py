@@ -54,21 +54,39 @@ class AntiPing(commands.Cog):
                 or not cfg("antiping", "enabled", default=True)):
             return
         author = message.author
-        if author.guild_permissions.administrator or author.id in settings.owner_ids:
+        if cfg("antiping", "admins_bypass", default=True) and (
+                author.guild_permissions.administrator or author.id in settings.owner_ids or author.id == message.guild.owner_id):
             return
-        if {r.id for r in author.roles} & await self.bypass_roles():
+        author_roles = {r.id for r in author.roles}
+        if author_roles & await self.bypass_roles():
             return
         protected = await self.protected_ids(message.guild)
         proles = await self.protected_roles()
+        # people who are protected themselves (e.g. Management) can ping each other
+        if cfg("antiping", "protected_can_ping_each_other", default=True) and (author.id in protected or author_roles & proles):
+            return
         hit: Optional[discord.Member] = None
+        hit_role: Optional[discord.Role] = None
         for m in message.mentions:
-            if not isinstance(m, discord.Member) or m.id == author.id:
+            if m.id == author.id or m.bot:
                 continue
-            if m.id in protected or ({r.id for r in m.roles} & proles):
-                hit = m
+            # mentions are sometimes plain users (not cached as members): look the member up so their roles count
+            member = m if isinstance(m, discord.Member) else message.guild.get_member(m.id)
+            if member is None:
+                try:
+                    member = await message.guild.fetch_member(m.id)
+                except discord.HTTPException:
+                    member = None
+            if m.id in protected or (member is not None and {r.id for r in member.roles} & proles):
+                hit = member or m
                 break
         if hit is None:
-            return
+            # pinging the protected role itself (e.g. @Management) counts too
+            hit_role = next((r for r in message.role_mentions if r.id in proles), None)
+            if hit_role is None:
+                return
+        target_name = hit.display_name if hit is not None else hit_role.name
+        target_mention = hit.mention if hit is not None else hit_role.mention
         key = f"antiping:warn:{author.id}"
         data = await self.bot.db.get(key, {"count": 0, "at": 0})
         reset_h = float(cfg("antiping", "reset_hours", default=24))
@@ -85,13 +103,13 @@ class AntiPing(commands.Cog):
         if timed_out:
             mins = self.timeout_minutes()
             try:
-                await author.timeout(datetime.timedelta(minutes=mins), reason=f"Anti-ping: pinged {hit} {lim} times")
+                await author.timeout(datetime.timedelta(minutes=mins), reason=f"Anti-ping: pinged {target_name} {lim} times")
                 title = f"{ui.e('noping')} Timed out for {mins} minute{'s' if mins != 1 else ''}"
-                body = f"{author.mention}, you pinged **{hit.display_name}** {lim} times. Please don't ping them."
+                body = f"{author.mention}, you pinged **{target_name}** {lim} times. Please don't ping them."
             except discord.Forbidden:
                 title, body = f"{ui.e('noping')} Please stop pinging", f"{author.mention}, that was warning {lim}/{lim}."
         else:
-            title = f"{ui.e('noping')} Please don't ping {hit.display_name}"
+            title = f"{ui.e('noping')} Please don't ping {target_name}"
             body = (f"{author.mention}, this is warning **{data['count']}/{lim}**. "
                     f"At {lim} warnings you'll be timed out for {self.timeout_minutes()} minutes.")
         p = ui.Panel(None, footer=False, accent_color=0xED4245)
@@ -112,7 +130,7 @@ class AntiPing(commands.Cog):
         logs = self.bot.get_cog("ServerLogs")
         if logs:
             await logs.send("moderation", ui.card(f"{ui.e('noping')} Anti-ping", ok=False, lines=[
-                f"**Member:** {author.mention} (`{author.id}`)", f"**Pinged:** {hit.mention}",
+                f"**Member:** {author.mention} (`{author.id}`)", f"**Pinged:** {target_mention}",
                 f"**Result:** {'timeout ' + str(self.timeout_minutes()) + ' min' if timed_out else 'warning ' + str(data['count']) + '/' + str(lim)}",
                 f"**Message:** {message.jump_url}"]))
 
@@ -163,6 +181,30 @@ class AntiPing(commands.Cog):
             f"**Rule:** {self.limit()} warnings → {self.timeout_minutes()} min timeout (resets after "
             f"{cfg('antiping', 'reset_hours', default=24)}h)",
             f"**Warning deletes after:** {cfg('antiping', 'delete_after_seconds', default=5)}s"]))
+
+    @antiping.command(name="check", description="Would pinging this member give a warning? (and does this pinger bypass?)")
+    @management_only()
+    async def check(self, interaction: discord.Interaction, target: discord.Member, pinger: Optional[discord.Member] = None):
+        g = interaction.guild
+        protected, proles, byp = await self.protected_ids(g), await self.protected_roles(), await self.bypass_roles()
+        why = []
+        if target.id in protected:
+            why.append("they are a protected member" + (" (server owner)" if target.id == g.owner_id else ""))
+        roles = [r.mention for r in target.roles if r.id in proles]
+        if roles:
+            why.append("they have protected role " + ", ".join(roles))
+        lines = [f"**{target.mention} protected:** {'yes — ' + '; '.join(why) if why else 'no'}"]
+        if pinger:
+            reasons = []
+            if pinger.guild_permissions.administrator or pinger.id in settings.owner_ids or pinger.id == g.owner_id:
+                reasons.append("is an admin / owner (admins always bypass)")
+            if {r.id for r in pinger.roles} & byp:
+                reasons.append("has a bypass role")
+            if pinger.id in protected or {r.id for r in pinger.roles} & proles:
+                reasons.append("is protected too (protected people can ping each other)")
+            lines.append(f"**{pinger.mention} bypasses:** {'yes — ' + '; '.join(reasons) if reasons else 'no, they would get a warning'}")
+        lines.append("-# Test with an account that has no admin, staff or protected roles.")
+        await ui.respond_text(interaction, "Anti-ping check", "\n".join(lines))
 
     @antiping.command(name="reset", description="Clear a member's anti-ping warnings")
     @management_only()
