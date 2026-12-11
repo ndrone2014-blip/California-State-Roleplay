@@ -11,6 +11,7 @@ from discord.ext import commands
 from .. import ui
 from ..bot import CSRPBot, staff_only
 from ..settings import cfg
+from ..util import fmt_duration
 from .erlc_tools import staff_in_game
 
 
@@ -42,6 +43,19 @@ class Sessions(commands.Cog):
         p = ui.Panel("sessions")
         p.title(f"{ui.brand()} Sessions", 1)
         p.quote(cfg("sessions", "intro", default="Welcome to our sessions."))
+        p.sep()
+        manual = await self.bot.db.get("session:state", {"status": "offline"})
+        if st["online"]:
+            since = manual.get("at") if manual.get("status") == "online" else None
+            host = manual.get("by") if manual.get("status") == "online" else None
+            p.text(f"## {ui.e('live')} Session Active\n"
+                   + (f"Started <t:{int(since)}:R>" if since else "The server is up and running")
+                   + (f" · hosted by <@{host}>" if host else "") + " — hop in!")
+        else:
+            last = manual.get("at")
+            p.text(f"## {ui.e('offair')} No Active Session\n"
+                   + (f"Last session ended <t:{int(last)}:R>. " if last and manual.get("status") == "offline" else "")
+                   + "Turn on **Session Notification** to be pinged at the next start-up.")
         p.sep()
         owner = cfg("erlc", "owner", default="")
         p.text(f"### {ui.e('game')} In-Game Information\n"
@@ -80,6 +94,11 @@ class Sessions(commands.Cog):
                 await self._presence(st)
             except discord.HTTPException:
                 pass
+        if st["players"]:
+            state = await self.bot.db.get("session:state", {})
+            if state.get("status") == "online" and st["players"] > (state.get("peak") or 0):
+                state["peak"] = st["players"]
+                await self.bot.db.set("session:state", state)
         sig = (st["online"], st["players"], st["queue"], st["staff"])
         # refresh when something changed, and at most every 30 s (each edit re-uploads the banner)
         if sig == self.last_sig or time.time() - self.last_refresh < 30:
@@ -148,8 +167,10 @@ class Sessions(commands.Cog):
         if channel is None:
             return None
         ping = await self.bot.role("session_ping")
-        banner = "sessions"
-        p = ui.Panel(banner)
+        state = await self.bot.db.get("session:state", {})
+        banner = {"startup": "session_started", "shutdown": "session_ended", "boost": "sessions"}.get(kind, "sessions")
+        color = {"startup": 0x3BA55D, "shutdown": 0xED4245, "boost": 0xFAA61A}.get(kind)
+        p = ui.Panel(banner, accent_color=color)
         mentions = []
         if ping and kind in {"startup", "boost"}:
             mentions.append(ping.mention)
@@ -158,21 +179,62 @@ class Sessions(commands.Cog):
             mentions += [f"<@{uid}>" for uid in votes.get("voters", [])]
         if mentions:
             p.text(" ".join(mentions)[:1900])
+        now = int(time.time())
+        if kind == "startup":
+            p.text(f"## {ui.e('live')} Session Started\n**Status:** {ui.e('online')} Online · **Host:** {by.mention} · <t:{now}:R>")
+        elif kind == "shutdown":
+            started = state.get("at") if state.get("status") == "online" else None
+            dur = fmt_duration(now - started) if started else None
+            p.text(f"## {ui.e('offair')} Session Ended\n**Status:** {ui.e('offline')} Offline · **Ended by:** {by.mention} · <t:{now}:R>")
+        else:
+            p.text(f"## {ui.e('siren_live')} Session Boost\n**Status:** {ui.e('online')} Online · we need more players!")
         p.quote(text)
         if kind != "shutdown":
             p.title(f"{ui.e('game')} Game Information", 3)
+            st = await self.state()
             p.quote(f"**Server Name:** {cfg('erlc', 'server_name', default=ui.brand())}\n"
                     + (f"**Server Owner:** {cfg('erlc', 'owner')}\n" if cfg("erlc", "owner", default="") else "")
-                    + f"**Join Code:** {cfg('erlc', 'join_code', default='')}")
-        p.text(f"-# {kind.title()} by {by.mention} • <t:{int(time.time())}:f>")
+                    + f"**Join Code:** `{cfg('erlc', 'join_code', default='')}`"
+                    + (f"\n**Players:** {st['players']}" + (f"/{st['max']}" if st["max"] else "") if st["live"] else ""))
+            if kind == "startup":
+                p.text(f"### {ui.e('rules')} Before you join\n"
+                       f"{ui.e('check')} Read the regulations in {ui.ch(await self.bot.channel_id('regulations'))}\n"
+                       f"{ui.e('check')} Use a realistic name and stay in character\n"
+                       f"{ui.e('check')} Follow staff instructions and use `!mod` / a ticket for help")
+        else:
+            p.title(f"{ui.e('chart_up')} Session Summary", 3)
+            lines = [f"**Duration:** {dur}" if dur else "", f"**Peak players:** {state.get('peak')}" if state.get("peak") else "",
+                     f"**Host:** <@{state['by']}>" if state.get("by") else ""]
+            p.quote("\n".join(x for x in lines if x) or "Thanks for playing!")
+        p.text(f"-# {ui.brand()} · {kind.title()} <t:{now}:f>")
         p.sep()
         p.buttons(ui.link_button("Quick Join", cfg("erlc", "quick_join_url", default=""), emoji="csrp:link") if kind != "shutdown" else None,
                   ui.button("Session Notification", ui.cid("session", "ping"), emoji="csrp:bell"))
         view, files = p.build()
         msg = await channel.send(view=view, files=files, allowed_mentions=discord.AllowedMentions(roles=True, users=True))
+        if kind == "shutdown":
+            await self._close_startup_card(channel, state, by, now)
         await self.bot.db.execute("INSERT INTO sessions_log(kind, by_id, at, note) VALUES(?,?,?,?)", (kind, by.id, time.time(), text[:300]))
-        await self.bot.log_to("session_logs", ui.card(f"{ui.e('clock')} Session {kind}", banner="sessions", footer=True, lines=[f"**By:** {by.mention}", f"**Message:** {msg.jump_url}"]))
+        await self.bot.log_to("session_logs", ui.card(f"{ui.e('clock')} Session {kind}", banner=banner, footer=True,
+                                                      lines=[f"**By:** {by.mention}", f"**Message:** {msg.jump_url}"]))
         return msg
+
+    async def _close_startup_card(self, channel, state: dict, by: discord.Member, now: int) -> None:
+        """Turn the start-up message from green to red so old announcements never look live."""
+        ref = state.get("message_id")
+        if not ref:
+            return
+        started = state.get("at")
+        p = ui.Panel("session_ended", accent_color=0xED4245)
+        p.text(f"## {ui.e('offair')} This session has ended\n"
+               + (f"Ran from <t:{int(started)}:t> to <t:{now}:t> ({fmt_duration(now - started)}). " if started else "")
+               + f"Ended by {by.mention}.")
+        p.buttons(ui.button("Session Notification", ui.cid("session", "ping"), emoji="csrp:bell"))
+        view, files = p.build()
+        try:
+            await channel.get_partial_message(int(ref)).edit(view=view, attachments=files)
+        except discord.HTTPException:
+            pass
 
     @session.command(name="startup", description="Announce a server start-up (pings Session Notification)")
     @staff_only()
@@ -180,7 +242,8 @@ class Sessions(commands.Cog):
         await interaction.response.defer(ephemeral=True, thinking=True)
         msg = await self.announce("startup", message or cfg("sessions", "startup_text", default="A server start-up has been initiated!"),
                                   interaction.user, ping_voters=True)
-        await self.bot.db.set("session:state", {"status": "online", "by": interaction.user.id, "at": time.time()})
+        await self.bot.db.set("session:state", {"status": "online", "by": interaction.user.id, "at": time.time(),
+                                                "message_id": msg.id if msg else None, "peak": 0})
         await self.bot.db.delete("session:votes")
         await self.bot.refresh_panel("sessions")
         if self.bot.erlc:

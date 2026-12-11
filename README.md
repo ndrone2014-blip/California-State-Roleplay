@@ -13,16 +13,16 @@ An all-in-one ER:LC bot built for **one server: California State Roleplay**. Eve
 | Area | What it does |
 |---|---|
 | 🚨 **Dispatch** | People describe emergencies in plain English in the dispatch channel. The dispatcher understands spelling mistakes, slang and 10-codes, asks for a missing location, merges duplicate calls and posts an **incident card** with Respond / Clear me / Add info / Close buttons. `/911` form. **In-game ER:LC 911 calls appear automatically** and close when the call ends. Units: `/unit register`, status by command or by typing (`10-8`, `show me en route to 4`, `on scene`, `clear`, `requesting backup`, `10-99`). Live **unit status board**, BOLOs, backup requests, reminders for calls nobody took. AI is optional. |
-| 🗓️ **Sessions** | Live panel: player count, queue, staff in game, Online/Offline status, Quick-Join, Session Notification role toggle. `/session startup`, `shutdown`, `boost`, `vote` (voters are pinged at start-up). |
+| 🗓️ **Sessions** | Live panel with a pulsing **green circle when a session is active** and a **red circle when there is none**, player count, queue, staff in game, Quick-Join, Session Notification toggle. `/session startup` posts its own **Session Started** card (host, game info, before-you-join checklist); `/session shutdown` posts **Session Ended** with duration and peak players and turns the old start-up card red. `boost`, `vote`. |
 | 🎮 **ER:LC tools** | `/erlc status`, `players`, `player` (team, callsign, postal, wanted stars, records, linked Discord), `wanted`, `staff`, `command`, `announce`, `kick`, `ban`. Join / leave / kill / command / mod-call logs. **Rotating in-game announcements** while the server is online. **Live stat voice channels** (players in game, member count). |
 | 📝 **Applications (in DMs)** | **Staff, LAPD, CHP, LAFD, Caltrans and Communications** forms with detailed knowledge and **scenario questions**. The bot asks one question at a time **in DMs** (answer-length checks, yes/no questions, `cancel`, time limits), then the applicant reviews and submits. Staff get a review card with the applicant's Roblox account, account age, previous applications and the **full transcript file**, and Accept / Deny with feedback; the result and role arrive by DM. Cooldowns, blacklist, open/close forms, `/apply`. |
 | 🏛️ **Departments** | Professional profiles for LAPD, CHP, LAFD, Caltrans and Communications: overview, motto, divisions, chain of command, requirements, and an **Apply** button that starts the DM application. |
 | 🎫 **Tickets** | 9 categories (General, Player Report, Staff Report, Ban Appeal, Department, Partnerships, Purchases, Bot Issue, Management), each with its own questions and handler role. **Urgency** (Low / Normal / High / Urgent, shown in the channel name; Urgent pings management), **Claim / Unclaim**, **Request close** (the other side confirms, auto-closes after 24 h with no answer), **Close** with reason, transcript file in the log, DM summary with a **1–5 star rating**, `/ticket stats`. |
 | 🛒 **Marketplace** | Pricing and TOS buttons, Purchase opens a ticket. |
-| ✅ **Verification** | Free Roblox verification with a profile code (no Melonly/RoVer key needed): verified role, nickname, `/whois`. |
-| 📜 **Regulations** | Panel with a dropdown + buttons: **ER:LC Rules, Discord Rules, Discord TOS & Guidelines, Roblox TOS, Department Guidelines**. Tapping one opens the rules privately (only you can see them). Fully editable in `config.toml`. |
-| 🌴 **Custom emojis** | 41 CSRP emojis (logo, siren, police, fire, EMS, palm, star, money…) used across every panel. The bot uploads them itself on start-up as *application emojis* (no server slots used). `/setup emojis` also adds them to your server for members. Preview: `assets/emoji_sheet.png`. |
-| ℹ️ **Information & dashboard** | Channel links, Self-Roles dropdown, Regulations, Other servers, WL group / map / Quick-Join buttons, server code **CALRPX**. |
+| ✅ **Verification** | **Melonly** mode (default): the panel explains Melonly verification step by step, links to Melonly and a **Check** button confirms the verified role. Built-in Roblox profile-code verification is still there (`provider = "builtin"`). |
+| 📜 **Regulations** | Long, detailed rules in sections: **ER:LC Rules (40+ rules), Discord Rules, Discord TOS, Roblox TOS, Department Guidelines, Staff Rules, Partnership Rules, Punishment Guide**. They open privately with **Previous / Next** pages. A separate **Staff Rules** panel for the staff channel. |
+| 🌴 **Custom emojis** | 54 clean, background-free CSRP emojis plus **3 animated** ones (green/red session circles, siren) (logo, siren, police, fire, EMS, palm, star, money…) used across every panel. The bot uploads them itself on start-up as *application emojis* (no server slots used). `/setup emojis` also adds them to your server for members. Preview: `assets/emoji_sheet.png`. |
+| ℹ️ **Information & dashboard** | Dashboard with **why we made the server**, what we offer, live server info (members, boosts, players in game, code **CALRPX**) and quick links. Information panel with channel links and Self-Roles. |
 | 🚔 **Roleplay records** | `/record arrest`, `citation`, `warning`, `lookup` on Roblox players. Citations are **paid automatically from the player's economy money** if they're verified. Vehicle registration, plate lookups that flag **stolen** vehicles and **BOLO** matches. |
 | 👔 **Staff management** | Promotions, demotions and infractions posted with a banner card and DMed; staff profiles; **LOA** requests with approve/deny and automatic role removal when they end; live **staff team list** panel (shows who's on LOA). |
 | 🎁 **Giveaways** | Enter button, timer, role requirement, auto-end, reroll. |
@@ -33,7 +33,13 @@ An all-in-one ER:LC bot built for **one server: California State Roleplay**. Eve
 | 🏆 **Message challenge** | Live leaderboard with progress bars, prize milestones, latest winners, anti-spam rules (5+ characters, 8 s apart, no repeats/mashing, deleted messages don't count). |
 | 🔥 **Roast chat** | Playful AI roasts in a roast channel (kept PG-13, never about who someone is). Built-in lines if no AI key. |
 | 🛡️ **Moderation & staff** | Warn, timeout, kick, ban and unban all **DM the member** (kicks and bans DM *before* the action) with a **case number**, the reason, the moderator and how to appeal. Automatic timeout every 3rd warning, `/case`, `/modlogs`, purge, slowmode. In-game `/erlc kick` and `/erlc ban` DM verified players too. Staff **shifts** with breaks and a leaderboard. |
-| 👋 **Welcome** | Welcome card with banner and join roles. |
+| 👋 **Welcome & goodbye** | Welcome card (member number, getting-started steps, new-account flag) and goodbye card, join roles, `/welcome-test`. |
+| 💎 **Booster perks** | Panel with in-game perks (SWAT access, fast cars, big guns, liveries, priority queue…), live boost status, **Check my perks** (adds an optional perks role), thank-you message for new boosters, perks role removed when the boost ends. |
+| 📅 **Events** | `/event create` opens a form (name, time in your timezone, location, details, prizes) and posts an event card with **Going / Maybe / Can't go** buttons, live attendance, a Discord scheduled event, and a reminder ping before it starts. `/event start · end · cancel · list · attendees`. |
+| 🤝 **Partnerships** | Panel with requirements and **partnership rules (25+ members)**, an application form that checks the invite and **real member count**, a review card with Accept / Deny + reason, DM to the applicant, automatic partner post, alert when a partner rep leaves. |
+| ⏱️ **Staff shifts** | Shift panel with **Start / Break / End / My Stats** buttons and who's on shift now, live **shift leaderboard** panel (week + all time), weekly **quota** with progress bars, `/shift quota · adjust · force-end`. |
+| 🗂️ **Detailed logging** | `/logs setup` creates a private **CSRP Logs** category with 14 channels and routes every event to its own one: messages (edits, deletes, bulk deletes as a file), members (account age, **invite used**), roles, names, channels, moderation (bans, kicks, timeouts from the audit log), voice, invites, server, tickets, applications, sessions, shifts, bot. `/logs route` to move any type. |
+| 🔕 **Anti-ping** | Pinging the owner (or protected members/roles) gives a warning; **3 warnings = 2-minute timeout**. The warning shows an animation of the cursor turning the reply **@ ON** toggle off and **deletes itself after 5 seconds**. Bypass roles, `/antiping protect · protect-role · bypass · view · reset`. |
 
 All commands: `/help` in Discord.
 
@@ -76,7 +82,10 @@ Set channels with `/setup channel` and roles with `/setup role`. Check everythin
 | `staff_updates` / `loa` / `staff_team` | Promotions & infractions / LOA requests / live staff list |
 | `giveaways` / `suggestions` | Giveaways / suggestions |
 | `stats_players` / `stats_members` | **Voice** channels renamed to live numbers |
-| `erlc_logs`, `mod_logs`, `shift_logs`, `session_logs`, `bot_logs`, `welcome` | Logs and welcome |
+| `erlc_logs`, `mod_logs`, `shift_logs`, `session_logs`, `bot_logs` | Logs (or just run **`/logs setup`** to create them all) |
+| `welcome` / `goodbye` | Welcome / goodbye cards (goodbye falls back to the welcome channel) |
+| `boosters` / `events` / `partnerships` / `partnership_reviews` | Booster perks / event posts / partnership panel and partner posts / partnership review cards |
+| `shifts` / `staff_rules` | Shift panel + shift leaderboard / Staff Rules panel |
 
 | Role key | Use |
 |---|---|
@@ -88,7 +97,9 @@ Set channels with `/setup channel` and roles with `/setup role`. Check everythin
 | `member` | Given to everyone on join (optional) |
 | `loa` | Given while staff are on leave of absence |
 | `leo` | Can file arrests/citations (registered units and staff can too) |
-| `giveaway_ping` | Pinged for new giveaways (optional) |
+| `giveaway_ping` / `event_ping` / `partner_ping` | Pinged for giveaways / events / new partners (optional) |
+| `partnership_team` | Reviews partnership applications |
+| `booster_perks` | Extra role for boosters' in-game perks (optional) |
 
 Then add self roles with `/setup selfrole-add`, level rewards with `/setup levelrole`, and post every panel with **`/panel send-all`** (or one at a time with `/panel send`).
 
@@ -98,7 +109,7 @@ Then add self roles with `/setup selfrole-add`, level rewards with `/setup level
 
 * **Text, prices, rules, application questions, ticket categories, economy numbers, coins, prizes, dispatch codes:** edit `config.toml`, restart, then `/panel send <name>` again.
 * **Banners:** light-blue style like the reference panels (preview: `assets/banner_sheet.png`), made from your logo by `python tools/make_banners.py` (add `--dark` for a black version). Add a title in the `TITLES` list to create a new one.
-* **Emojis:** drawn by `python tools/make_emojis.py` into `assets/emojis/`. Use them in `config.toml` as `emoji = "csrp:siren"`. After changing the pictures run `/setup emojis-refresh`.
+* **Emojis:** drawn by `python tools/make_emojis.py` into `assets/emojis/`. Use them in `config.toml` as `emoji = "csrp:siren"`. Animated ones (`.gif`) are uploaded too. When the pictures change, bump `assets/emojis/VERSION` and the bot replaces them all on the next start.
 * **Updating:** `git pull`, then restart. `config.toml`, `.env` and `data/` are never overwritten.
 
 Data is stored in `data/csrp.db` (SQLite) — back this file up.
@@ -110,7 +121,7 @@ Data is stored in `data/csrp.db` (SQLite) — back this file up.
 ```
 python -m unittest discover -s tests -v
 ```
-32 automated checks: the dispatch brain (911 reports, follow-up questions, duplicate calls, unit status, attach/clear, backup, 10-codes), money/XP/spam helpers, database upgrades, config limits (Discord text and form limits), and that every banner, emoji and button handler exists. They need no Discord connection.
+35 automated checks: the dispatch brain (911 reports, follow-up questions, duplicate calls, unit status, attach/clear, backup, 10-codes), money/XP/spam helpers, database upgrades, config limits (Discord text and form limits), event time parsing, rule pages, and that every banner, emoji and button handler exists. They need no Discord connection.
 
 ---
 

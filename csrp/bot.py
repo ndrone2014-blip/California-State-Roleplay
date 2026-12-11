@@ -22,6 +22,7 @@ COGS = [
     "setup", "information", "verification", "sessions", "applications", "tickets", "marketplace",
     "economy", "levels", "challenge", "roast", "dispatch", "erlc_tools", "moderation", "shifts",
     "welcome", "help", "regulations", "roleplay", "staff", "giveaways", "suggestions", "departments",
+    "logs", "antiping", "boosters", "events", "partnerships",
 ]
 
 # Channel and role keys used by /setup. key -> description
@@ -60,6 +61,13 @@ CHANNEL_KEYS = {
     "stats_members": "Voice channel renamed to the member count",
     "staff_team": "Live staff team list panel",
     "departments": "Departments panel (profiles + Apply buttons)",
+    "goodbye": "Goodbye messages when members leave (can be the welcome channel)",
+    "boosters": "Booster perks panel (and boost thank-you messages)",
+    "events": "Public event announcements (/event create)",
+    "partnerships": "Partnership panel (rules + Apply) and accepted partner ads",
+    "partnership_reviews": "Where the partnership team reviews partnership forms",
+    "shifts": "Staff shift panel and shift leaderboard",
+    "staff_rules": "Staff rules panel (a staff-only channel)",
 }
 ROLE_KEYS = {
     "verified": "Given after Roblox verification",
@@ -77,6 +85,9 @@ ROLE_KEYS = {
     "leo": "Law enforcement (can file arrests/citations; optional)",
     "partnership_team": "Handles Partnership tickets",
     "department_heads": "Handles Department tickets (department command staff)",
+    "event_ping": "Pinged when a public event is announced (optional)",
+    "partner_ping": "Pinged when a new partner is posted (optional)",
+    "booster_perks": "Extra role given to boosters for in-game perks (optional; boosters already have Discord's booster role)",
 }
 
 Handler = Callable[[discord.Interaction, list[str]], Awaitable[None]]
@@ -141,7 +152,7 @@ class CSRPBot(commands.Bot):
         return report
 
     async def sync_emojis(self, *, replace: bool = False) -> int:
-        """Upload assets/emojis/*.png as application emojis (csrp_<name>) so every panel can use them.
+        """Upload assets/emojis/*.png and *.gif (animated) as application emojis (csrp_<name>) so every panel can use them.
         Application emojis belong to the bot, work in any channel and use none of the server's emoji slots."""
         folder = ASSETS / "emojis"
         if not folder.exists():
@@ -151,20 +162,30 @@ class CSRPBot(commands.Bot):
         except discord.HTTPException as e:
             log.warning("Could not load application emojis: %s", e)
             return 0
+        # When the pictures change (assets/emojis/VERSION is bumped) every emoji is replaced automatically.
+        version_file = folder / "VERSION"
+        version = version_file.read_text().strip() if version_file.exists() else "1"
+        auto = False
+        if not replace and await self.db.get("emoji_version") != version:
+            replace = auto = True
+        # the logo emoji is kept on automatic refreshes: its ID may be used in the bot's bio / About Me
+        keep = {"csrp_logo"} if auto else set()
         made = 0
-        for png in sorted(folder.glob("*.png")):
-            name = f"csrp_{png.stem}"[:32]
+        files = sorted([*folder.glob("*.png"), *folder.glob("*.gif")])
+        for img in files:
+            name = f"csrp_{img.stem}"[:32]
             em = existing.get(name)
             try:
-                if em is not None and replace:
+                if em is not None and replace and name not in keep:
                     await em.delete()
                     em = None
                 if em is None:
-                    em = await self.create_application_emoji(name=name, image=png.read_bytes())
+                    em = await self.create_application_emoji(name=name, image=img.read_bytes())
                     made += 1
-                ui.EMOJIS[png.stem] = str(em)
+                ui.EMOJIS[img.stem] = str(em)
             except discord.HTTPException as e:
                 log.warning("Could not upload emoji %s: %s", name, e)
+        await self.db.set("emoji_version", version)
         if made:
             log.info("Uploaded %d custom emojis", made)
         return made
@@ -239,8 +260,16 @@ class CSRPBot(commands.Bot):
     async def is_management(self, member) -> bool:
         return await self.has_role(member, "management", "senior_high_rank")
 
+    # old log keys -> the matching channel created by /logs setup (used when the old key isn't set)
+    LOG_FALLBACK = {"mod_logs": "log_moderation", "ticket_logs": "log_tickets", "session_logs": "log_sessions",
+                    "shift_logs": "log_shifts", "bot_logs": "log_bot", "application_logs": "log_applications"}
+
     async def log_to(self, key: str, panel: ui.Panel) -> Optional[discord.Message]:
         channel = await self.channel(key)
+        if channel is None and key in self.LOG_FALLBACK:
+            channel = await self.channel(self.LOG_FALLBACK[key])
+        if channel is None and key == "application_logs":
+            channel = await self.channel("bot_logs")
         if channel is None:
             return None
         try:

@@ -42,6 +42,9 @@ links = [
   { key = "departments", emoji = "csrp:police", text = "Meet LAPD, CHP, LAFD, Caltrans and Communications." },
   { key = "applications", emoji = "csrp:application", text = "Apply for a department or the staff team (in your DMs)." },
   { key = "dispatch", emoji = "csrp:siren", text = "Call 911 or talk to dispatch." },
+  { key = "events", emoji = "csrp:calendar", text = "Upcoming community events — press Going to get a reminder." },
+  { key = "boosters", emoji = "csrp:boost", text = "Booster perks: SWAT access, fast cars, big guns and more." },
+  { key = "partnerships", emoji = "csrp:partner", text = "Partner with us (25+ members) and see our partners." },
 ]
 self_roles_text = "By assigning a self role, you can be notified when certain updates or events occur."
 whitelist_group_url = ""                     # shows a "WL group" button when set
@@ -50,9 +53,21 @@ in_game_map_url = ""                         # shows an "In Game Map" button on 
 [dashboard]
 text = """
 Welcome to **California State Roleplay**, the most realistic California server in all of ER:LC!
-Our goal is to provide enjoyment and realistic roleplays for you. We host big giveaways and events for holidays!
-Below you will see a couple of options for some important stuff you need to know about our server.
+Our goal is to give you enjoyable, realistic roleplay every single session. We host big giveaways and events for the holidays, and our staff team is always here to help.
 """
+story_title = "Why we made this server"
+story = """
+We started California State Roleplay because we were tired of servers where every session turned into random killing, endless chases and no real story. We wanted a place where a traffic stop feels like a real traffic stop, where dispatch actually sends units, and where every department is run by people who care.
+So we built it: real California departments, a dispatch system, trained staff and rules that protect good roleplay. Whether you're a trooper on the freeway, a firefighter in LA or a civilian living your life, you get to be part of something realistic.
+"""
+offers = [
+  { emoji = "csrp:police", name = "Realistic departments", text = "LAPD, CHP, LAFD, Caltrans and Communications, each with ranks and training." },
+  { emoji = "csrp:siren", name = "Live dispatch", text = "Call 911 in plain English and a dispatcher sends units to your scene." },
+  { emoji = "csrp:shield", name = "Active staff", text = "Trained moderators in game and fast support tickets." },
+  { emoji = "csrp:calendar", name = "Events & giveaways", text = "Holiday events, car meets, large scale RP and big giveaways." },
+  { emoji = "csrp:money", name = "Economy & levels", text = "Earn money and XP for chatting, trade crypto and climb the leaderboard." },
+]
+footer = "Developed by Drone Hive Studios | Developer @ndrone40"
 
 # ---------------------------------------------------------------------------- regulations
 # The Regulations panel: members pick a section from the dropdown (or a button) and only THEY see the rules.
@@ -60,49 +75,89 @@ Below you will see a couple of options for some important stuff you need to know
 [regulations_panel]
 title = "Server Regulations"
 intro = """
-Welcome to the **California State Roleplay** regulations. Every member is expected to know and follow these rules — not knowing a rule is not an excuse.
-Choose a category below. The rules will open privately, only you can see them.
+Welcome to the **California State Roleplay** regulations. Every member is expected to know and follow these rules — **not knowing a rule is not an excuse**, and staff may act on behaviour that clearly goes against the spirit of a rule even if it isn't written word for word.
+Choose a category below. The rules open privately, only you can see them. Long sections have **Previous / Next** pages.
 """
-footer = "Breaking our regulations can result in a warning, kick, ban or blacklist. Staff have the final say."
+footer = "Breaking our regulations can result in a warning, kick, ban or blacklist. Staff have the final say. Rules can change at any time; check back often."
+staff_rules_key = "staff"
+staff_intro = """
+Every member of the staff team represents California State Roleplay. These rules apply on top of the normal regulations, on duty **and** off duty. Breaking them leads to an infraction, a demotion or removal from the team.
+"""
 
 [[regulations]]
 key = "erlc"
 name = "ER:LC Rules"
 emoji = "csrp:police"
 description = "In-game rules for our private server"
+updated = "December 2026"
 text = """
-**General**
-**1.** Serious roleplay at all times. Stay in character and keep it realistic.
-**2.** Follow staff instructions in game. Arguing with staff in game is not allowed — open a ticket instead.
-**3.** Use a realistic, appropriate Roblox username, display name and avatar.
-**4.** You must be in the Discord server and verified to play.
+**Section 1 — General**
+**1.1** Serious roleplay at all times. Stay in character, keep every action realistic and think about how a real person in California would act.
+**1.2** Follow staff instructions in game immediately. Arguing with staff in game, in chat or over voice is not allowed — comply first, then open a ticket if you disagree.
+**1.3** Use an appropriate Roblox username, display name and avatar. No offensive, sexual, political or impersonating names, outfits or accessories.
+**1.4** You must be in our Discord server and verified to play. Unverified players may be kicked without warning.
+**1.5** English only in in-game chat so staff can moderate.
+**1.6** Do not ask staff for items, ranks, permissions or teleports.
+**1.7** Do not join the server to advertise, troll, record "trolling" content or start drama.
+**1.8** One account per person. Alternate accounts are not allowed in game.
 
-**Roleplay**
-**5.** No **FRP** (Fail RP) — unrealistic actions such as driving into the ocean or ignoring injuries.
-**6.** No **RDM** (Random Deathmatch) — never kill without a valid roleplay reason.
-**7.** No **VDM** (Vehicle Deathmatch) — never use a vehicle as a weapon without a valid reason.
-**8.** **NLR** (New Life Rule) — after you die, you forget the situation and may not return to it for 10 minutes.
-**9.** **FearRP** — value your life. Comply when a weapon is pointed at you and you are outnumbered.
-**10.** No **cop baiting** — do not provoke law enforcement to start a chase for no reason.
-**11.** No **meta-gaming** — do not use information your character could not know (Discord, streams, chat).
-**12.** No **power-gaming** — do not force actions on other players or make yourself unbeatable.
-**13.** No **combat logging** — never leave the game to avoid being arrested or killed.
+**Section 2 — Roleplay Standards**
+**2.1** No **FRP** (Fail RP) — unrealistic actions such as driving into the ocean, jumping off buildings without reason, ignoring injuries or crashes, or switching teams mid-scene.
+**2.2** No **RDM** (Random Deathmatch) — never attack or kill another player without a valid, roleplayed reason that both sides could see coming.
+**2.3** No **VDM** (Vehicle Deathmatch) — never use a vehicle as a weapon, run players over or ram cars without a valid reason.
+**2.4** **NLR** (New Life Rule) — after you die you forget the situation that killed you and may not return to that scene, or take revenge, for **10 minutes**.
+**2.5** **FearRP** — value your life. When a weapon is pointed at you and you are outnumbered or cornered, comply. You may not "pull a gun faster" when it is clearly unrealistic.
+**2.6** No **meta-gaming** — do not use information your character could not know (Discord, streams, TikTok, in-game chat from another scene, the leaderboard or player list).
+**2.7** No **power-gaming** — do not force actions on others, roleplay impossible abilities, or make your character unbeatable.
+**2.8** No **combat logging** — never leave the game, reset or switch teams to avoid arrest, death or a scene. This includes leaving during a traffic stop.
+**2.9** No **cop baiting** — do not drive past, shoot at or provoke law enforcement just to start a chase.
+**2.10** No **spawn camping** — no crimes, ambushes or arrests at spawn points, hospitals or the police station lobby.
+**2.11** Safe zones: hospitals, the DMV, spawn points and the police station lobby. No crimes inside safe zones.
+**2.12** Initiation is required before violence: a clear verbal threat or demand (in chat or voice) and time to respond.
+**2.13** Do not interfere with a scene you are not part of. If you are not involved, keep moving.
+**2.14** Character death (permanent) only with the consent of the player and a staff member.
 
-**Vehicles & driving**
-**14.** Drive realistically. Obey traffic laws unless your roleplay gives a reason not to.
-**15.** Use department vehicles only on duty in the matching team. No ramming without a valid reason.
-**16.** No spawning vehicles in the middle of roads or inside roleplay scenes.
+**Section 3 — Vehicles & Driving**
+**3.1** Drive realistically. Obey traffic laws (speed limits, lights, stop signs) unless your roleplay gives a reason not to.
+**3.2** Department and emergency vehicles are only for on-duty members of that department on the matching team.
+**3.3** No spawning vehicles in the middle of roads, on top of players or inside active scenes.
+**3.4** No ramming, PIT maneuvers or boxing in unless you are law enforcement following policy.
+**3.5** No driving off-road at unrealistic speeds, or using supercars for crimes unless your character could realistically own one.
+**3.6** Lights and sirens are only for real emergencies. Do not abuse horns, sirens or flashers.
+**3.7** No parking on sidewalks, in front of stations' bays or blocking roads without reason.
+**3.8** Vehicle liveries must be realistic and appropriate. Custom liveries must be approved by staff.
 
-**Teams**
-**17.** **Law enforcement:** follow the use-of-force continuum, use your callsign and the radio, no corruption roleplay without permission.
-**18.** **Fire & EMS:** respond to calls, treat patients realistically, no fighting while on duty.
-**19.** **DOT:** help with tows, road hazards and traffic control. No blocking scenes.
-**20.** **Criminals:** robberies need a plan. Maximum of 4 criminals per robbery. No robbing within 5 minutes of a server start-up.
+**Section 4 — Teams**
+**4.1 Law enforcement:** be on duty only if you are in the department, use your callsign and the radio, follow the use-of-force continuum and pursuit policy. No corrupt-cop roleplay without Management approval.
+**4.2 Law enforcement:** you must have a reason for every stop, search and arrest. No "arrest farming" — arresting players just to raise your stats.
+**4.3 Fire & EMS:** respond to calls, treat patients realistically, never fight or carry weapons on duty, and do not block police scenes.
+**4.4 DOT / Caltrans:** help with tows, road hazards and traffic control. Never tow a vehicle from an active scene without police permission.
+**4.5 Criminals:** every crime needs a plan and a reason. Maximum of **4 criminals** per robbery, **2** per store robbery.
+**4.6 Criminals:** no robberies within **5 minutes** of a start-up or with fewer than **3 law enforcement** online.
+**4.7 Criminals:** hostages must be roleplayed fairly. No using friends as fake hostages.
+**4.8 Civilians:** you may roleplay jobs, businesses and daily life. Do not drive emergency-style vehicles on the civilian team.
+**4.9 Sheriff / Highway:** follow your department's jurisdiction. CHP handles freeways; LAPD handles the city.
 
-**Prohibited**
-**21.** No exploiting, glitch abuse, tool abuse or third-party software.
-**22.** No trolling, griefing or mass killing.
-**23.** No racism, hate speech, harassment or inappropriate content in game chat or voice.
+**Section 5 — Weapons & Crime**
+**5.1** Weapons must be hidden in public unless your roleplay gives a reason to draw them.
+**5.2** No shooting from vehicles unless it is part of an approved large scale roleplay.
+**5.3** No mass shootings, terrorism, bombing or school-shooting roleplay. This is an instant ban.
+**5.4** Kidnapping, torture and other extreme roleplay are not allowed without Management approval.
+**5.5** Gangs must be approved by Management and may not use real-world gang names.
+
+**Section 6 — Prohibited**
+**6.1** No exploiting, glitch abuse, tool abuse, mod menus, macros, auto-clickers or third-party software.
+**6.2** No trolling, griefing, mass killing or intentionally ruining another player's roleplay.
+**6.3** No racism, hate speech, slurs, harassment, sexual content or threats in chat or voice.
+**6.4** No dating, romantic or sexual roleplay of any kind (Roblox ToS).
+**6.5** No real-world tragedies, political or religious roleplay.
+**6.6** No impersonating staff, real police officers or real people.
+**6.7** No advertising other servers, groups or social media in game.
+
+**Section 7 — Staff in Game**
+**7.1** Use `!mod` or a support ticket to call staff. Do not spam staff in chat.
+**7.2** Staff may kick, ban or "jail" players for breaking these rules. You can appeal through a Ban / Punishment Appeal ticket.
+**7.3** Staff are allowed to roleplay, but must stop to moderate when needed.
 """
 
 [[regulations]]
@@ -110,19 +165,48 @@ key = "discord"
 name = "Discord Rules"
 emoji = "csrp:shield"
 description = "How to behave in our Discord server"
+updated = "December 2026"
 text = """
-**1. Respect everyone.** No harassment, bullying, threats, discrimination or hate speech.
-**2. Keep it appropriate.** No NSFW, gore or disturbing content — including profile pictures, names and statuses.
-**3. No spam.** No flooding, mass pinging, keyboard mashing, chain messages or excessive caps.
-**4. No advertising.** Do not advertise other servers or social media outside the marketplace or without permission. This includes DMs.
-**5. Use the right channels.** Keep conversations on-topic and read each channel's description.
-**6. No drama.** Keep arguments private, and report problems through a ticket.
-**7. Do not ping staff** unless it is an emergency. Open a ticket in assistance instead.
-**8. No impersonation** of staff, members, bots or public figures.
-**9. Privacy.** Never share anyone's personal information (doxxing) — this is an instant ban.
-**10. English only** in public channels so staff can moderate.
-**11. No alternate accounts** to avoid punishments.
-**12. Staff decisions are final.** If you disagree, appeal politely through a Senior High Rank ticket.
+**Section 1 — Respect**
+**1.1** Treat everyone with respect. No harassment, bullying, insults, threats, targeting or "joking" attacks on other members.
+**1.2** No discrimination or hate speech based on race, ethnicity, nationality, religion, gender, sexuality, disability or age. Slurs are not allowed in any form, including censored or "ironic" versions.
+**1.3** No drama. Keep personal arguments out of public channels and report problems through a ticket instead of calling people out.
+**1.4** Do not encourage others to break the rules, and do not "mini-mod" — let staff handle rule breakers.
+**1.5** No political or religious debates.
+
+**Section 2 — Content**
+**2.1** No NSFW, sexual, gore, shock or disturbing content anywhere — messages, images, links, emojis, stickers, profile pictures, banners, names, statuses and bios.
+**2.2** No content that promotes self-harm, drugs, violence or illegal activity.
+**2.3** No sharing leaks, cracked software, malware, IP grabbers or suspicious links.
+**2.4** Keep jokes appropriate for a 13+ community.
+
+**Section 3 — Chat & Channels**
+**3.1** No spam: flooding, copy-paste walls, chain messages, emoji/sticker spam, excessive caps, zalgo text or keyboard mashing.
+**3.2** Use every channel for its purpose. Read the channel topic before posting.
+**3.3** English only in public channels so staff can moderate.
+**3.4** No mass pinging, ghost pinging or pinging roles without a reason.
+**3.5** **Do not ping the Owner or High Ranks.** Open a ticket instead. Turn the reply **@ ON** toggle off when replying to them. Pinging protected staff gives automatic warnings and a timeout.
+**3.6** No begging for roles, ranks, Robux, Nitro or boosts.
+**3.7** Voice channels: no ear-rape, soundboards, music bots without permission, or voice changers used to troll.
+
+**Section 4 — Advertising**
+**4.1** No advertising other servers, social media, products or services without staff permission. This includes DMs to our members.
+**4.2** Partnerships go through the **Partnerships** panel. Paid advertising is available in the Marketplace.
+**4.3** No posting Discord invites in your status or bio to recruit our members.
+
+**Section 5 — Accounts & Safety**
+**5.1** Never share anyone's personal information (name, address, photos, school, IP). Doxxing is an instant, permanent ban.
+**5.2** No impersonating staff, members, bots, Discord or public figures — including copying profile pictures and names.
+**5.3** No alternate accounts to evade punishments, vote twice or join giveaways.
+**5.4** No scams, fake giveaways, account selling or trading for real money.
+**5.5** Keep your account secure. You are responsible for anything sent from it.
+
+**Section 6 — Staff & Punishments**
+**6.1** Staff decisions are final in the moment. If you disagree, appeal politely through a Senior High Rank ticket.
+**6.2** Do not argue about punishments in public channels.
+**6.3** Punishments usually go: verbal warning → warning → timeout → kick → ban, but staff may skip steps for serious offences.
+**6.4** Evading a punishment (leaving and rejoining, using an alt) doubles it or makes it permanent.
+**6.5** Staff can punish behaviour that harms the community even if a rule does not mention it word for word.
 """
 
 [[regulations]]
@@ -130,17 +214,34 @@ key = "tos"
 name = "Discord TOS & Guidelines"
 emoji = "csrp:rules"
 description = "Discord's Terms of Service apply here too"
+updated = "December 2026"
 text = """
-Everyone in **California State Roleplay** must follow Discord's **Terms of Service** and **Community Guidelines**. Breaking them here can get you banned from our server *and* reported to Discord.
+Everyone in **California State Roleplay** must follow Discord's **Terms of Service** and **Community Guidelines**. Breaking them here can get you banned from our server *and* reported to Discord's Trust & Safety team.
 
-**Key points**
-• You must be **13 or older** (or the minimum age in your country) to use Discord.
-• No harassment, hate speech, threats or violent extremism.
-• No sharing of sexual content involving minors, ever. This is reported to Discord immediately.
-• No self-harm promotion, doxxing, or sharing other people's private information.
-• No scams, phishing, account selling, fake giveaways or malicious links.
-• No spam, raids, or using bots/self-bots to automate your account.
-• Do not evade bans or punishments with alternate accounts.
+**Age**
+• You must be **13 or older** (or the minimum age in your country) to use Discord. Accounts that are clearly underage are removed and reported.
+
+**Safety & respect**
+• No harassment, bullying, threats, or encouraging others to harass someone.
+• No hate speech or content that attacks people for protected characteristics.
+• No violent extremism, terrorism or glorifying real-world violence.
+• No content that promotes or encourages self-harm or suicide. If you are struggling, please reach out to someone you trust or a local helpline.
+
+**Sexual content & minors**
+• No sexual content in this server, ever.
+• Any sexual content involving minors is reported to Discord and the authorities immediately and results in a permanent ban.
+• No grooming, asking for photos, or moving minors to private chats.
+
+**Privacy**
+• No doxxing — sharing someone's personal information without their permission.
+• No recording or sharing private conversations without consent.
+
+**Integrity**
+• No scams, phishing, fake Nitro links, account selling or "free Robux".
+• No spam, raids, self-bots or automating your user account.
+• No ban or punishment evasion with alternate accounts.
+• No sharing malware, hacks, cheats or pirated content.
+• No impersonating Discord staff, other users or organisations.
 
 **Read the full documents**
 Terms of Service: <https://discord.com/terms>
@@ -155,11 +256,14 @@ description = "Roblox's rules apply in game"
 text = """
 ER:LC is a Roblox game, so the **Roblox Terms of Use** and **Community Standards** apply in our private server.
 
-• No exploiting, cheats or third-party programs.
-• No dating or romantic roleplay.
-• No inappropriate avatars, usernames or chat.
-• No scamming or trading for real money.
-• No sharing personal information or asking others for theirs.
+• No exploiting, cheats, executors or third-party programs.
+• No dating, romantic or sexual roleplay.
+• No inappropriate avatars, usernames, display names, chat or decals.
+• No scamming, trading or selling items for real money.
+• No sharing personal information, or asking others for theirs.
+• No bullying, discrimination or threats.
+• No impersonating Roblox staff, ER:LC developers or real people.
+• No real-world extremist, terrorist or hate symbols.
 
 Terms of Use: <https://en.help.roblox.com/hc/articles/115004647846>
 Community Standards: <https://about.roblox.com/community-standards>
@@ -172,9 +276,10 @@ emoji = "csrp:radio"
 description = "Callsigns, radio codes and priorities"
 text = """
 **Radio**
-• Use your callsign every time you talk to dispatch. Keep traffic short.
+• Use your callsign every time you talk to dispatch. Keep traffic short and clear.
 • Status codes: **10-8** available · **10-7** out of service · **10-6** busy · **10-97** en route · **10-23** on scene · **10-15** prisoner in custody · **10-99** officer needs help (priority traffic).
 • Talk to dispatch in the dispatch channel or with `/unit status`.
+• Priority traffic (10-99, shots fired) clears the channel — stop talking until it's over.
 
 **Priorities**
 • **Priority 1 (Critical):** shots fired, officer down, hostage — all available units.
@@ -184,7 +289,116 @@ text = """
 
 **Pursuits**
 • Announce the pursuit, vehicle, plate and direction of travel. Request a supervisor.
-• PIT maneuvers only below 60 mph and with supervisor approval.
+• Maximum of 3 units in a pursuit unless a supervisor approves more.
+• PIT maneuvers only below 60 mph and with supervisor approval. No PIT on motorcycles.
+• End the pursuit if it becomes too dangerous to the public.
+
+**Use of force**
+• Presence → verbal commands → soft hands → less-lethal (taser) → lethal force. Only use lethal force when a life is in danger.
+
+**Uniforms & vehicles**
+• Wear your department's uniform and use your department's vehicles only.
+• Undercover and special units need command approval.
+"""
+
+[[regulations]]
+key = "staff"
+name = "Staff Rules"
+emoji = "csrp:staff"
+description = "Rules every staff member must follow"
+banner = "staff_rules"
+updated = "December 2026"
+text = """
+**Section 1 — Conduct**
+**1.1** You represent California State Roleplay at all times. Be professional, calm and respectful in game, in Discord and in DMs — on duty and off duty.
+**1.2** Follow every server rule more strictly than members. Staff are held to a higher standard.
+**1.3** Never argue with members in public. Move disagreements to a ticket or DMs and stay polite.
+**1.4** Do not discuss staff matters, punishments, applications or staff chat outside the staff team. Leaking is an instant removal.
+**1.5** Do not brag about your rank or use it to win arguments.
+
+**Section 2 — Moderation**
+**2.1** Every punishment needs a valid reason and evidence (screenshot, clip or witness). Record it with the bot so it appears in `/modlogs`.
+**2.2** Follow the punishment guide: verbal warning → warning → timeout → kick → ban. Skip steps only for serious offences (exploiting, doxxing, hate speech, NSFW).
+**2.3** Never punish a member because of a personal disagreement, and never moderate a situation you are involved in — ask another staff member.
+**2.4** Treat friends exactly like everyone else. No favouritism.
+**2.5** Explain the punishment to the member clearly and tell them how to appeal.
+**2.6** Bans longer than 7 days and all permanent bans need a High Rank's approval.
+
+**Section 3 — In-Game Powers**
+**3.1** Use in-game commands only for moderation and approved events. No killing, flinging, teleporting or "trolling" players.
+**3.2** Do not give yourself or friends vehicles, weapons, teams or permissions that normal players can't get.
+**3.3** Do not use staff powers in your own roleplay (for example, unjailing yourself or spawning items to win a scene).
+**3.4** Announce `:m` messages only for server information. No personal messages.
+**3.5** Only Management may change server settings, the join code or priority team settings.
+
+**Section 4 — Activity**
+**4.1** Clock in with the shift panel whenever you moderate or host, and clock out when you stop.
+**4.2** Meet the weekly shift quota shown on the shift panel. Missing it twice in a row without an LOA can lead to an infraction.
+**4.3** Submit a leave of absence (LOA) if you will be inactive for 3 days or more.
+**4.4** Answer tickets you claim. Do not claim tickets you can't finish.
+**4.5** Attend staff meetings and trainings when possible, or read the summary afterwards.
+
+**Section 5 — Sessions**
+**5.1** Only staff with session permissions may start, boost or shut down sessions.
+**5.2** Use `/session startup` and `/session shutdown` so members get the right announcements. Don't spam session pings.
+**5.3** The host stays in game for the whole session or hands it over to another staff member.
+
+**Section 6 — Infractions**
+**6.1** Breaking these rules results in a staff warning, a strike, a demotion or removal, depending on how serious it is.
+**6.2** Three strikes in 60 days means removal from the team.
+**6.3** Abuse of power, leaking, or harassment results in immediate removal and may lead to a server ban.
+**6.4** You may appeal an infraction to Management once, politely, with evidence.
+"""
+
+[[regulations]]
+key = "partnerships"
+name = "Partnership Rules"
+emoji = "csrp:partner"
+description = "Requirements for partner servers (25+ members)"
+banner = "partnerships"
+text = """
+**Requirements**
+**1.** Your server must have **25 or more human members** (bots do not count).
+**2.** Your server must follow Discord's Terms of Service and Community Guidelines, and the Roblox Terms of Use.
+**3.** No NSFW, hate, raiding, scam, leak or "free Robux" servers. Servers that copy another server's name, assets or rules are denied.
+**4.** Your server must have its own active staff team, clear rules and a partnership channel.
+
+**After you are accepted**
+**5.** Post our advertisement in your partnership channel within **24 hours**.
+**6.** A representative from your server must stay in our Discord. If they leave, the partnership ends.
+**7.** Pings (@here or a partner ping) only if both servers agree in the partnership ticket. Pings must be equal both ways.
+**8.** Do not DM-advertise our members. Advertising outside the partnerships channel ends the partnership.
+**9.** Partnerships are reviewed every 30 days. Servers that drop below 25 members or go inactive are removed.
+**10.** The partnership team has the final say and may end a partnership at any time.
+
+Apply with the **Partnerships** panel. You'll get the result by DM.
+"""
+
+[[regulations]]
+key = "punishments"
+name = "Punishment Guide"
+emoji = "csrp:gavel"
+description = "What happens when rules are broken"
+text = """
+Staff use this guide to keep punishments fair. Serious offences can skip steps.
+
+**Minor** — spam, wrong channel, minor FRP, light disrespect
+→ Verbal warning → Warning → 1 hour timeout
+
+**Moderate** — RDM, VDM, NLR, meta-gaming, cop baiting, combat logging, arguing with staff
+→ Warning → Kick → 1 day ban → 3 day ban
+
+**Major** — harassment, exploiting, mass RDM, advertising in DMs, alt accounts, punishment evasion
+→ 7 day ban → 30 day ban → Permanent ban
+
+**Severe** — hate speech, NSFW, doxxing, threats, scams, raiding, leaking
+→ Permanent ban (and a report to Discord / Roblox where needed)
+
+**Notes**
+• Every 3rd warning gives an automatic timeout.
+• Pinging protected staff gives automatic warnings (3 warnings = 2 minute timeout).
+• Punishments are logged with a case number. Use the case number when you appeal.
+• Appeals: open a **Ban / Punishment Appeal** ticket. Be honest and explain what you will do differently.
 """
 
 [[other_servers]]
@@ -545,16 +759,88 @@ purchase_ticket = "purchase"                 # the ticket category opened by the
 
 # ---------------------------------------------------------------------------- verification
 [verification]
+# "melonly" = members verify with Melonly (melonly.xyz, set up in the Melonly dashboard → Discord Integration → Verification).
+#             The bot's panel explains the steps and the Check button confirms they have the verified role.
+# "builtin" = the bot's own Roblox profile-code verification (no other bot needed).
+provider = "melonly"
+melonly_url = "https://melonly.xyz"
+melonly_command = "/verify"
+melonly_text = """
+At **California State Roleplay**, we use **Melonly** to verify users. Verifying links your Roblox account to your Discord account so we know who is who in game, keeps alts and ban evaders out, and unlocks the rest of the server.
+"""
 text = """
 At **California State Roleplay**, you verify your Roblox account to gain access to the rest of the server.
 Press **Begin Verification**, enter your Roblox username, put the code you are given in your Roblox profile's **About** section, then press **Check**.
 """
-set_nickname = true                          # change the member's nickname to their Roblox name
+set_nickname = true                          # built-in mode: change the member's nickname to their Roblox name
 
 # ---------------------------------------------------------------------------- welcome
 [welcome]
 enabled = true
-text = "Welcome to **California State Roleplay**, {mention}! You are member **#{count}**. Verify in {verification} to get started."
+dm = false                                   # also DM the welcome card to new members
+# placeholders: {mention} {name} {user} {count} {ordinal} {server} {verification} {regulations} {sessions} {assistance} {code}
+text = """
+### {mention} Welcome to {server}!
+You are our **{ordinal}** member. We're glad you're here — get set up below and we'll see you in game!
+"""
+steps = """
+**1.** Verify your Roblox account in {verification}
+**2.** Read the rules in {regulations}
+**3.** Join a session in {sessions} — code `{code}`
+**4.** Need help? Open a ticket in {assistance}
+"""
+goodbye_enabled = true                       # posts in the goodbye channel (or the welcome channel if not set)
+goodbye_text = """
+### Goodbye, {name}!
+**{user}** has left **{server}**. We hope to see you again soon!
+We now have **{count}** members.
+"""
+
+# ---------------------------------------------------------------------------- booster perks
+[boosters]
+thank_you = true                             # thank new boosters in the boosters channel
+intro = """
+Boosting **California State Roleplay** keeps the server running and unlocks better perks for everyone. As a thank you, every booster gets the perks below for as long as they keep boosting.
+"""
+perks = [
+  { emoji = "csrp:swat", name = "SWAT access", text = "Use the SWAT team and SWAT vehicles in game (training still required)." },
+  { emoji = "csrp:speed", name = "Fast cars", text = "Drive the high-performance and supercar civilian vehicles." },
+  { emoji = "csrp:target", name = "Big guns", text = "Carry the rifles and heavier weapons that are locked for normal civilians." },
+  { emoji = "csrp:car", name = "Custom liveries & plates", text = "Run a custom livery and a personalised licence plate." },
+  { emoji = "csrp:queue", name = "Priority queue", text = "Skip ahead in the server queue when the server is full." },
+  { emoji = "csrp:crown", name = "Booster role & colour", text = "A pink Booster role, shown above members in the list." },
+  { emoji = "csrp:megaphone", name = "Image & embed perms", text = "Post images, GIFs and links in general chat." },
+  { emoji = "csrp:gift", name = "Booster giveaways", text = "Entry into booster-only giveaways and double entries in events." },
+]
+
+# ---------------------------------------------------------------------------- events
+[events]
+utc_offset_hours = -8                        # the timezone staff type event times in (-8 = Pacific Standard, -7 = Pacific Daylight)
+reminder_minutes = 15                        # ping everyone who RSVP'd this long before the event
+
+# ---------------------------------------------------------------------------- partnerships
+[partnerships]
+min_members = 25
+intro = """
+Partnering with **California State Roleplay** means both communities advertise each other and grow together. We're looking for active, well-run servers that share our standards for respectful, realistic roleplay.
+"""
+
+# ---------------------------------------------------------------------------- staff shifts
+[shifts]
+weekly_quota_hours = 3                       # 0 = no quota
+intro = """
+Clock in before you moderate or host, take a break when you step away, and clock out when you're done. Your time counts toward the weekly quota and the shift leaderboard.
+"""
+
+# ---------------------------------------------------------------------------- anti-ping
+[antiping]
+enabled = true
+protect_owner = true                         # the server owner is always protected
+protected_user_ids = []                      # more user IDs (or use /antiping protect)
+warnings_before_timeout = 3
+timeout_minutes = 2
+reset_hours = 24                             # warnings reset after this long without pinging
+delete_after_seconds = 5                     # the warning (with the "turn @ off" animation) deletes itself
 
 # ---------------------------------------------------------------------------- moderation
 [moderation]

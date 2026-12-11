@@ -29,6 +29,9 @@ FALLBACK = {
     "chart_down": "📉", "megaphone": "📣", "gavel": "🔨", "shield": "🛡️", "pin": "📍", "car": "🚗", "radio": "📻",
     "gift": "🎁", "crown": "👑", "lock": "🔒", "info": "ℹ️", "warning": "⚠️", "link": "🔗", "up": "⬆️", "down": "⬇️",
     "game": "🎮", "dot": "•", "code": "🔟",
+    "calendar": "📅", "boost": "💎", "welcome": "👋", "goodbye": "🚪", "stopwatch": "⏱️", "swat": "🛡️", "speed": "🏎️",
+    "target": "🎯", "noping": "🔕", "members": "👥", "partner": "🤝", "trophy": "🏆", "log": "🗂️",
+    "live": "🟢", "offair": "🔴", "siren_live": "🚨",
 }
 
 

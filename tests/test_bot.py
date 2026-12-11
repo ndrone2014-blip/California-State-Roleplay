@@ -33,7 +33,7 @@ def bot_constant(name: str):
 
 
 BANNERS = {p.stem for p in (ROOT / "assets" / "banners").glob("*.png")}
-EMOJIS = {p.stem for p in (ROOT / "assets" / "emojis").glob("*.png")}
+EMOJIS = {p.stem for p in (ROOT / "assets" / "emojis").glob("*.png")} | {p.stem for p in (ROOT / "assets" / "emojis").glob("*.gif")}
 
 
 class UtilTests(unittest.TestCase):
@@ -119,8 +119,31 @@ class ConfigTests(unittest.TestCase):
             self.assertIn(c["role"], ROLE_KEYS, f"{c['key']} uses unknown role key {c['role']}")
 
     def test_regulations_fit(self):
+        """Long sections are paged; every page must fit in one Components V2 message."""
+        src = (ROOT / "csrp" / "cogs" / "regulations.py").read_text(encoding="utf-8")
+        ns: dict = {}
+        exec(src[src.index("PAGE_CHARS ="):src.index("def sections(")] + src[src.index("def pages("):src.index("class Regulations")], ns)
         for r in CONFIG["regulations"]:
-            self.assertLess(len(r["text"]) + 300, 4000, r["key"])
+            chunks = ns["pages"](r["text"])
+            self.assertEqual("".join(chunks).replace("\n", ""), r["text"].strip().replace("\n", ""), r["key"])
+            for c in chunks:
+                self.assertLess(len(c) + 600, 4000, r["key"])
+        self.assertIn("staff", {r["key"] for r in CONFIG["regulations"]})
+        self.assertGreater(len(next(r for r in CONFIG["regulations"] if r["key"] == "erlc")["text"]), 4000)
+
+    def test_partnership_minimum(self):
+        self.assertGreaterEqual(CONFIG["partnerships"]["min_members"], 25)
+        self.assertIn("25", next(r for r in CONFIG["regulations"] if r["key"] == "partnerships")["text"])
+
+    def test_event_times(self):
+        now = 1765000000.0
+        self.assertEqual(util.parse_when("in 2h", now), now + 7200)
+        self.assertEqual(util.parse_when("2026-12-20 19:00", now, -8), 1797822000.0)   # 19:00 PST = 03:00 UTC next day
+        self.assertEqual(util.parse_when("<t:1700000000:F>", now), 1700000000.0)
+        t = util.parse_when("7:30 pm", now, 0)
+        self.assertTrue(now < t <= now + 86400)
+        self.assertIsNone(util.parse_when("someday", now))
+        self.assertIsNone(util.parse_when("25:00", now))
 
     def test_status_codes(self):
         codes = {s["code"] for s in CONFIG["dispatch"]["status_codes"]}
@@ -167,6 +190,14 @@ class ConsistencyTests(unittest.TestCase):
             for m in re.finditer(r'description="([^"]*)"', code):
                 self.assertLessEqual(len(m.group(1)), 100, f"{path.name}: {m.group(1)[:50]}")
         self.assertLess(len(top), 100, "Discord allows at most 100 slash commands")
+
+    def test_animated_and_new_assets(self):
+        for name in ("live", "offair", "siren_live"):
+            self.assertTrue((ROOT / "assets" / "emojis" / f"{name}.gif").exists(), name)
+        self.assertTrue((ROOT / "assets" / "antiping.gif").exists())
+        self.assertTrue((ROOT / "assets" / "emojis" / "VERSION").exists())
+        for name in ("session_started", "session_ended", "goodbye", "boosters", "events", "partnerships", "staff_rules", "logs"):
+            self.assertIn(name, BANNERS)
 
     def test_python_syntax(self):
         for path, code in CODE.items():

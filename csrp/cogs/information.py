@@ -44,14 +44,49 @@ class Information(commands.Cog):
         return p
 
     async def dashboard_panel(self) -> ui.Panel:
+        g = self.bot.guild
         p = ui.Panel("dashboard")
-        p.text(f"{ui.e('logo')} " + cfg("dashboard", "text", default=f"Welcome to **{ui.brand()}**!").strip())
-        p.text(f"{ui.e('game')} **Server code:** `{cfg('erlc', 'join_code', default='CALRPX')}`")
+        p.title(f"{ui.e('logo')} Welcome to {ui.brand()}", 2)
+        p.text(cfg("dashboard", "text", default=f"Welcome to **{ui.brand()}**!").strip())
+        story = str(cfg("dashboard", "story", default="")).strip()
+        if story:
+            p.sep()
+            p.text(f"### {ui.e('palm')} {cfg('dashboard', 'story_title', default='Why we made this server')}")
+            p.quote(story)
+        offers = cfg("dashboard", "offers", default=[])
+        if offers:
+            p.sep()
+            p.text(f"### {ui.e('star')} What we offer\n" + "\n".join(
+                f"{ui.emo(o.get('emoji')) or ui.e('check')} **{o.get('name', '')}** — {o.get('text', '')}" for o in offers))
+        p.sep()
+        stats = [f"{ui.e('game')} **Server code:** `{cfg('erlc', 'join_code', default='CALRPX')}`"]
+        if g:
+            stats.append(f"{ui.e('members')} **Members:** {g.member_count:,}")
+            if g.premium_subscription_count:
+                stats.append(f"{ui.e('boost')} **Boosts:** {g.premium_subscription_count} (level {g.premium_tier})")
+            stats.append(f"{ui.e('calendar')} **Founded:** <t:{int(g.created_at.timestamp())}:D>")
+        snap = self.bot.erlc_snap
+        if snap is not None:
+            players = snap.current_players or len(snap.players)
+            stats.append(f"{ui.e('live') if players else ui.e('offair')} **In game now:** {players} players")
+        p.text(f"### {ui.e('info')} Server Information\n" + "\n".join(stats))
+        links = []
+        for key, label in (("regulations", "Regulations"), ("sessions", "Sessions"), ("departments", "Departments"),
+                           ("applications", "Applications"), ("assistance", "Support")):
+            cid = await self.bot.channel_id(key)
+            if cid:
+                links.append(f"<#{cid}> {label}")
+        if links:
+            p.text("**Quick links:** " + " · ".join(links))
         p.buttons(
             ui.button("Regulations", ui.cid("info", "regulations"), emoji="csrp:rules"),
             ui.link_button("In Game Map", cfg("information", "in_game_map_url", default=""), emoji="csrp:pin"),
             ui.link_button("Quick-Join", cfg("erlc", "quick_join_url", default=""), emoji="csrp:game"),
+            ui.button("Staff Team", ui.cid("info", "staff"), emoji="csrp:staff"),
         )
+        foot = cfg("dashboard", "footer", default="")
+        if foot:
+            p.text(f"-# {foot}")
         return p
 
     async def on_component(self, interaction: discord.Interaction, args: list[str]) -> None:
@@ -63,6 +98,11 @@ class Information(commands.Cog):
         elif action == "servers":
             lines = [f"**{s.get('name')}**" + (f" — {s['invite']}" if s.get("invite") else "") for s in cfg("other_servers", default=[])]
             await ui.respond_text(interaction, "Our other servers", "\n".join(lines) or "None yet.")
+        elif action == "staff":
+            staff = self.bot.get_cog("Staff")
+            if staff and hasattr(staff, "team_panel"):
+                return await ui.respond(interaction, await staff.team_panel())
+            await ui.respond_text(interaction, "Staff team", "Ask in a ticket.")
         elif action == "selfroles":
             await self.apply_selfroles(interaction)
 

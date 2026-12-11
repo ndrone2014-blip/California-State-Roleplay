@@ -24,12 +24,19 @@ SECTIONS = [
                                     "`/vehicle register` · `/vehicle lookup` · `/vehicle stolen` · `/vehicle list`"),
     ("csrp:application Applications", "`/apply` — LAPD, CHP, LAFD, Caltrans, Communications or Staff. The questions are asked in your DMs."),
     ("csrp:megaphone Community", "`/suggest` · giveaways (`/giveaway start|end|reroll`) · Regulations & Departments panels · `/whois`"),
+    ("csrp:calendar Events", "`/event list` · staff: `/event create` (RSVP buttons + reminder + Discord event) · `/event start|end|cancel` · "
+                             "`/event attendees`"),
+    ("csrp:partner Partnerships", "Partnerships panel → **Apply** (25+ members) · `/partnership list` · management: `/partnership end`"),
     ("csrp:clock Sessions (staff)", "`/session startup` · `/session shutdown` · `/session boost` · `/session vote` · `/session history`"),
-    ("csrp:shield Staff", "`/warn` · `/warnings` · `/timeout` · `/kick` · `/ban` · `/purge` · `/shift start|break|end` · "
+    ("csrp:stopwatch Shifts", "Shift panel buttons or `/shift start|break|end|stats` · `/shift leaderboard` · `/shift active` · "
+                             "management: `/shift quota|adjust|force-end|reset`"),
+    ("csrp:shield Staff", "`/warn` · `/warnings` · `/timeout` · `/kick` · `/ban` · `/purge` · "
                          "`/case` · `/modlogs` · `/ticket add|remove|rename|close|stats` · `/loa request|end|list` · `/staff profile|infractions`"),
     ("csrp:crown Management", "`/staff promote` · `/staff demote` · `/staff infract` · `/staff revoke` · LOA approvals"),
     ("csrp:lock Admin", "`/setup channel` · `/setup role` · `/setup view` · `/setup selfrole-add` · `/setup levelrole` · "
                 "`/setup emojis` · `/panel send` · `/panel send-all` · `/applications toggle` · `/economy give|take|reset` · `/challenge reset`"),
+    ("csrp:log Logs & anti-ping", "`/logs setup` (creates every log channel) · `/logs view|route|disable` · "
+                                  "`/antiping protect|unprotect|protect-role|bypass|view|reset` · `/welcome-test`"),
 ]
 
 

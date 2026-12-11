@@ -25,6 +25,10 @@ TITLES = {
     "regulations": "REGULATIONS", "staff": "STAFF", "moderation": "MODERATION", "shifts": "SHIFTS", "giveaway": "GIVEAWAY",
     "records": "RECORDS", "suggestions": "SUGGESTIONS", "vehicles": "VEHICLES", "loa": "LEAVE OF ABSENCE",
     "departments": "DEPARTMENTS", "tickets": "SUPPORT TICKET",
+    "session_started": "SESSION STARTED", "session_ended": "SESSION ENDED", "session_vote": "SESSION VOTE",
+    "goodbye": "GOODBYE", "boosters": "BOOSTER PERKS", "events": "EVENTS", "partnerships": "PARTNERSHIPS",
+    "staff_rules": "STAFF RULES", "logs": "SERVER LOGS", "antiping": "NO PINGING", "about": "ABOUT US",
+    "warning": "WARNING", "infraction": "INFRACTION", "promotion": "PROMOTION",
 }
 SUB_PLAIN, SUB_SCRIPT = "Experience More in", "California"
 TAG_BOLD, TAG_LIGHT = "CALIFORNIA STATE", "ROLEPLAY"

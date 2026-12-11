@@ -7,9 +7,10 @@ and /setup emojis can also add them to the server so members can use them.
 from __future__ import annotations
 
 import math
+import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "emojis"
@@ -20,20 +21,28 @@ BG_TOP, BG_BOT = (46, 49, 56), (14, 15, 18)
 GREEN, RED, AMBER, BLUE, GOLD = (59, 190, 105, 255), (237, 66, 69, 255), (250, 166, 26, 255), (88, 135, 255, 255), (247, 200, 70, 255)
 
 
-def badge(fill_top=BG_TOP, fill_bot=BG_BOT, ring=True) -> tuple[Image.Image, ImageDraw.ImageDraw]:
+def badge(fill_top=None, fill_bot=None, ring=None) -> tuple[Image.Image, ImageDraw.ImageDraw]:
+    """Transparent canvas (the old dark rounded background was removed for a cleaner look).
+    A dark outline is added to every icon afterwards (see outline()) so white shapes show on light mode too."""
     img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    grad = Image.new("RGBA", (S, S))
-    gd = ImageDraw.Draw(grad)
-    for y in range(S):
-        t = y / S
-        gd.line([(0, y), (S, y)], fill=tuple(int(a + (b - a) * t) for a, b in zip(fill_top, fill_bot, strict=False)) + (255,))
-    mask = Image.new("L", (S, S), 0)
-    ImageDraw.Draw(mask).rounded_rectangle((8, 8, S - 8, S - 8), radius=120, fill=255)
-    img.paste(grad, (0, 0), mask)
-    d = ImageDraw.Draw(img)
-    if ring:
-        d.rounded_rectangle((22, 22, S - 22, S - 22), radius=106, outline=(255, 255, 255, 70), width=8)
-    return img, d
+    return img, ImageDraw.Draw(img)
+
+
+def outline(img: Image.Image, width: int = 22, color=(24, 25, 29, 235)) -> Image.Image:
+    """Put a soft dark outline under everything drawn, and trim the empty border so the icon fills the emoji."""
+    a = img.getchannel("A")
+    grown = a.filter(ImageFilter.MaxFilter(width | 1)).filter(ImageFilter.GaussianBlur(2))
+    base = Image.new("RGBA", img.size, color[:3] + (0,))
+    base.putalpha(grown.point(lambda v: min(color[3], v)))
+    base.alpha_composite(img)
+    box = base.getbbox()
+    if box:
+        w, h = box[2] - box[0], box[3] - box[1]
+        side = max(w, h) + 16
+        sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+        sq.alpha_composite(base.crop(box), ((side - w) // 2, (side - h) // 2))
+        base = sq
+    return base
 
 
 def star_points(cx, cy, r_out, r_in, n=5, rot=-90):
@@ -51,11 +60,17 @@ def text(d, xy, s, size, fill=WHITE):
 
 # ------------------------------------------------------------------ icons
 def i_logo():
-    img, d = badge(ring=False)
-    logo = Image.open(ROOT / "assets" / "logo_white.png").convert("RGBA")
-    h = S - 70
-    logo = logo.resize((int(logo.width * h / logo.height), h), Image.LANCZOS)
-    img.alpha_composite(logo, ((S - logo.width) // 2, (S - h) // 2))
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import make_banners as mb
+    logo = mb.badge_filled()
+    img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    h = S - 40
+    lg = logo.resize((int(logo.width * h / logo.height), h), Image.LANCZOS)
+    ring = Image.new("RGBA", lg.size, (255, 255, 255, 0))
+    ring.putalpha(lg.getchannel("A").filter(ImageFilter.MaxFilter(13)))
+    x, y = (S - lg.width) // 2, (S - lg.height) // 2
+    img.alpha_composite(ring, (x, y))
+    img.alpha_composite(lg, (x, y))
     return img
 
 
@@ -397,6 +412,201 @@ def i_dot_text(label, color):
     return img
 
 
+DARK = (24, 25, 29, 255)
+PINK = (244, 127, 255, 255)
+
+
+def i_calendar():
+    img, d = badge()
+    d.rounded_rectangle((90, 120, 422, 430), radius=36, fill=WHITE)
+    d.rounded_rectangle((90, 120, 422, 200), radius=36, fill=RED)
+    d.rectangle((90, 170, 422, 200), fill=RED)
+    for x in (170, 342):
+        d.rounded_rectangle((x - 16, 80, x + 16, 160), radius=14, fill=WHITE)
+    for row in range(3):
+        for col in range(4):
+            x, y = 130 + col * 70, 230 + row * 62
+            d.rounded_rectangle((x, y, x + 44, y + 40), radius=8, fill=DARK if (row, col) != (1, 2) else BLUE)
+    return img
+
+
+def i_boost():
+    img, d = badge()
+    d.polygon([(256, 70), (420, 230), (256, 440), (92, 230)], fill=PINK)
+    d.polygon([(256, 70), (420, 230), (256, 260)], fill=(255, 190, 255, 255))
+    d.polygon([(256, 260), (256, 440), (92, 230)], fill=(200, 80, 220, 255))
+    return img
+
+
+def i_welcome():
+    img, d = badge()
+    d.rounded_rectangle((250, 90, 410, 430), radius=20, fill=WHITE)
+    d.ellipse((280, 250, 306, 276), fill=DARK)
+    d.polygon([(90, 230), (190, 230), (190, 170), (270, 260), (190, 350), (190, 290), (90, 290)], fill=GREEN)
+    return img
+
+
+def i_goodbye():
+    img, d = badge()
+    d.rounded_rectangle((100, 90, 260, 430), radius=20, fill=WHITE)
+    d.ellipse((206, 250, 232, 276), fill=DARK)
+    d.polygon([(250, 230), (350, 230), (350, 170), (430, 260), (350, 350), (350, 290), (250, 290)], fill=RED)
+    return img
+
+
+def i_stopwatch():
+    img, d = badge()
+    d.ellipse((100, 130, 412, 442), fill=WHITE)
+    d.ellipse((130, 160, 382, 412), fill=DARK)
+    d.rounded_rectangle((216, 70, 296, 110), radius=12, fill=WHITE)
+    d.rectangle((242, 100, 270, 140), fill=WHITE)
+    d.line([(256, 286), (256, 200)], fill=GREEN, width=26)
+    d.line([(256, 286), (320, 316)], fill=WHITE, width=20)
+    return img
+
+
+def i_swat():
+    img, d = badge()
+    d.polygon([(256, 70), (412, 130), (398, 300), (256, 446), (114, 300), (100, 130)], fill=(40, 44, 52, 255))
+    d.polygon([(256, 70), (412, 130), (398, 300), (256, 446), (114, 300), (100, 130)], outline=WHITE, width=16)
+    text(d, (256, 255), "SWAT", 92)
+    return img
+
+
+def i_speed():
+    img, d = badge()
+    d.pieslice((70, 110, 442, 482), 180, 360, fill=WHITE)
+    d.pieslice((120, 160, 392, 432), 180, 360, fill=DARK)
+    for ang, c in ((200, GREEN), (240, AMBER), (300, AMBER), (340, RED)):
+        a = math.radians(ang)
+        d.line([(256 + 150 * math.cos(a), 296 + 150 * math.sin(a)), (256 + 115 * math.cos(a), 296 + 115 * math.sin(a))], fill=c, width=16)
+    a = math.radians(320)
+    d.line([(256, 296), (256 + 140 * math.cos(a), 296 + 140 * math.sin(a))], fill=RED, width=22)
+    d.ellipse((230, 270, 282, 322), fill=WHITE)
+    d.rectangle((60, 300, 452, 330), fill=(0, 0, 0, 0))
+    return img
+
+
+def i_target():
+    img, d = badge()
+    d.ellipse((96, 96, 416, 416), outline=WHITE, width=30)
+    d.ellipse((176, 176, 336, 336), outline=RED, width=26)
+    for a, b in (((256, 60), (256, 170)), ((256, 342), (256, 452)), ((60, 256), (170, 256)), ((342, 256), (452, 256))):
+        d.line([a, b], fill=WHITE, width=26)
+    d.ellipse((240, 240, 272, 272), fill=RED)
+    return img
+
+
+def i_noping():
+    img, d = badge()
+    text(d, (256, 262), "@", 300)
+    d.ellipse((70, 70, 442, 442), outline=RED, width=36)
+    d.line([(140, 140), (372, 372)], fill=RED, width=40)
+    return img
+
+
+def i_members():
+    img, d = badge()
+    for cx, col in ((190, (200, 205, 214, 255)), (300, WHITE)):
+        d.ellipse((cx - 56, 120, cx + 56, 232), fill=col)
+        d.pieslice((cx - 110, 250, cx + 110, 470), 180, 360, fill=col)
+        d.rectangle((cx - 110, 360, cx + 110, 400), fill=col)
+    return img
+
+
+def i_partner():
+    img, d = badge()
+    d.ellipse((70, 140, 310, 380), fill=(88, 135, 255, 220))
+    d.ellipse((202, 140, 442, 380), fill=(255, 255, 255, 220))
+    d.ellipse((70, 140, 310, 380), outline=WHITE, width=14)
+    return img
+
+
+def i_trophy():
+    img, d = badge()
+    d.pieslice((140, 60, 372, 330), 0, 180, fill=GOLD)
+    d.rectangle((140, 80, 372, 200), fill=GOLD)
+    d.arc((70, 100, 190, 240), 90, 270, fill=GOLD, width=24)
+    d.arc((322, 100, 442, 240), 270, 90, fill=GOLD, width=24)
+    d.rectangle((232, 320, 280, 390), fill=GOLD)
+    d.rounded_rectangle((160, 390, 352, 440), radius=12, fill=GOLD)
+    return img
+
+
+def i_log():
+    img, d = badge()
+    d.rounded_rectangle((120, 80, 360, 420), radius=24, fill=WHITE)
+    for y in (150, 210, 270):
+        d.rounded_rectangle((160, y, 320, y + 22), radius=10, fill=DARK)
+    d.ellipse((260, 260, 420, 420), outline=BLUE, width=28)
+    d.line([(395, 395), (450, 450)], fill=BLUE, width=34)
+    return img
+
+
+def i_handshake():
+    return i_partner()
+
+
+# ---------------------------------------------------------------- animated (GIF)
+def pulse_frames(color) -> list[Image.Image]:
+    frames = []
+    for i in range(16):
+        t = i / 16
+        img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        # expanding, fading ring
+        r = 120 + 110 * t
+        alpha = int(200 * (1 - t))
+        d.ellipse((256 - r, 256 - r, 256 + r, 256 + r), outline=color[:3] + (alpha,), width=26)
+        core = 120 + int(10 * math.sin(t * 2 * math.pi))
+        d.ellipse((256 - core, 256 - core, 256 + core, 256 + core), fill=color)
+        d.ellipse((256 - core, 256 - core, 256 + core, 256 + core), outline=WHITE, width=14)
+        frames.append(img)
+    return frames
+
+
+def siren_frames() -> list[Image.Image]:
+    frames = []
+    for i in range(8):
+        left = i % 2 == 0
+        img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        d.pieslice((140, 160, 256, 392), 180, 270, fill=RED if left else (110, 30, 32, 255))
+        d.rectangle((140, 276, 256, 330), fill=RED if left else (110, 30, 32, 255))
+        d.pieslice((256, 160, 372, 392), 270, 360, fill=BLUE if not left else (30, 50, 110, 255))
+        d.rectangle((256, 276, 372, 330), fill=BLUE if not left else (30, 50, 110, 255))
+        d.rounded_rectangle((110, 330, 402, 385), radius=14, fill=WHITE)
+        glow = RED if left else BLUE
+        for ang in ((-160, -130, -100) if left else (-80, -50, -20)):
+            a = math.radians(ang)
+            d.line([(256 + 150 * math.cos(a), 276 + 150 * math.sin(a)), (256 + 210 * math.cos(a), 276 + 210 * math.sin(a))],
+                   fill=glow, width=22)
+        frames.append(img)
+    return frames
+
+
+def save_gif(frames: list[Image.Image], path: Path, duration: int) -> None:
+    """GIF has on/off transparency only, so each frame gets the dark outline and a hard alpha edge."""
+    out = []
+    for f in frames:
+        f = outline(f).resize((128, 128), Image.LANCZOS)
+        alpha = f.getchannel("A").point(lambda v: 255 if v > 110 else 0)
+        rgb = Image.new("RGB", f.size, (1, 2, 3))
+        rgb.paste(f.convert("RGB"), (0, 0), alpha)
+        p = rgb.quantize(colors=255, method=Image.Quantize.MEDIANCUT)
+        # the corner is always empty, so its palette index is the transparent key colour
+        p.info["transparency"] = p.getpixel((0, 0))
+        out.append(p)
+    out[0].save(path, save_all=True, append_images=out[1:], duration=duration, loop=0, disposal=2, transparency=out[0].info["transparency"])
+
+
+ANIMATED = {
+    "live": (lambda: pulse_frames(GREEN), 70),
+    "offair": (lambda: pulse_frames(RED), 90),
+    "siren_live": (siren_frames, 180),
+}
+
+
 ICONS = {
     "logo": i_logo, "star": i_star, "palm": i_palm, "siren": i_siren, "police": i_police, "fire": i_fire, "ems": i_ems,
     "online": lambda: i_dot(GREEN), "offline": lambda: i_dot(RED), "idle": lambda: i_dot(AMBER),
@@ -406,22 +616,35 @@ ICONS = {
     "shield": i_shield, "pin": i_pin, "car": i_car, "radio": i_radio, "gift": i_gift, "crown": i_crown, "lock": i_lock,
     "info": i_info, "warning": i_warning, "link": i_link, "up": i_up, "down": i_down, "game": i_game,
     "dot": lambda: i_dot((200, 200, 205, 255)), "code": lambda: i_dot_text("10", BLUE),
+    "calendar": i_calendar, "boost": i_boost, "welcome": i_welcome, "goodbye": i_goodbye, "stopwatch": i_stopwatch,
+    "swat": i_swat, "speed": i_speed, "target": i_target, "noping": i_noping, "members": i_members, "partner": i_partner,
+    "trophy": i_trophy, "log": i_log,
 }
+
+
+EMOJI_VERSION = "2"   # bump when the pictures change: the bot then re-uploads all of its emojis automatically
 
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for name, fn in ICONS.items():
-        fn().resize((128, 128), Image.LANCZOS).save(OUT / f"{name}.png", optimize=True)
-    # contact sheet for previewing
-    cols = 8
-    rows = math.ceil(len(ICONS) / cols)
-    sheet = Image.new("RGBA", (cols * 140, rows * 140), (49, 51, 56, 255))
-    for i, name in enumerate(ICONS):
-        im = Image.open(OUT / f"{name}.png")
-        sheet.alpha_composite(im, ((i % cols) * 140 + 6, (i // cols) * 140 + 6))
+        outline(fn()).resize((128, 128), Image.LANCZOS).save(OUT / f"{name}.png")
+    for name, (fn, dur) in ANIMATED.items():
+        save_gif(fn(), OUT / f"{name}.gif", dur)
+    (OUT / "VERSION").write_text(EMOJI_VERSION)
+    names = list(ICONS) + list(ANIMATED)
+    cols = 9
+    rows = math.ceil(len(names) / cols)
+    sheet = Image.new("RGBA", (cols * 140, rows * 140 * 2), (49, 51, 56, 255))
+    ImageDraw.Draw(sheet).rectangle((0, rows * 140, cols * 140, rows * 280), fill=(255, 255, 255, 255))
+    for i, name in enumerate(names):
+        path = OUT / (f"{name}.png" if name in ICONS else f"{name}.gif")
+        im = Image.open(path).convert("RGBA")
+        x, y = (i % cols) * 140 + 6, (i // cols) * 140 + 6
+        sheet.alpha_composite(im, (x, y))
+        sheet.alpha_composite(im, (x, y + rows * 140))
     sheet.save(ROOT / "assets" / "emoji_sheet.png")
-    print(f"Wrote {len(ICONS)} emojis to {OUT}")
+    print(f"Wrote {len(ICONS)} emojis + {len(ANIMATED)} animated to {OUT}")
 
 
 if __name__ == "__main__":

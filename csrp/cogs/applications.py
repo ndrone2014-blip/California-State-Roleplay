@@ -333,7 +333,7 @@ class Applications(commands.Cog):
         except (discord.Forbidden, discord.HTTPException):
             note += " (their DMs are closed)"
         await ui.respond_text(interaction, f"Application {status}", f"#{app_id} for {user.mention}{note}", ok=True)
-        await self.bot.log_to("bot_logs", ui.card(f"Application {status}", lines=[
+        await self.bot.log_to("application_logs", ui.card(f"Application {status}", lines=[
             f"**Form:** {form['name']}", f"**Applicant:** {user.mention}", f"**Reviewer:** {interaction.user.mention}"]))
 
     # ================================================================ commands

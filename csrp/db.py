@@ -85,6 +85,13 @@ MIGRATIONS = [
 EXTRA_TABLES = """
 CREATE TABLE IF NOT EXISTS mod_cases (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, mod_id INTEGER, action TEXT,
     reason TEXT, duration INTEGER, at REAL);
+CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, description TEXT, location TEXT,
+    host_id INTEGER, starts REAL, channel_id INTEGER, message_id INTEGER, status TEXT DEFAULT 'scheduled', reminded INTEGER DEFAULT 0,
+    discord_event_id INTEGER, image_url TEXT, created REAL);
+CREATE TABLE IF NOT EXISTS event_rsvps (event_id INTEGER, user_id INTEGER, status TEXT, PRIMARY KEY (event_id, user_id));
+CREATE TABLE IF NOT EXISTS partnerships (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, server_name TEXT, invite TEXT,
+    members INTEGER, description TEXT, extra TEXT, status TEXT DEFAULT 'pending', reviewer_id INTEGER, note TEXT,
+    created REAL, decided REAL, review_message_id INTEGER);
 """
 
 
