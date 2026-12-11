@@ -34,8 +34,22 @@ def setup_logging() -> None:
 
 async def run() -> None:
     from csrp.bot import CSRPBot
+    from csrp.settings import ENV_FILE, ENV_NAMES, ROOT as BOT_ROOT
+    log = logging.getLogger("csrp")
+    if ENV_FILE is not None:
+        log.info("Loaded secrets from %s", ENV_FILE.relative_to(BOT_ROOT))
     if not settings.token:
-        raise SystemExit("DISCORD_TOKEN is missing. Copy .env.example to .env and fill it in.")
+        where = (f"{ENV_FILE.relative_to(BOT_ROOT)} was found but has no DISCORD_TOKEN= line (or it is empty)"
+                 if ENV_FILE else f"no secrets file was found in {BOT_ROOT} (looked for {', '.join(ENV_NAMES)})")
+        raise SystemExit(
+            "DISCORD_TOKEN is missing: " + where + ".\n"
+            "Fix: in your host's File Manager, create a file named .env in the SAME folder as main.py with the line\n"
+            "  DISCORD_TOKEN=your-new-token\n"
+            "(plus GUILD_ID, OWNER_IDS, ERLC_SERVER_KEY, AI keys). Or set DISCORD_TOKEN as a startup/environment variable.\n"
+            "Never put the token on GitHub.")
+    if settings.token.count(".") != 2:
+        log.warning("DISCORD_TOKEN doesn't look like a bot token (it should have two dots). Copy it again from the "
+                    "Developer Portal → Bot → Reset Token.")
     bot = CSRPBot()
     async with bot:
         await bot.start(settings.token)

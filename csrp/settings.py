@@ -21,12 +21,42 @@ ASSETS = ROOT / "assets"
 BANNERS = ASSETS / "banners"
 FONTS = ASSETS / "fonts"
 
-if load_dotenv is not None:
-    # ".env" is the usual name; "env.txt" also works (easier to make on Windows/phones).
-    for _name in (".env", "env.txt", ".env.txt"):
-        if (ROOT / _name).exists():
-            load_dotenv(ROOT / _name)
-            break
+ENV_NAMES = (".env", "env.txt", ".env.txt", "env", ".env.env", "env.env")
+ENV_FILE: Path | None = None       # the file the secrets were loaded from (shown in the start-up log)
+
+
+def _find_env() -> Path | None:
+    """Find the secrets file next to main.py, or one folder down. Unzipping a ZIP on a host often puts
+    everything in a "California-State-Roleplay" sub-folder while the host keeps running the old copy."""
+    for name in ENV_NAMES:
+        if (ROOT / name).is_file():
+            return ROOT / name
+    for sub in sorted(p for p in ROOT.iterdir() if p.is_dir() and not p.name.startswith((".", "_")) and p.name not in
+                      ("csrp", "assets", "data", "logs", "tests", "tools", "venv", ".venv", "node_modules")):
+        for name in ENV_NAMES:
+            if (sub / name).is_file():
+                return sub / name
+    return None
+
+
+def _read_env(path: Path) -> None:
+    """Load KEY=value lines (works even if python-dotenv is missing). Real environment variables win."""
+    if load_dotenv is not None:
+        load_dotenv(path, override=False, encoding="utf-8-sig")
+        return
+    for line in path.read_text(encoding="utf-8-sig", errors="ignore").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.strip().removeprefix("export ").strip()
+        value = value.strip().strip('"').strip("'")
+        os.environ.setdefault(key, value)
+
+
+ENV_FILE = _find_env()
+if ENV_FILE is not None:
+    _read_env(ENV_FILE)
 
 
 def _s(name: str, default: str = "") -> str:
@@ -58,7 +88,8 @@ AI_PROVIDERS = [
 
 @dataclass
 class Settings:
-    token: str = field(default_factory=lambda: _s("DISCORD_TOKEN"))
+    # DISCORD_TOKEN is the name to use; BOT_TOKEN / TOKEN also work (some hosts have a "TOKEN" startup variable)
+    token: str = field(default_factory=lambda: (_s("DISCORD_TOKEN") or _s("BOT_TOKEN") or _s("TOKEN")).strip('"').strip("'"))
     guild_id: int = field(default_factory=lambda: _i("GUILD_ID"))
     owner_ids: set = field(default_factory=lambda: _ids("OWNER_IDS"))
     erlc_server_key: str = field(default_factory=lambda: _s("ERLC_SERVER_KEY"))
