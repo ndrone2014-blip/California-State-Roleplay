@@ -283,7 +283,7 @@ class Sessions(commands.Cog):
         channel = await self.bot.channel("sessions")
         ping = await self.bot.role("session_ping")
         if channel:
-            p = ui.Panel("sessions")
+            p = ui.Panel("session_vote", accent_color=0x5865F2)
             if ping:
                 p.text(ping.mention)
             p.title(f"{ui.e('check')} Session Vote", 2)

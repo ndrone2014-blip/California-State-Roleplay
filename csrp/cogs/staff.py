@@ -41,7 +41,9 @@ class Staff(commands.Cog):
 
     # ---------------------------------------------------------------- staff updates
     async def announce(self, title: str, member: discord.Member, lines: list[str], color: int, dm: bool = True) -> None:
-        p = ui.Panel("staff", accent_color=color)
+        low = title.lower()
+        banner = "promotion" if "promot" in low else "infraction" if ("infraction" in low or "demot" in low) else "staff"
+        p = ui.Panel(banner, accent_color=color)
         p.thumb_section(f"### {title}\n{member.mention}", member.display_avatar.url)
         p.quote("\n".join(lines))
         p.text(f"-# <t:{int(time.time())}:f>")

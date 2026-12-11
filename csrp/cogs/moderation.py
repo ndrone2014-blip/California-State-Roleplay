@@ -43,7 +43,7 @@ class Moderation(commands.Cog):
         if cfg("moderation", "show_moderator", default=True):
             lines.append(f"**Moderator:** {mod}")
         lines += extra
-        p = ui.Panel("moderation", accent_color=color)
+        p = ui.Panel("warning" if action == "warn" else "moderation", accent_color=color)
         p.title(f"{ui.e(icon)} You have been {verb} in {ui.brand()}", 3)
         p.quote("\n".join(x for x in lines if x))
         appeal = cfg("moderation", "appeal_text", default="")
