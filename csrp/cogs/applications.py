@@ -205,18 +205,35 @@ class Applications(commands.Cog):
             return text
 
     async def send_summary(self, user: discord.abc.User, form: dict, qa: list[dict]) -> None:
-        per = max(60, TEXT_BUDGET // max(1, len(qa)) - 40)
-        body = "\n".join(f"**{n}. {item['q'][:90]}**\n> {item['a'][:per].replace(chr(10), ' ')}{'…' if len(item['a']) > per else ''}"
-                         for n, item in enumerate(qa, 1))
-        p = ui.Panel("applications")
-        p.title(f"{ui.e('application')} Review your {form['name']} application", 3)
-        p.text(body[:TEXT_BUDGET])
-        p.text("-# Press **Submit** to send it to the team, **Restart** to answer again, or **Cancel**. This expires in 30 minutes.")
-        p.buttons(ui.button("Submit", ui.cid("app", "dm", "submit"), style=discord.ButtonStyle.success, emoji="csrp:check"),
-                  ui.button("Restart", ui.cid("app", "dm", "restart"), emoji="csrp:up"),
-                  ui.button("Cancel", ui.cid("app", "dm", "cancel"), style=discord.ButtonStyle.danger, emoji="csrp:cross"))
-        view, files = p.build(timeout=1800)
-        await user.send(view=view, files=files)
+        """Every question and answer in full. Long applications are split over several messages; the buttons
+        are on the last one."""
+        blocks = []
+        for n, item in enumerate(qa, 1):
+            answer = "\n".join(f"> {line}" if line.strip() else ">" for line in item["a"].splitlines()) or "> -"
+            blocks.append(f"**{n}. {item['q']}**\n{answer}")
+        pages, cur = [], ""
+        for b in blocks:
+            if cur and len(cur) + len(b) + 2 > TEXT_BUDGET - 300:
+                pages.append(cur)
+                cur = b
+            else:
+                cur = f"{cur}\n\n{b}" if cur else b
+        pages.append(cur)
+        for i, page in enumerate(pages):
+            last = i == len(pages) - 1
+            p = ui.Panel("applications" if i == 0 else None, footer=last, accent_color=ui.banner_color("applications"))
+            if i == 0:
+                p.title(f"{ui.e('application')} Review your {form['name']} application", 3)
+            if len(pages) > 1:
+                p.text(f"-# Part {i + 1} of {len(pages)}")
+            p.text(page)
+            if last:
+                p.text("-# Press **Submit** to send it to the team, **Restart** to answer again, or **Cancel**. This expires in 30 minutes.")
+                p.buttons(ui.button("Submit", ui.cid("app", "dm", "submit"), style=discord.ButtonStyle.success, emoji="csrp:check"),
+                          ui.button("Restart", ui.cid("app", "dm", "restart"), emoji="csrp:up"),
+                          ui.button("Cancel", ui.cid("app", "dm", "cancel"), style=discord.ButtonStyle.danger, emoji="csrp:cross"))
+            view, files = p.build(timeout=1800)
+            await user.send(view=view, files=files)
 
     async def dm_action(self, interaction: discord.Interaction, action: str) -> None:
         draft = self.drafts.get(interaction.user.id)
@@ -278,9 +295,13 @@ class Applications(commands.Cog):
         p.thumb_section(f"### {ui.emo(form.get('emoji')) or ''} {form['name']} — Application #{app_id}\n" + "\n".join(x for x in info if x),
                         user.display_avatar.url)
         p.sep()
-        per = max(60, (TEXT_BUDGET - 700) // max(1, len(qa)) - 30)
-        p.text("\n".join(f"**{n}. {item['q'][:80]}**\n{item['a'][:per]}{'…' if len(item['a']) > per else ''}"
-                         for n, item in enumerate(qa, 1))[:TEXT_BUDGET - 700])
+        # full questions; answers share what's left (the .txt transcript always has everything)
+        budget = TEXT_BUDGET - 800 - sum(len(item["q"]) + 12 for item in qa)
+        per = max(40, budget // max(1, len(qa)))
+        p.text("\n".join(f"**{n}. {item['q']}**\n> {item['a'][:per].replace(chr(10), ' ')}{'…' if len(item['a']) > per else ''}"
+                         for n, item in enumerate(qa, 1))[:TEXT_BUDGET - 800])
+        if any(len(item["a"]) > per for item in qa):
+            p.text("-# Some answers are shortened here. The full application is in the attached .txt file.")
         p.file(self.transcript(app_id, form, user, qa))
         p.sep()
         if status == "pending":
@@ -332,9 +353,31 @@ class Applications(commands.Cog):
             await user.send(view=view, files=files)
         except (discord.Forbidden, discord.HTTPException):
             note += " (their DMs are closed)"
+        await self.post_result(user, form, app_id, accept, interaction.user, reason)
         await ui.respond_text(interaction, f"Application {status}", f"#{app_id} for {user.mention}{note}", ok=True)
         await self.bot.log_to("application_logs", ui.card(f"Application {status}", lines=[
             f"**Form:** {form['name']}", f"**Applicant:** {user.mention}", f"**Reviewer:** {interaction.user.mention}"]))
+
+    async def post_result(self, user: discord.abc.User, form: dict, app_id: int, accept: bool,
+                          reviewer: discord.abc.User, reason: str) -> None:
+        """Results channel (e.g. #staff-app-results), as well as the DM."""
+        channel = await self.bot.channel("application_results")
+        if channel is None:
+            return
+        status = "Accepted" if accept else "Denied"
+        p = ui.Panel("results", accent_color=0x3BA55D if accept else 0xED4245)
+        p.thumb_section(f"### {ui.e('check') if accept else ui.e('cross')} {form['name']} Application {status}\n"
+                        f"**Applicant:** {user.mention}\n**Reviewed by:** {reviewer.mention}\n"
+                        f"**Application:** #{app_id} · <t:{int(time.time())}:R>", user.display_avatar.url)
+        if reason and cfg("applications", "results_show_reason", default=True):
+            p.quote(f"**{'Note' if accept else 'Reason'}:** {reason[:800]}")
+        p.text("Congratulations and welcome to the team!" if accept
+               else f"Better luck next time — you can apply again in {int(cfg('applications', 'cooldown_hours', default=48))} hours.")
+        view, files = p.build()
+        try:
+            await channel.send(view=view, files=files, allowed_mentions=discord.AllowedMentions(users=[user]))
+        except discord.HTTPException:
+            pass
 
     # ================================================================ commands
     @app_commands.command(name="apply", description="Start an application in your DMs")

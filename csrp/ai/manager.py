@@ -62,5 +62,6 @@ class AIManager:
                 log.warning("AI provider %s failed (%s); cooling down %ss", p.name, e, int(wait))
             except (aiohttp.ClientError, TimeoutError) as e:
                 self.cooldown[p.name] = time.time() + 60
-                errors.append(f"{p.name}: {e.__class__.__name__}")
+                errors.append(f"{p.name}: {e.__class__.__name__} {e}".strip())
+                log.warning("AI provider %s network error: %r", p.name, e)
         raise AIUnavailable("; ".join(errors) or "No AI provider configured")

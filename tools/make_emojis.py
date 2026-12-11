@@ -28,14 +28,14 @@ def badge(fill_top=None, fill_bot=None, ring=None) -> tuple[Image.Image, ImageDr
     return img, ImageDraw.Draw(img)
 
 
-def outline(img: Image.Image, width: int = 22, color=(24, 25, 29, 235)) -> Image.Image:
+def outline(img: Image.Image, width: int = 22, color=(24, 25, 29, 235), crop: bool = True) -> Image.Image:
     """Put a soft dark outline under everything drawn, and trim the empty border so the icon fills the emoji."""
     a = img.getchannel("A")
     grown = a.filter(ImageFilter.MaxFilter(width | 1)).filter(ImageFilter.GaussianBlur(2))
     base = Image.new("RGBA", img.size, color[:3] + (0,))
     base.putalpha(grown.point(lambda v: min(color[3], v)))
     base.alpha_composite(img)
-    box = base.getbbox()
+    box = base.getbbox() if crop else None
     if box:
         w, h = box[2] - box[0], box[3] - box[1]
         side = max(w, h) + 16
@@ -586,18 +586,41 @@ def siren_frames() -> list[Image.Image]:
 
 
 def save_gif(frames: list[Image.Image], path: Path, duration: int) -> None:
-    """GIF has on/off transparency only, so each frame gets the dark outline and a hard alpha edge."""
+    """Animated emoji with a real transparent background.
+
+    GIF only has on/off transparency and Discord shows the "key" colour as black when frames use different
+    palettes, so every frame shares ONE palette and the same transparent index (255), and all frames are cropped
+    to the same box so the animation doesn't wobble."""
+    big = [outline(f, crop=False) for f in frames]
+    box = None
+    for f in big:
+        b = f.getbbox()
+        if b:
+            box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
+    w, h = box[2] - box[0], box[3] - box[1]
+    side = max(w, h) + 16
+    sq = []
+    for f in big:
+        canvas = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+        canvas.alpha_composite(f.crop(box), ((side - w) // 2, (side - h) // 2))
+        sq.append(canvas.resize((128, 128), Image.LANCZOS))
+    # one shared palette built from all frames (254 colours, index 255 = transparent)
+    strip = Image.new("RGB", (128 * len(sq), 128), (0, 0, 0))
+    for i, f in enumerate(sq):
+        strip.paste(f.convert("RGB"), (128 * i, 0), f.getchannel("A").point(lambda v: 255 if v > 100 else 0))
+    pal_img = strip.quantize(colors=254, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    pal = pal_img.getpalette()[:254 * 3]
+    pal += [0, 0, 0] * (256 - len(pal) // 3)
+    pal_img.putpalette(pal)
     out = []
-    for f in frames:
-        f = outline(f).resize((128, 128), Image.LANCZOS)
-        alpha = f.getchannel("A").point(lambda v: 255 if v > 110 else 0)
-        rgb = Image.new("RGB", f.size, (1, 2, 3))
-        rgb.paste(f.convert("RGB"), (0, 0), alpha)
-        p = rgb.quantize(colors=255, method=Image.Quantize.MEDIANCUT)
-        # the corner is always empty, so its palette index is the transparent key colour
-        p.info["transparency"] = p.getpixel((0, 0))
-        out.append(p)
-    out[0].save(path, save_all=True, append_images=out[1:], duration=duration, loop=0, disposal=2, transparency=out[0].info["transparency"])
+    for f in sq:
+        q = f.convert("RGB").quantize(palette=pal_img, dither=Image.Dither.NONE)
+        mask = f.getchannel("A").point(lambda v: 255 if v <= 100 else 0)
+        q.paste(255, (0, 0), mask)
+        q.info["transparency"] = 255
+        out.append(q)
+    out[0].save(path, save_all=True, append_images=out[1:], duration=duration, loop=0, disposal=2,
+                transparency=255, optimize=False)
 
 
 ANIMATED = {
@@ -622,7 +645,7 @@ ICONS = {
 }
 
 
-EMOJI_VERSION = "2"   # bump when the pictures change: the bot then re-uploads all of its emojis automatically
+EMOJI_VERSION = "3"   # bump when the pictures change: the bot then re-uploads all of its emojis automatically
 
 
 def main() -> None:

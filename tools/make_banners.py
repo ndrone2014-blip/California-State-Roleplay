@@ -28,7 +28,8 @@ TITLES = {
     "session_started": "SESSION STARTED", "session_ended": "SESSION ENDED", "session_vote": "SESSION VOTE",
     "goodbye": "GOODBYE", "boosters": "BOOSTER PERKS", "events": "EVENTS", "partnerships": "PARTNERSHIPS",
     "staff_rules": "STAFF RULES", "logs": "SERVER LOGS", "antiping": "NO PINGING", "about": "ABOUT US",
-    "warning": "WARNING", "infraction": "INFRACTION", "promotion": "PROMOTION",
+    "warning": "WARNING", "infraction": "INFRACTION", "promotion": "PROMOTION", "results": "APP RESULTS",
+    "roast": "ROAST CHAT",
 }
 SUB_PLAIN, SUB_SCRIPT = "Experience More in", "California"
 TAG_BOLD, TAG_LIGHT = "CALIFORNIA STATE", "ROLEPLAY"

@@ -186,7 +186,7 @@ class Partnerships(commands.Cog):
             dmed = False
         # partner post
         if accept:
-            channel = await self.bot.channel("partnerships")
+            channel = await self.bot.channel("partner_ads") or await self.bot.channel("partnerships")
             if channel:
                 ping = await self.bot.role("partner_ping")
                 p = ui.Panel("partnerships")

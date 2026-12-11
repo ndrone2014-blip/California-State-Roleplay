@@ -14,7 +14,7 @@ class Information(commands.Cog):
         self.bot = bot
         bot.route("info", self.on_component)
         bot.register_panel("information", "information", self.information_panel, "Information & self roles")
-        bot.register_panel("dashboard", "information", self.dashboard_panel, "Dashboard / welcome")
+        bot.register_panel("dashboard", "dashboard", self.dashboard_panel, "Dashboard / welcome")
 
     async def information_panel(self) -> ui.Panel:
         p = ui.Panel("information")
@@ -81,7 +81,7 @@ class Information(commands.Cog):
         p.buttons(
             ui.button("Regulations", ui.cid("info", "regulations"), emoji="csrp:rules"),
             ui.link_button("In Game Map", cfg("information", "in_game_map_url", default=""), emoji="csrp:pin"),
-            ui.link_button("Quick-Join", cfg("erlc", "quick_join_url", default=""), emoji="csrp:game"),
+            ui.link_button("Quick-Join", ui.quick_join_url(), emoji="csrp:game"),
             ui.button("Staff Team", ui.cid("info", "staff"), emoji="csrp:staff"),
         )
         foot = cfg("dashboard", "footer", default="")

@@ -47,8 +47,18 @@ def _fit(draw: ImageDraw.ImageDraw, text: str, size: int, max_w: int) -> ImageFo
     return f
 
 
+def plain_name(name: str) -> str:
+    """Fancy Unicode letters (𝒜𝑔𝑒𝓃𝓉, ｆｕｌｌｗｉｄｔｈ…) become normal letters so the font can draw them
+    instead of empty boxes. Anything still not drawable is dropped."""
+    import unicodedata
+    text = unicodedata.normalize("NFKC", name or "")
+    out = "".join(ch for ch in text if ch.isprintable() and ord(ch) < 0x2000)
+    return out.strip() or "Member"
+
+
 def level_up_card(avatar: Optional[bytes], name: str, old: int, new: int) -> io.BytesIO:
     """Black card: avatar + name, then (old) -> (new) circles. Same idea as the example screenshot."""
+    name = plain_name(name)
     s = 2  # render at 2x for crisp edges
     W, H = 900 * s, 270 * s
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -71,6 +81,7 @@ def level_up_card(avatar: Optional[bytes], name: str, old: int, new: int) -> io.
 
 
 def rank_card(avatar: Optional[bytes], name: str, level: int, xp: int, needed: int, rank: int, messages: int) -> io.BytesIO:
+    name = plain_name(name)
     s = 2
     W, H = 900 * s, 260 * s
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))

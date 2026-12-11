@@ -68,6 +68,9 @@ CHANNEL_KEYS = {
     "partnership_reviews": "Where the partnership team reviews partnership forms",
     "shifts": "Staff shift panel and shift leaderboard",
     "staff_rules": "Staff rules panel (a staff-only channel)",
+    "application_results": "Accepted / denied application results (members are also DMed)",
+    "dashboard": "Dashboard panel (if not set, it goes in the information channel)",
+    "partner_ads": "Accepted partners are advertised here (if not set: the partnerships channel)",
 }
 ROLE_KEYS = {
     "verified": "Given after Roblox verification",
@@ -286,6 +289,8 @@ class CSRPBot(commands.Bot):
     async def send_panel(self, name: str, channel=None) -> discord.Message:
         channel_key, builder, _ = self.panels[name]
         channel = channel or await self.channel(channel_key)
+        if channel is None and channel_key == "dashboard":
+            channel = await self.channel("information")
         if channel is None:
             raise LookupError(f"No channel set for `{channel_key}`. Use /setup channel first, or pick a channel.")
         panel = await builder()

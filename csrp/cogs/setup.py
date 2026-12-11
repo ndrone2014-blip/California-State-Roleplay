@@ -1,6 +1,8 @@
 """/setup (channels, roles, self-roles, level rewards) and /panel send."""
 from __future__ import annotations
 
+import re
+import unicodedata
 from typing import Optional
 
 import discord
@@ -11,6 +13,59 @@ from .. import ui
 from ..bot import CHANNEL_KEYS, ROLE_KEYS, CSRPBot
 from ..settings import ASSETS
 
+
+
+# channel name (emojis and "|" removed) -> /setup key. The first channel that matches wins.
+AUTO_CHANNELS: dict[str, list[str]] = {
+    "verification": ["verify", "verification", "verify-here"],
+    "welcome": ["welcome", "welcomes", "arrivals"],
+    "goodbye": ["goodbye", "goodbyes", "leaves", "departures"],
+    "dashboard": ["dashboard"],
+    "information": ["information", "info", "server-info"],
+    "sessions": ["sessions", "session", "ssu", "session-status"],
+    "regulations": ["regulations", "rules", "server-rules"],
+    "boosters": ["booster-perks", "boosters", "boost-perks", "booster"],
+    "applications": ["applications", "apply"],
+    "application_results": ["staff-app-results", "app-results", "application-results", "results"],
+    "application_reviews": ["application-reviews", "app-reviews", "applications-review"],
+    "giveaways": ["giveaways", "giveaway"],
+    "assistance": ["support", "assistance", "tickets", "help-desk"],
+    "events": ["public-events", "events", "event"],
+    "marketplace": ["marketplace", "shop", "store"],
+    "roast": ["roast-chat", "roast", "roasts"],
+    "partnerships": ["partnership-apply", "partnership-info", "partnerships", "partner"],
+    "partner_ads": ["partner-ads", "partners", "partnership-announcements"],
+    "partnership_reviews": ["partnership-reviews", "partner-reviews"],
+    "staff_rules": ["staff-rules"],
+    "shifts": ["staff-shifts", "shifts", "shift"],
+    "staff_updates": ["staff-updates", "promotions", "staff-announcements"],
+    "ticket_logs": ["ticket-logs", "ticket-transcripts", "transcripts"],
+    "level_up": ["level-ups", "levels", "level-up", "leveling", "cmds", "bot-commands", "commands"],
+    "leaderboard": ["leaderboard", "message-leaderboard"],
+    "suggestions": ["suggestions", "suggest"],
+    "economy": ["economy", "crypto", "market"],
+    "dispatch": ["dispatch", "911", "dispatch-chat"],
+    "dispatch_board": ["dispatch-board", "cad", "incidents"],
+    "unit_board": ["unit-board", "units", "unit-status"],
+    "bolo": ["bolo", "bolos"],
+    "departments": ["departments", "department-info"],
+    "staff_team": ["staff-team", "staff-list"],
+    "loa": ["loa", "leave-of-absence", "loa-requests"],
+    "records": ["records", "arrest-records", "arrests"],
+    "vehicles": ["vehicles", "vehicle-registration"],
+    "erlc_logs": ["erlc-logs", "ingame-logs", "game-logs", "kill-logs"],
+    "mod_logs": ["mod-logs", "moderation-logs"],
+    "shift_logs": ["shift-logs"],
+    "session_logs": ["session-logs"],
+    "bot_logs": ["bot-logs", "logs"],
+}
+
+
+def clean_name(name: str) -> str:
+    """'📜 | staff-rules' -> 'staff-rules'"""
+    name = unicodedata.normalize("NFKC", name).lower()
+    name = re.sub(r"[^a-z0-9\- ]", "", name).strip(" -")
+    return re.sub(r"[ \-]+", "-", name)
 
 
 def _choices(keys: dict, current: str) -> list[app_commands.Choice[str]]:
@@ -39,6 +94,41 @@ class Setup(commands.GroupCog, group_name="setup", group_description="Configure 
     @channel.autocomplete("key")
     async def _channel_keys(self, interaction: discord.Interaction, current: str):
         return _choices(CHANNEL_KEYS, current)
+
+    @app_commands.command(name="auto", description="Set every channel automatically by matching your channel names")
+    @app_commands.describe(overwrite="Also replace channels that are already set (default: only fill the ones that say 'not set')")
+    async def auto(self, interaction: discord.Interaction, overwrite: bool = False):
+        g = interaction.guild
+        by_name: dict[str, discord.abc.GuildChannel] = {}
+        for ch in sorted(g.text_channels + list(g.voice_channels), key=lambda c: c.position):
+            by_name.setdefault(clean_name(ch.name), ch)
+        done, kept, missing = [], [], []
+        for key, names in AUTO_CHANNELS.items():
+            current = await self.bot.db.get(f"channel:{key}")
+            if current and g.get_channel(int(current)) and not overwrite:
+                kept.append(key)
+                continue
+            match = next((by_name[n] for n in names if n in by_name), None)
+            if match is None:
+                missing.append(key)
+                continue
+            await self.bot.db.set(f"channel:{key}", match.id)
+            done.append(f"**{key}** → {match.mention}")
+        # ticket category: a category with "ticket" in its name
+        if overwrite or not await self.bot.db.get("channel:ticket_category"):
+            cat = next((c for c in g.categories if "ticket" in clean_name(c.name)), None)
+            if cat:
+                await self.bot.db.set("channel:ticket_category", cat.id)
+                done.append(f"**ticket_category** → {cat.name}")
+        p = ui.card(f"{ui.e('check')} Auto setup", banner="dashboard", footer=True, ok=True)
+        p.text("**Set:**\n" + ("\n".join(done) or "-# nothing new"))
+        if kept:
+            p.text(f"-# Already set (kept): {', '.join(kept)}")
+        if missing:
+            p.text("**No matching channel found for:** " + ", ".join(f"`{k}`" for k in missing)
+                   + "\n-# Make a channel with one of those names, or use `/setup channel`. Log channels: `/logs setup`.")
+        p.text("-# Then post everything with `/panel send-all`.")
+        await ui.respond(interaction, p)
 
     @app_commands.command(name="role", description="Set the role used for a feature")
     async def role(self, interaction: discord.Interaction, key: str, role: discord.Role):

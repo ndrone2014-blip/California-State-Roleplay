@@ -75,7 +75,7 @@ class Sessions(commands.Cog):
         status = ui.button("Status: Online" if st["online"] else "Status: Offline", ui.cid("session", "noop", "status"),
                            style=discord.ButtonStyle.success if st["online"] else discord.ButtonStyle.danger,
                            emoji="csrp:online" if st["online"] else "csrp:offline", disabled=True)
-        p.buttons(status, ui.link_button("Quick-Join", cfg("erlc", "quick_join_url", default=""), emoji="csrp:link"))
+        p.buttons(status, ui.link_button("Quick-Join", ui.quick_join_url(), emoji="csrp:link"))
         vote_btn = None
         if votes and not st["online"]:
             vote_btn = ui.button(f"Vote for start-up ({len(votes.get('voters', []))}/{votes.get('needed')})",
@@ -208,7 +208,7 @@ class Sessions(commands.Cog):
             p.quote("\n".join(x for x in lines if x) or "Thanks for playing!")
         p.text(f"-# {ui.brand()} · {kind.title()} <t:{now}:f>")
         p.sep()
-        p.buttons(ui.link_button("Quick Join", cfg("erlc", "quick_join_url", default=""), emoji="csrp:link") if kind != "shutdown" else None,
+        p.buttons(ui.link_button("Quick Join", ui.quick_join_url(), emoji="csrp:link") if kind != "shutdown" else None,
                   ui.button("Session Notification", ui.cid("session", "ping"), emoji="csrp:bell"))
         view, files = p.build()
         msg = await channel.send(view=view, files=files, allowed_mentions=discord.AllowedMentions(roles=True, users=True))

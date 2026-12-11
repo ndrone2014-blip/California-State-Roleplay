@@ -211,7 +211,7 @@ class ERLCTools(commands.Cog):
             f"**Join code:** `{snap.join_key or cfg('erlc', 'join_code', default='')}`",
             "**Teams:** " + (", ".join(f"{k} {v}" for k, v in sorted(teams.items())) or "none"),
         ], ok=True)
-        p.buttons(ui.link_button("Quick-Join", cfg("erlc", "quick_join_url", default=""), emoji="csrp:game"))
+        p.buttons(ui.link_button("Quick-Join", ui.quick_join_url(), emoji="csrp:game"))
         await ui.respond(interaction, p, ephemeral=False)
 
     @erlc.command(name="players", description="Who is in the server right now")

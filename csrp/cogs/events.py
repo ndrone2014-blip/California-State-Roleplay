@@ -87,7 +87,7 @@ class Events(commands.Cog):
         if ev["status"] in ("scheduled", "live"):
             p.buttons(*[ui.button(label, ui.cid("event", "rsvp", ev["id"], key), style=style, emoji=emoji)
                         for key, (label, emoji, style) in RSVP.items()],
-                      ui.link_button("Quick-Join", cfg("erlc", "quick_join_url", default=""), emoji="csrp:link"))
+                      ui.link_button("Quick-Join", ui.quick_join_url(), emoji="csrp:link"))
         p.text(f"-# Event #{ev['id']} · Press Going to get a reminder before it starts.")
         return p
 
@@ -199,7 +199,7 @@ class Events(commands.Cog):
             p.title(f"{ui.e('bell')} Starting soon: {ev['title']}", 3)
             p.quote(f"The event starts <t:{int(ev['starts'])}:R> at **{ev['location'] or 'in game'}**.\n"
                     f"Join code: `{cfg('erlc', 'join_code', default='CALRPX')}`")
-            p.buttons(ui.link_button("Quick-Join", cfg("erlc", "quick_join_url", default=""), emoji="csrp:link"))
+            p.buttons(ui.link_button("Quick-Join", ui.quick_join_url(), emoji="csrp:link"))
             view, files = p.build()
             try:
                 await channel.send(view=view, files=files)

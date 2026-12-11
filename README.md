@@ -62,7 +62,9 @@ All commands: `/help` in Discord.
 5. Double-click **`start.bat`**. It restarts the bot automatically if it ever stops.
 
 ### 3. Configure in Discord
-Set channels with `/setup channel` and roles with `/setup role`. Check everything with `/setup view`.
+**Fastest:** run `/setup auto` — it matches your channel names (`verify`, `sessions`, `staff-app-results`, `booster-perks`, `partner-ads`, `staff-shifts`…) and fills every channel that says *not set*. Then `/logs setup` for the log channels and `/panel send-all`.
+
+Set single channels with `/setup channel` and roles with `/setup role`. Check everything with `/setup view`. `/roast-status` tests the AI keys.
 
 | Channel key | Use |
 |---|---|
@@ -84,6 +86,9 @@ Set channels with `/setup channel` and roles with `/setup role`. Check everythin
 | `stats_players` / `stats_members` | **Voice** channels renamed to live numbers |
 | `erlc_logs`, `mod_logs`, `shift_logs`, `session_logs`, `bot_logs` | Logs (or just run **`/logs setup`** to create them all) |
 | `welcome` / `goodbye` | Welcome / goodbye cards (goodbye falls back to the welcome channel) |
+| `application_results` | Accepted / denied application results (the applicant is DMed too) |
+| `dashboard` | Dashboard panel (falls back to `information`) |
+| `partner_ads` | Accepted partner advertisements |
 | `boosters` / `events` / `partnerships` / `partnership_reviews` | Booster perks / event posts / partnership panel and partner posts / partnership review cards |
 | `shifts` / `staff_rules` | Shift panel + shift leaderboard / Staff Rules panel |
 

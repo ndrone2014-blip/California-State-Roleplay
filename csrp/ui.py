@@ -65,6 +65,41 @@ def accent() -> Optional[int]:
         return None
 
 
+def quick_join_url() -> str:
+    """ER:LC moved Quick-Join links to erlc.gg (the old policeroleplay.community links expired)."""
+    code = str(cfg("erlc", "join_code", default="") or "").strip()
+    url = str(cfg("erlc", "quick_join_url", default="") or "").strip()
+    if not url or "policeroleplay.community" in url:
+        url = f"https://erlc.gg/join/{code}" if code else ""
+    return url
+
+
+# Default accent colour (the bar on the left of a panel) for each banner, when a panel doesn't choose its own.
+# Override any of them in config.toml:  [branding.colors]  sessions = "5B9BD5"
+BANNER_COLORS = {
+    "dashboard": 0x6FA8DC, "information": 0x6FA8DC, "about": 0x6FA8DC, "sessions": 0x5B9BD5, "session_vote": 0x5865F2,
+    "regulations": 0xE5B13A, "staff_rules": 0x9B59B6, "verification": 0x3BA55D, "applications": 0x5865F2,
+    "departments": 0x3498DB, "tickets": 0x4FA3F7, "assistance": 0x4FA3F7, "marketplace": 0xF39C12, "economy": 0x2ECC71,
+    "market": 0x2ECC71, "leaderboard": 0xF1C40F, "levels": 0xF1C40F, "challenge": 0xF1C40F, "giveaways": 0xE74C3C, "giveaway": 0xE74C3C,
+    "events": 0xF1C40F, "partnerships": 0x1ABC9C, "staff": 0x9B59B6, "staff_team": 0x9B59B6, "shifts": 0x8E6CDB,
+    "promotion": 0x3BA55D, "infraction": 0xED4245, "warning": 0xFAA61A, "moderation": 0xED4245, "logs": 0x95A5A6,
+    "dispatch": 0xE74C3C, "welcome": 0x57F287, "goodbye": 0xED4245, "roast": 0xE67E22, "suggestions": 0x5DADE2,
+    "loa": 0x9B59B6, "roleplay": 0x3498DB, "records": 0x3498DB, "erlc": 0x5B9BD5, "boosters": 0xF47FFF,
+}
+
+
+def banner_color(banner: Optional[str]) -> Optional[int]:
+    if not banner:
+        return accent()
+    raw = str(cfg("branding", "colors", banner, default="") or "").lstrip("#")
+    if raw:
+        try:
+            return int(raw, 16)
+        except ValueError:
+            pass
+    return accent() if accent() is not None else BANNER_COLORS.get(banner)
+
+
 def brand() -> str:
     return cfg("branding", "server_name", default="California State Roleplay")
 
@@ -88,7 +123,7 @@ class Panel:
         self.banner = banner
         self.footer = footer and (BANNERS / "footer.png").exists()
         self.items: list[discord.ui.Item] = []
-        self.accent = accent_color if accent_color is not None else accent()
+        self.accent = accent_color if accent_color is not None else banner_color(banner)
         self.extra_files: list[discord.File] = []
 
     # -------------------------------------------------------------- content

@@ -77,9 +77,9 @@ def _ids(name: str) -> set[int]:
 # AI providers that work with the OpenAI chat format. Order = the order they are tried in.
 # (name, base_url, default model, env key, env model)
 AI_PROVIDERS = [
-    ("groq", "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile", "GROQ_API_KEY", "GROQ_MODEL"),
+    ("groq", "https://api.groq.com/openai/v1", "openai/gpt-oss-120b", "GROQ_API_KEY", "GROQ_MODEL"),
     ("cerebras", "https://api.cerebras.ai/v1", "llama3.1-8b", "CEREBRAS_API_KEY", "CEREBRAS_MODEL"),
-    ("gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash", "GEMINI_API_KEY", "GEMINI_MODEL"),
+    ("gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-flash-latest", "GEMINI_API_KEY", "GEMINI_MODEL"),
     ("openrouter", "https://openrouter.ai/api/v1", "openrouter/free", "OPENROUTER_API_KEY", "OPENROUTER_MODEL"),
     ("mistral", "https://api.mistral.ai/v1", "mistral-small-latest", "MISTRAL_API_KEY", "MISTRAL_MODEL"),
     ("github", "https://models.github.ai/inference", "openai/gpt-4.1-mini", "GITHUB_MODELS_TOKEN", "GITHUB_MODELS_MODEL"),
@@ -104,13 +104,41 @@ class Settings:
            "key": ""}] if _s("OLLAMA_BASE_URL") else []))
 
 
+def _merge(base: dict, override: dict) -> dict:
+    """override wins; tables are merged key by key so a new setting in config.example.toml still has a value."""
+    out = dict(base)
+    for k, v in override.items():
+        out[k] = _merge(base[k], v) if isinstance(v, dict) and isinstance(base.get(k), dict) else v
+    return out
+
+
+# [[regulations]] and [[departments]] are matched by "key". Sections missing from your config.toml are added from
+# config.example.toml, and the built-in rule texts are kept up to date: a section in your config.toml only replaces
+# the built-in one when it has  custom = true  (set the text to "" with custom = true to hide a section).
+KEYED_LISTS = ("regulations", "departments")
+
+
 def load_config() -> dict:
-    for name in ("config.toml", "config.example.toml"):
-        path = ROOT / name
-        if path.exists():
-            with path.open("rb") as f:
-                return tomllib.load(f)
-    raise SystemExit("config.toml is missing. Copy config.example.toml to config.toml.")
+    example_path, user_path = ROOT / "config.example.toml", ROOT / "config.toml"
+    example: dict = {}
+    if example_path.exists():
+        with example_path.open("rb") as f:
+            example = tomllib.load(f)
+    if not user_path.exists():
+        if example:
+            return example
+        raise SystemExit("config.toml is missing. Copy config.example.toml to config.toml.")
+    with user_path.open("rb") as f:
+        user = tomllib.load(f)
+    merged = _merge(example, user)
+    for name in KEYED_LISTS:
+        mine, theirs = user.get(name), example.get(name)
+        if isinstance(mine, list) and isinstance(theirs, list):
+            custom = {str(x.get("key")): x for x in mine if isinstance(x, dict) and x.get("custom")}
+            extra = [x for x in mine if isinstance(x, dict) and str(x.get("key")) not in {str(t.get("key")) for t in theirs}]
+            out = [custom.get(str(t.get("key")), t) for t in theirs] + extra
+            merged[name] = [x for x in out if not (x.get("custom") and x.get("text") == "")]
+    return merged
 
 
 settings = Settings()

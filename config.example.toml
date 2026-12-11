@@ -19,7 +19,7 @@ credit = "Developed by Drone Hive Studios | Developer @ndrone40"
 server_name = "California State Roleplay"
 join_code = "CALRPX"
 owner = ""                                   # Roblox username of the in-game server owner (shown on the sessions panel)
-quick_join_url = "https://policeroleplay.community/join/CALRPX"
+quick_join_url = "https://erlc.gg/join/CALRPX"
 poll_seconds = 20                            # how often the sessions panel and 911 calls are refreshed
 auto_message_minutes = 15                    # in-game :m announcements while the server is online (0 = off)
 auto_messages = [
@@ -943,8 +943,9 @@ prizes = [
 # ---------------------------------------------------------------------------- roast chat
 [roast]
 cooldown_seconds = 8
-# Kept playful: the bot is told never to target race, religion, gender, sexuality, disability, family or real-life looks.
-style = "short, witty, playful roast in lowercase, 2-3 sentences, PG-13, no slurs"
+# Harsh mode: brutal, specific, 3-5 sentences. It still never targets race, religion, gender, sexuality, disability,
+# family or real-life looks, and never tells anyone to hurt themselves. Check the AI with /roast-status.
+style = "3 to 5 sentences, brutal and savage, every line a punchline"
 
 # ---------------------------------------------------------------------------- roleplay records
 [roleplay]

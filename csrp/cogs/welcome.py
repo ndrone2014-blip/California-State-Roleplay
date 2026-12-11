@@ -45,7 +45,7 @@ class Welcome(commands.Cog):
         age = discord.utils.utcnow() - member.created_at
         p.text(f"-# Account created <t:{int(member.created_at.timestamp())}:R>"
                + (f" {ui.e('warning')} new account" if age.days < 7 else ""))
-        p.buttons(ui.link_button("Quick-Join", cfg("erlc", "quick_join_url", default=""), emoji="csrp:game"))
+        p.buttons(ui.link_button("Quick-Join", ui.quick_join_url(), emoji="csrp:game"))
         return p
 
     async def goodbye_panel(self, member: discord.Member) -> ui.Panel:
