@@ -147,3 +147,31 @@ def _fmt(v: float) -> str:
     if v >= 1:
         return f"{v:,.2f}"
     return f"{v:.4f}"
+
+
+def activity_chart(counts: list[int], utc_offset: float = 0.0, label: str = "Messages by hour") -> io.BytesIO:
+    """24 bars (local hours) in the light-blue banner style. counts[i] = messages in UTC hour i."""
+    W, H, s = 1000, 360, 2
+    img = Image.new("RGB", (W * s, H * s), (30, 31, 36))
+    d = ImageDraw.Draw(img)
+    local = [counts[(h - int(round(utc_offset))) % 24] for h in range(24)]
+    peak = max(local) or 1
+    left, right, top, bottom = 60 * s, (W - 30) * s, 70 * s, (H - 50) * s
+    d.text((left, 22 * s), label, font=_font(28 * s), fill="white")
+    busiest = max(range(24), key=lambda h: local[h])
+    d.text((right, 26 * s), f"Busiest: {busiest % 12 or 12}{'am' if busiest < 12 else 'pm'}" if any(local) else "No data yet",
+           font=_font(22 * s, bold=False), fill=(170, 200, 240), anchor="ra")
+    for i in range(5):
+        y = bottom - (bottom - top) * i / 4
+        d.line((left, y, right, y), fill=(55, 57, 64), width=s)
+    bw = (right - left) / 24
+    for h, v in enumerate(local):
+        x0 = left + h * bw + 4 * s
+        x1 = left + (h + 1) * bw - 4 * s
+        y0 = bottom - (bottom - top) * v / peak
+        color = (111, 168, 220) if h != busiest else (241, 196, 15)
+        d.rounded_rectangle((x0, min(y0, bottom - 3 * s), x1, bottom), radius=5 * s, fill=color)
+        if h % 3 == 0:
+            d.text(((x0 + x1) / 2, bottom + 10 * s), f"{h % 12 or 12}{'a' if h < 12 else 'p'}", font=_font(17 * s, bold=False),
+                   fill=(180, 180, 190), anchor="ma")
+    return _png(img.resize((W, H), Image.LANCZOS))

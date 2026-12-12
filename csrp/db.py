@@ -89,6 +89,19 @@ CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, title T
     host_id INTEGER, starts REAL, channel_id INTEGER, message_id INTEGER, status TEXT DEFAULT 'scheduled', reminded INTEGER DEFAULT 0,
     discord_event_id INTEGER, image_url TEXT, created REAL);
 CREATE TABLE IF NOT EXISTS event_rsvps (event_id INTEGER, user_id INTEGER, status TEXT, PRIMARY KEY (event_id, user_id));
+CREATE TABLE IF NOT EXISTS appeals (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, case_id INTEGER, answers TEXT,
+    status TEXT DEFAULT 'pending', reviewer_id INTEGER, note TEXT, created REAL, decided REAL, message_id INTEGER);
+CREATE TABLE IF NOT EXISTS trainings (id INTEGER PRIMARY KEY AUTOINCREMENT, department TEXT, title TEXT, starts REAL,
+    host_id INTEGER, channel_id INTEGER, message_id INTEGER, status TEXT DEFAULT 'scheduled', reminded INTEGER DEFAULT 0, notes TEXT);
+CREATE TABLE IF NOT EXISTS training_signups (training_id INTEGER, user_id INTEGER, PRIMARY KEY (training_id, user_id));
+CREATE TABLE IF NOT EXISTS training_results (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, department TEXT,
+    passed INTEGER, by_id INTEGER, note TEXT, at REAL);
+CREATE TABLE IF NOT EXISTS birthdays (user_id INTEGER PRIMARY KEY, month INTEGER, day INTEGER, last_wished INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS strikes (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, by_id INTEGER, reason TEXT, at REAL,
+    active INTEGER DEFAULT 1);
+CREATE TABLE IF NOT EXISTS activity (hour INTEGER PRIMARY KEY, messages INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS detections (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, player TEXT, roblox_id INTEGER,
+    details TEXT, at REAL, handled_by INTEGER);
 CREATE TABLE IF NOT EXISTS partnerships (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, server_name TEXT, invite TEXT,
     members INTEGER, description TEXT, extra TEXT, status TEXT DEFAULT 'pending', reviewer_id INTEGER, note TEXT,
     created REAL, decided REAL, review_message_id INTEGER);

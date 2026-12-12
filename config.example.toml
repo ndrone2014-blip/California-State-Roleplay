@@ -956,6 +956,55 @@ enabled = true
 tts_voice = "en-US-GuyNeural"
 rate = "+12%"
 
+# ---------------------------------------------------------------------------- ER:LC joins / leaves / detections
+# Channels: /setup channel erlc_joins · erlc_leaves · erlc_detections (or /setup auto).
+[erlc_feed]
+joins = true
+leaves = true
+
+[detections]
+rdm = true                                   # mass RDM: rdm_kills kills within rdm_minutes
+rdm_kills = 3
+rdm_minutes = 2
+spawn_kill = true
+spawn_kill_seconds = 20
+team_kill = true                             # LEO killing LEO, Fire / DOT / EMS killing anyone
+nlr = true                                   # killing the person who killed you within nlr_minutes
+nlr_minutes = 10
+combat_log = true                            # leaving while wanted, or within combat_log_seconds of a kill
+combat_log_seconds = 45
+cooldown_minutes = 3                         # same alert for the same player at most this often
+
+# ---------------------------------------------------------------------------- appeals / backups
+[appeals]
+enabled = true                               # "Appeal this ban" button in ban DMs
+cooldown_days = 14                           # wait after a denied appeal
+
+[backups]
+every_hours = 24                             # 0 = off
+dm_owners = true                             # DM the backup to OWNER_IDS (and post in the backups channel if set)
+
+# ---------------------------------------------------------------------------- staff tools
+[trainings]
+reminder_minutes = 15
+ping_department = false                      # ping the department role when a training is posted
+
+[strikes]
+limit = 3                                    # management is alerted at this many active strikes
+expire_days = 60
+
+[staff_of_week]
+enabled = true                               # every Monday: most shift time + tickets + moderation
+
+[activity_check]
+enabled = true                               # every Monday: list staff under the weekly shift quota
+auto_strike = false                          # also give them a strike automatically
+
+# ---------------------------------------------------------------------------- birthdays
+[birthdays]
+post_hour = 9                                # server time (events.utc_offset_hours)
+gift = 1000                                  # money added to their wallet (0 = none)
+
 # ---------------------------------------------------------------------------- welcome
 [welcome]
 enabled = true
@@ -1038,6 +1087,10 @@ auto_timeout_minutes = 60
 [economy]
 currency_symbol = "💵"
 start_balance = 1000
+streak_bonus = 150                           # extra per day of daily streak
+streak_max_days = 14
+streak_week_bonus = 2500                     # bonus every 7 days in a row
+streak_grace_hours = 48
 daily_amount = 1500
 weekly_amount = 7500
 work_min = 150

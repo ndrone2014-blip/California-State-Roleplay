@@ -47,7 +47,11 @@ class Moderation(commands.Cog):
         p.title(f"{ui.e(icon)} You have been {verb} in {ui.brand()}", 3)
         p.quote("\n".join(x for x in lines if x))
         appeal = cfg("moderation", "appeal_text", default="")
-        if appeal and action in {"warn", "timeout", "kick", "ban"}:
+        if action == "ban" and cfg("appeals", "enabled", default=True):
+            p.text("**Think this ban was a mistake?** Press **Appeal this ban** below. Be honest and explain what happened.")
+            p.buttons(ui.button("Appeal this ban", ui.cid("appeal", "start", case_id), style=discord.ButtonStyle.primary,
+                                emoji="csrp:rules"))
+        elif appeal and action in {"warn", "timeout", "kick", "ban"}:
             p.text(f"**How to appeal**\n{appeal}")
         p.text(f"-# <t:{int(time.time())}:f>")
         return p

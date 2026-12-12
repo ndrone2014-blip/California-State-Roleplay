@@ -23,6 +23,7 @@ COGS = [
     "economy", "levels", "challenge", "roast", "dispatch", "erlc_tools", "moderation", "shifts",
     "welcome", "help", "regulations", "roleplay", "staff", "giveaways", "suggestions", "departments",
     "logs", "antiping", "boosters", "events", "partnerships", "rpinfo", "voice", "news",
+    "erlc_events", "maintenance", "appeals", "staff_tools", "community",
 ]
 
 # Channel and role keys used by /setup. key -> description
@@ -73,6 +74,15 @@ CHANNEL_KEYS = {
     "partner_ads": "Accepted partners are advertised here (if not set: the partnerships channel)",
     "roleplay_info": "Roleplay Information panel (10-codes, regulations, CAD, callsigns...)",
     "news": "LA News: AI newspaper stories about the server's police / fire / response",
+    "erlc_joins": "Someone joined the ER:LC server (player card with avatar)",
+    "erlc_leaves": "Someone left the ER:LC server",
+    "erlc_detections": "Automatic RDM / team kill / spawn kill / NLR / combat log alerts",
+    "appeals": "Ban appeals to review (Accept & unban / Deny)",
+    "rosters": "Live department rosters panel",
+    "trainings": "Department trainings with sign-ups",
+    "server_stats": "Server stats panel (members, sessions, busiest hours)",
+    "birthdays": "Happy birthday messages",
+    "backups": "Daily database backups (private staff channel!)",
 }
 ROLE_KEYS = {
     "verified": "Given after Roblox verification",
@@ -93,6 +103,9 @@ ROLE_KEYS = {
     "event_ping": "Pinged when a public event is announced (optional)",
     "partner_ping": "Pinged when a new partner is posted (optional)",
     "news_ping": "Pinged when a new LA News edition is posted (optional)",
+    "detection_ping": "Pinged on in-game detections (RDM, combat log...) (optional)",
+    "staff_of_week": "Given to the Staff of the Week (optional)",
+    "birthday": "Given for the day on someone's birthday (optional)",
     "booster_perks": "Extra role given to boosters for in-game perks (optional; boosters already have Discord's booster role)",
 }
 

@@ -157,9 +157,35 @@ class Economy(commands.Cog):
         new = await self.change(ctx.author.id, wallet=amount, stamp=field)
         await self.reply(ctx, ui.card(title, f"You received {ui.money(amount)}!", ok=True, lines=[f"**Wallet:** {ui.money(new['wallet'])}"]))
 
-    @commands.hybrid_command(name="daily", description="Claim your daily reward")
+    @commands.hybrid_command(name="daily", description="Claim your daily reward (keep your streak for bonus money)")
     async def daily(self, ctx: commands.Context):
-        await self._claim(ctx, "last_daily", 24, int(cfg("economy", "daily_amount", default=1500)), "🎁 Daily reward")
+        left = await self.cooldown_left(ctx, "last_daily", 24 * 60)
+        if left:
+            st = await self.bot.db.get(f"daily:streak:{ctx.author.id}", {"n": 0, "at": 0})
+            return await self.err(ctx, "Already claimed", f"Come back <t:{left}:R>. Your streak: **{st.get('n', 0)} day(s)** 🔥")
+        key = f"daily:streak:{ctx.author.id}"
+        st = await self.bot.db.get(key, {"n": 0, "at": 0})
+        grace = float(cfg("economy", "streak_grace_hours", default=48)) * 3600
+        streak = st.get("n", 0) + 1 if time.time() - st.get("at", 0) <= grace else 1
+        await self.bot.db.set(key, {"n": streak, "at": time.time()})
+        base = int(cfg("economy", "daily_amount", default=1500))
+        per = int(cfg("economy", "streak_bonus", default=150))
+        cap = int(cfg("economy", "streak_max_days", default=14))
+        bonus = per * (min(streak, cap) - 1)
+        week_bonus = int(cfg("economy", "streak_week_bonus", default=2500)) if streak % 7 == 0 else 0
+        total = base + bonus + week_bonus
+        new = await self.change(ctx.author.id, wallet=total, stamp="last_daily")
+        best_key = f"daily:best:{ctx.author.id}"
+        best = max(int(await self.bot.db.get(best_key, 0) or 0), streak)
+        await self.bot.db.set(best_key, best)
+        lines = [f"**Daily:** {ui.money(base)}", f"**Streak bonus:** {ui.money(bonus)} ({streak} day{'s' if streak != 1 else ''} 🔥)"]
+        if week_bonus:
+            lines.append(f"**7-day streak bonus:** {ui.money(week_bonus)} 🎉")
+        lines += [f"**Total:** {ui.money(total)}", f"**Wallet:** {ui.money(new['wallet'])}",
+                  f"**Best streak:** {best} days", "-# Claim again within 48 hours to keep your streak."]
+        p = ui.card("🎁 Daily reward", banner="daily", ok=True, lines=lines)
+        p.text(ui.progress_bar(min(streak, cap), cap) + f" {min(streak, cap)}/{cap} days to the max bonus")
+        await self.reply(ctx, p)
 
     @commands.hybrid_command(name="weekly", description="Claim your weekly reward")
     async def weekly(self, ctx: commands.Context):

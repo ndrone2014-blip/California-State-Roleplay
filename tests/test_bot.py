@@ -223,6 +223,14 @@ class ConsistencyTests(unittest.TestCase):
             for c in ns["pages"](r["text"]):
                 self.assertLess(len(c) + 600, 4000, r["key"])
 
+    def test_new_feature_banners_and_chart(self):
+        for name in ("player_joined", "player_left", "detection", "rdm", "combat_log", "team_kill", "appeals", "roster",
+                     "training", "server_stats", "birthday", "staff_week", "strikes", "daily", "backup", "doctor", "activity"):
+            self.assertIn(name, BANNERS)
+        from csrp import images
+        from PIL import Image
+        self.assertEqual(Image.open(images.activity_chart(list(range(24)), -6)).size, (1000, 360))
+
     def test_python_syntax(self):
         for path, code in CODE.items():
             ast.parse(code, filename=str(path))

@@ -30,6 +30,10 @@ TITLES = {
     "staff_rules": "STAFF RULES", "logs": "SERVER LOGS", "antiping": "NO PINGING", "about": "ABOUT US",
     "warning": "WARNING", "infraction": "INFRACTION", "promotion": "PROMOTION", "results": "APP RESULTS", "boosted": "SERVER BOOST", "news": "LA NEWS", "rpinfo": "ROLEPLAY INFO",
     "voice": "RADIO",
+    "player_joined": "PLAYER JOINED", "player_left": "PLAYER LEFT", "detection": "DETECTION", "rdm": "RDM ALERT",
+    "combat_log": "COMBAT LOG", "team_kill": "TEAM KILL", "appeals": "BAN APPEAL", "roster": "ROSTER", "training": "TRAINING",
+    "server_stats": "SERVER STATS", "birthday": "BIRTHDAY", "staff_week": "STAFF OF THE WEEK", "strikes": "STAFF STRIKE",
+    "daily": "DAILY REWARD", "backup": "BACKUP", "doctor": "HEALTH CHECK", "activity": "ACTIVITY CHECK",
     "roast": "ROAST CHAT",
 }
 SUB_PLAIN, SUB_SCRIPT = "Experience More in", "California"

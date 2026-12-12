@@ -28,6 +28,12 @@ SECTIONS = [
                              "`/event attendees`"),
     ("csrp:radio Dispatch radio", "Dispatch channel: 911 calls, `10-8`, `10-11 traffic stop at …`, `highest priority call`, `active calls`, "
                                   "`available units`, `note on 5: …` · staff: `/voice join` · `/voice leave` · `/voice say` · `/voice status`"),
+    ("csrp:siren In-game alerts", "Joins / leaves / detections channels (RDM, team kill, spawn kill, NLR, combat log) · `/detections recent` · "
+                                  "`/detections settings`"),
+    ("csrp:police Departments", "`/roster view` · `/roster set-role` · `/training schedule|pass|fail|end` · Rosters panel"),
+    ("csrp:trophy Staff extras", "`/strike add|remove|list` · `/staff-week` · Staff of the Week + activity check every Monday"),
+    ("csrp:gift Community extras", "`/daily` streaks · `/birthday set|remove|upcoming` · `/serverstats`"),
+    ("csrp:shield Admin", "`/setup-doctor` health check · `/backups now` · `/appeals list|send-link` · `/setup auto`"),
     ("csrp:rules LA News", "staff: `/news write` (AI front page, you approve it) · `/news post` (write your own)"),
     ("csrp:partner Partnerships", "Partnerships panel → **Apply** (25+ members) · `/partnership list` · management: `/partnership end`"),
     ("csrp:clock Sessions (staff)", "`/session startup` · `/session shutdown` · `/session boost` · `/session vote` · `/session history`"),
@@ -51,13 +57,28 @@ class Help(commands.Cog):
     @app_commands.command(name="help", description="Everything the bot can do")
     async def help(self, interaction: discord.Interaction):
         prefix = cfg("bot", "prefix", default="-")
-        p = ui.Panel("dashboard")
-        p.title(f"{ui.e('logo')} {ui.brand()} — Commands", 2)
+        # Discord allows ~4000 characters per message, so the list is split over two or three messages
+        blocks = []
         for title, body in SECTIONS:
             icon, _, name = title.partition(" ")
-            p.text(f"**{ui.emo(icon)} {name}**\n{body.format(p=prefix)}")
-        p.text(f"-# {cfg('branding', 'credit', default='')}")
-        await ui.respond(interaction, p)
+            blocks.append(f"**{ui.emo(icon)} {name}**\n{body.format(p=prefix)}")
+        pages, cur, size = [], [], 0
+        for b in blocks:
+            if cur and size + len(b) > 3000:
+                pages.append(cur)
+                cur, size = [], 0
+            cur.append(b)
+            size += len(b) + 2
+        pages.append(cur)
+        for i, page in enumerate(pages):
+            p = ui.Panel("dashboard" if i == 0 else None, footer=i == len(pages) - 1, accent_color=ui.banner_color("dashboard"))
+            if i == 0:
+                p.title(f"{ui.e('logo')} {ui.brand()} — Commands", 2)
+            for b in page:
+                p.text(b)
+            if i == len(pages) - 1:
+                p.text(f"-# {cfg('branding', 'credit', default='')}")
+            await ui.respond(interaction, p)
 
     @app_commands.command(name="about", description="About this bot")
     async def about(self, interaction: discord.Interaction):

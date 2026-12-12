@@ -60,6 +60,15 @@ AUTO_CHANNELS: dict[str, list[str]] = {
     "bot_logs": ["bot-logs", "logs"],
     "roleplay_info": ["roleplay-info", "rp-info", "roleplay-information", "rp-information"],
     "news": ["la-news", "news", "los-angeles-news", "newspaper"],
+    "erlc_joins": ["erlc-joins", "join-logs", "game-joins", "in-game-joins", "player-joins", "joins"],
+    "erlc_leaves": ["erlc-leaves", "leave-logs", "game-leaves", "in-game-leaves", "player-leaves", "leaves"],
+    "erlc_detections": ["detections", "erlc-detections", "rdm-logs", "rdm-alerts", "game-alerts", "anticheat", "rdm"],
+    "appeals": ["appeals", "ban-appeals", "appeal-reviews"],
+    "rosters": ["rosters", "roster", "department-roster", "department-rosters"],
+    "trainings": ["trainings", "training", "training-schedule"],
+    "server_stats": ["server-stats", "stats", "statistics"],
+    "birthdays": ["birthdays", "birthday"],
+    "backups": ["backups", "bot-backups"],
 }
 
 
