@@ -34,6 +34,13 @@ SECTIONS = [
     ("csrp:trophy Staff extras", "`/strike add|remove|list` · `/staff-week` · Staff of the Week + activity check every Monday"),
     ("csrp:gift Community extras", "`/daily` streaks · `/birthday set|remove|upcoming` · `/serverstats`"),
     ("csrp:shield Admin", "`/setup-doctor` health check · `/backups now` · `/appeals list|send-link` · `/setup auto`"),
+    ("csrp:shield Safety & growth", "Raid protection (`/raid status|on|off|kick-recent`) · alt alerts · `/invites count|leaderboard|reward` · "
+                                    "member milestones"),
+    ("csrp:calendar Session extras", "`/schedule add|remove|list` + schedule panel · Spot Alert button (boosters & staff) · "
+                                     "automatic session report"),
+    ("csrp:people Roleplay extras", "`/id create|show|lookup` · `/warrant issue|check|list|serve|cancel` · "
+                                    "`/court file|hearing|verdict|list` · `/business open|collect|upgrade|hire|fire|info|close` · "
+                                    "`/callsign request|release|lookup|list`"),
     ("csrp:rules LA News", "staff: `/news write` (AI front page, you approve it) · `/news post` (write your own)"),
     ("csrp:partner Partnerships", "Partnerships panel → **Apply** (25+ members) · `/partnership list` · management: `/partnership end`"),
     ("csrp:clock Sessions (staff)", "`/session startup` · `/session shutdown` · `/session boost` · `/session vote` · `/session history`"),

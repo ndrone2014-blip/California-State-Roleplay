@@ -81,7 +81,9 @@ class Sessions(commands.Cog):
         if votes and not st["online"]:
             vote_btn = ui.button(f"Vote for start-up ({len(votes.get('voters', []))}/{votes.get('needed')})",
                                  ui.cid("session", "vote"), style=discord.ButtonStyle.primary, emoji="csrp:check")
-        p.buttons(ui.button("Session Notification", ui.cid("session", "ping"), emoji="csrp:bell"), vote_btn)
+        p.buttons(ui.button("Session Notification", ui.cid("session", "ping"), emoji="csrp:bell"), vote_btn,
+                  ui.button("Spot Alert", ui.cid("spot", "toggle"), emoji="csrp:queue") if cfg("spot_alerts", "enabled", default=True)
+                  else None)
         if st["live"]:
             p.text(f"-# Updated <t:{int(time.time())}:R>")
         return p
@@ -110,7 +112,10 @@ class Sessions(commands.Cog):
         self.last_sig, self.last_refresh = sig, time.time()
         await self.bot.refresh_panel("sessions")
         if was_online is True and not st["online"]:
+            ended = await self.bot.db.get("session:state", {}) or {}
             await self.bot.db.set("session:state", {"status": "offline", "at": time.time()})
+            if ended.get("status") == "online":
+                self.bot.dispatch("session_ended", ended, None)
 
     async def _presence(self, st: Optional[dict] = None) -> None:
         """Watching "California State Roleplay | 12 in-game" (the real ER:LC player count)."""
@@ -262,6 +267,7 @@ class Sessions(commands.Cog):
                                                 "message_id": msg.id if msg else None, "peak": 0})
         await self.bot.db.delete("session:votes")
         await self.bot.refresh_panel("sessions")
+        self.bot.dispatch("session_started", interaction.user)
         if self.bot.erlc:
             try:
                 await self.bot.erlc.run_command(f":m {cfg('sessions', 'startup_ingame', default='Session started! Welcome to California State Roleplay.')}")
@@ -274,9 +280,12 @@ class Sessions(commands.Cog):
     @staff_only()
     async def shutdown(self, interaction: discord.Interaction, message: Optional[str] = None):
         await interaction.response.defer(ephemeral=True, thinking=True)
+        ended = await self.bot.db.get("session:state", {}) or {}
         msg = await self.announce("shutdown", message or cfg("sessions", "shutdown_text", default="The server has been shut down."),
                                   interaction.user)
         await self.bot.db.set("session:state", {"status": "offline", "by": interaction.user.id, "at": time.time()})
+        if ended.get("status") == "online":
+            self.bot.dispatch("session_ended", ended, interaction.user)
         await self.bot.refresh_panel("sessions")
         await ui.respond_text(interaction, "Shutdown announced" if msg else "Sessions channel not set",
                               msg.jump_url if msg else "Use /setup channel sessions.", ok=bool(msg))

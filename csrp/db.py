@@ -102,6 +102,20 @@ CREATE TABLE IF NOT EXISTS strikes (id INTEGER PRIMARY KEY AUTOINCREMENT, user_i
 CREATE TABLE IF NOT EXISTS activity (hour INTEGER PRIMARY KEY, messages INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS detections (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, player TEXT, roblox_id INTEGER,
     details TEXT, at REAL, handled_by INTEGER);
+CREATE TABLE IF NOT EXISTS session_schedule (id INTEGER PRIMARY KEY AUTOINCREMENT, starts REAL, host_id INTEGER, note TEXT,
+    status TEXT DEFAULT 'scheduled', reminded INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS schedule_rsvps (schedule_id INTEGER, user_id INTEGER, PRIMARY KEY (schedule_id, user_id));
+CREATE TABLE IF NOT EXISTS invites (user_id INTEGER PRIMARY KEY, inviter_id INTEGER, code TEXT, at REAL, left_at REAL);
+CREATE TABLE IF NOT EXISTS id_cards (user_id INTEGER PRIMARY KEY, first TEXT, last TEXT, dob TEXT, sex TEXT, height TEXT,
+    address TEXT, license TEXT, number TEXT, created REAL);
+CREATE TABLE IF NOT EXISTS warrants (id INTEGER PRIMARY KEY AUTOINCREMENT, suspect TEXT, charges TEXT, details TEXT, issued_by INTEGER,
+    status TEXT DEFAULT 'active', at REAL, closed_by INTEGER, closed_at REAL);
+CREATE TABLE IF NOT EXISTS court_cases (id INTEGER PRIMARY KEY AUTOINCREMENT, defendant TEXT, defendant_id INTEGER, charges TEXT,
+    filed_by INTEGER, judge_id INTEGER, status TEXT DEFAULT 'open', verdict TEXT, sentence TEXT, hearing REAL, created REAL,
+    closed REAL, message_id INTEGER);
+CREATE TABLE IF NOT EXISTS businesses (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id INTEGER, name TEXT, kind TEXT, description TEXT,
+    employees TEXT DEFAULT '[]', created REAL, last_payout REAL DEFAULT 0, earned INTEGER DEFAULT 0, level INTEGER DEFAULT 1);
+CREATE TABLE IF NOT EXISTS callsigns (callsign TEXT PRIMARY KEY COLLATE NOCASE, user_id INTEGER, department TEXT, at REAL);
 CREATE TABLE IF NOT EXISTS partnerships (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, server_name TEXT, invite TEXT,
     members INTEGER, description TEXT, extra TEXT, status TEXT DEFAULT 'pending', reviewer_id INTEGER, note TEXT,
     created REAL, decided REAL, review_message_id INTEGER);

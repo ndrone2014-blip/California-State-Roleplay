@@ -231,6 +231,17 @@ class ConsistencyTests(unittest.TestCase):
         from PIL import Image
         self.assertEqual(Image.open(images.activity_chart(list(range(24)), -6)).size, (1000, 360))
 
+    def test_roleplay_and_safety_assets(self):
+        for name in ("session_schedule", "session_report", "spot_open", "invites", "milestone", "raid", "alt", "id_card",
+                     "warrant", "court", "business", "callsign"):
+            self.assertIn(name, BANNERS)
+        from csrp import images
+        from PIL import Image
+        card = Image.open(images.id_card({"first": "Jordan", "last": "Ramirez", "number": "D1234567", "dob": "04/18/1996"}, None))
+        self.assertEqual(card.size, (1012, 638))
+        import difflib
+        self.assertGreater(difflib.SequenceMatcher(None, "troll_king", "troll_king2").ratio(), 0.8)
+
     def test_python_syntax(self):
         for path, code in CODE.items():
             ast.parse(code, filename=str(path))

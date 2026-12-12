@@ -24,6 +24,7 @@ COGS = [
     "welcome", "help", "regulations", "roleplay", "staff", "giveaways", "suggestions", "departments",
     "logs", "antiping", "boosters", "events", "partnerships", "rpinfo", "voice", "news",
     "erlc_events", "maintenance", "appeals", "staff_tools", "community",
+    "security", "session_tools", "rp_tools",
 ]
 
 # Channel and role keys used by /setup. key -> description
@@ -83,6 +84,14 @@ CHANNEL_KEYS = {
     "server_stats": "Server stats panel (members, sessions, busiest hours)",
     "birthdays": "Happy birthday messages",
     "backups": "Daily database backups (private staff channel!)",
+    "security": "Raid and alt-account alerts (falls back to mod logs)",
+    "invites": "Who invited who + invite rewards (optional)",
+    "milestones": "Member milestone celebrations (falls back to announcements / welcome)",
+    "announcements": "Server announcements channel (used for milestones)",
+    "session_schedule": "Session schedule panel (next 7 days, RSVPs)",
+    "warrants": "Warrants issued / served (falls back to the dispatch board)",
+    "court": "Court cases (judges take cases, verdicts)",
+    "businesses": "Business directory panel",
 }
 ROLE_KEYS = {
     "verified": "Given after Roblox verification",
@@ -106,6 +115,8 @@ ROLE_KEYS = {
     "detection_ping": "Pinged on in-game detections (RDM, combat log...) (optional)",
     "staff_of_week": "Given to the Staff of the Week (optional)",
     "birthday": "Given for the day on someone's birthday (optional)",
+    "judge": "Can take court cases and give verdicts",
+    "business_owner": "Given to members who own a business (optional)",
     "booster_perks": "Extra role given to boosters for in-game perks (optional; boosters already have Discord's booster role)",
 }
 

@@ -34,6 +34,9 @@ TITLES = {
     "combat_log": "COMBAT LOG", "team_kill": "TEAM KILL", "appeals": "BAN APPEAL", "roster": "ROSTER", "training": "TRAINING",
     "server_stats": "SERVER STATS", "birthday": "BIRTHDAY", "staff_week": "STAFF OF THE WEEK", "strikes": "STAFF STRIKE",
     "daily": "DAILY REWARD", "backup": "BACKUP", "doctor": "HEALTH CHECK", "activity": "ACTIVITY CHECK",
+    "session_schedule": "SESSION SCHEDULE", "session_report": "SESSION REPORT", "spot_open": "SPOT OPEN", "invites": "INVITES",
+    "milestone": "MILESTONE", "raid": "RAID ALERT", "alt": "ALT ACCOUNT", "id_card": "ID CARD", "warrant": "WARRANT",
+    "court": "COURT", "business": "BUSINESS", "callsign": "CALLSIGNS",
     "roast": "ROAST CHAT",
 }
 SUB_PLAIN, SUB_SCRIPT = "Experience More in", "California"

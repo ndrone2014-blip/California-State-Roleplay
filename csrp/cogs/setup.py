@@ -69,6 +69,14 @@ AUTO_CHANNELS: dict[str, list[str]] = {
     "server_stats": ["server-stats", "stats", "statistics"],
     "birthdays": ["birthdays", "birthday"],
     "backups": ["backups", "bot-backups"],
+    "security": ["security", "security-alerts", "raid-alerts", "alerts"],
+    "invites": ["invites", "invite-logs", "invite-tracker"],
+    "milestones": ["milestones"],
+    "announcements": ["announcements", "announcement", "news-and-updates"],
+    "session_schedule": ["session-schedule", "schedule", "sessions-schedule"],
+    "warrants": ["warrants", "warrant"],
+    "court": ["court", "courthouse", "court-cases"],
+    "businesses": ["businesses", "business", "business-directory"],
 }
 
 

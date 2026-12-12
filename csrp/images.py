@@ -175,3 +175,73 @@ def activity_chart(counts: list[int], utc_offset: float = 0.0, label: str = "Mes
             d.text(((x0 + x1) / 2, bottom + 10 * s), f"{h % 12 or 12}{'a' if h < 12 else 'p'}", font=_font(17 * s, bold=False),
                    fill=(180, 180, 190), anchor="ma")
     return _png(img.resize((W, H), Image.LANCZOS))
+
+
+def id_card(d: dict, avatar: Optional[bytes]) -> io.BytesIO:
+    """Roleplay driver license card. Clearly marked as a roleplay ID (server branding, 'ROLEPLAY ONLY')."""
+    W, H, s = 1012, 638, 2
+    img = Image.new("RGB", (W * s, H * s), (225, 236, 248))
+    dr = ImageDraw.Draw(img)
+    for y in range(H * s):                       # soft blue gradient
+        t = y / (H * s)
+        dr.line((0, y, W * s, y), fill=(int(214 + 26 * t), int(230 + 18 * t), int(248 - 4 * t)))
+    logo_path = FONTS.parent / "logo_badge.png"
+    if logo_path.exists():                       # watermark
+        lg = Image.open(logo_path).convert("RGBA")
+        lg = lg.resize((int(lg.width * 420 * s / lg.height), 420 * s), Image.LANCZOS)
+        alpha = lg.getchannel("A").point(lambda v: v * 0.08)
+        lg.putalpha(alpha)
+        img.paste(lg, (int(W * s * 0.52), 150 * s), lg)
+    dr.rectangle((0, 0, W * s, 112 * s), fill=(40, 80, 140))
+    dr.text((34 * s, 24 * s), "CALIFORNIA STATE ROLEPLAY", font=_font(40 * s), fill="white")
+    dr.text((34 * s, 72 * s), "DRIVER LICENSE  ·  ROLEPLAY ONLY", font=_font(22 * s, bold=False), fill=(200, 220, 245))
+    if logo_path.exists():
+        lg = Image.open(logo_path).convert("RGBA")
+        lg = lg.resize((int(lg.width * 92 * s / lg.height), 92 * s), Image.LANCZOS)
+        img.paste(lg, (W * s - lg.width - 30 * s, 10 * s), lg)
+    # photo
+    px, py, pw, ph = 34 * s, 140 * s, 270 * s, 340 * s
+    if avatar:
+        try:
+            ph_img = Image.open(io.BytesIO(avatar)).convert("RGB")
+            side = min(ph_img.size)
+            ph_img = ph_img.crop(((ph_img.width - side) // 2, 0, (ph_img.width + side) // 2, side)).resize((pw, ph), Image.LANCZOS)
+            img.paste(ph_img, (px, py))
+        except Exception:   # noqa: BLE001
+            dr.rectangle((px, py, px + pw, py + ph), fill=(190, 200, 215))
+    else:
+        dr.rectangle((px, py, px + pw, py + ph), fill=(190, 200, 215))
+    dr.rectangle((px, py, px + pw, py + ph), outline=(40, 80, 140), width=3 * s)
+    # fields
+    x = 340 * s
+    red = (180, 30, 40)
+
+    def field(label: str, value: str, xx: int, yy: int, size: int = 30, color=(20, 24, 32)) -> None:
+        dr.text((xx, yy), label, font=_font(16 * s, bold=False), fill=(80, 95, 120))
+        dr.text((xx, yy + 18 * s), value, font=_font(size * s), fill=color)
+
+    field("DL", d.get("number", ""), x, 132 * s, 34, red)
+    field("EXP", d.get("exp", ""), x + 360 * s, 132 * s, 28, red)
+    field("LN", (d.get("last") or "").upper(), x, 200 * s, 34)
+    field("FN", (d.get("first") or "").upper(), x, 262 * s, 34)
+    dr.text((x, 330 * s), "ADDRESS", font=_font(16 * s, bold=False), fill=(80, 95, 120))
+    dr.text((x, 348 * s), (d.get("address") or "")[:40].upper(), font=_font(24 * s, bold=False), fill=(20, 24, 32))
+    field("DOB", d.get("dob", ""), x, 396 * s, 28, red)
+    field("HGT", d.get("height", ""), x + 250 * s, 396 * s, 28)
+    field("CLASS", d.get("license", "C"), x + 440 * s, 396 * s, 28)
+    field("ISS", d.get("issued", ""), x, 462 * s, 24)
+    field("SEX", d.get("sex", "-") or "-", x + 250 * s, 462 * s, 24)
+    try:
+        sig = ImageFont.truetype(str(FONTS / "TeXGyreChorus-MediumItalic.otf"), 54 * s)
+    except OSError:
+        sig = _font(40 * s, bold=False)
+    dr.text((34 * s, 500 * s), f"{d.get('first', '')} {d.get('last', '')}", font=sig, fill=(30, 40, 70))
+    dr.line((34 * s, 572 * s, 330 * s, 572 * s), fill=(80, 95, 120), width=2 * s)
+    dr.text((W * s - 34 * s, H * s - 26 * s), "Not a real ID · for in-game roleplay only", font=_font(16 * s, bold=False),
+            fill=(80, 95, 120), anchor="rs")
+    img = img.resize((W, H), Image.LANCZOS)
+    mask = Image.new("L", img.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, W - 1, H - 1), radius=34, fill=255)
+    out = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    out.paste(img, (0, 0), mask)
+    return _png(out)

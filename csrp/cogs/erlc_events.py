@@ -43,7 +43,12 @@ class ERLCEvents(commands.Cog):
         self.players: dict[str, dict] = {}       # lowercase name -> {"team", "wanted", "id"} from the last snapshot
         self.avatars: dict[int, str] = {}
         self.detector = self.make_detector()
+        self.session = {"players": set(), "joins": 0, "kills": 0, "alerts": 0, "since": time.time()}
         bot.route("detect", self.on_component)
+
+    @commands.Cog.listener()
+    async def on_session_started(self, _by) -> None:
+        self.session = {"players": set(self.players), "joins": 0, "kills": 0, "alerts": 0, "since": time.time()}
 
     @staticmethod
     def make_detector() -> Detector:
@@ -129,6 +134,8 @@ class ERLCEvents(commands.Cog):
                 if e.get("Join"):
                     self.detector.join(name, ts)
                     joins.append((ts, name, rid))
+                    self.session["players"].add(name.lower())
+                    self.session["joins"] += 1
                 else:
                     info = known.get(name.lower(), {})
                     leaves.append((ts, name, rid, info.get("team")))
@@ -137,6 +144,9 @@ class ERLCEvents(commands.Cog):
                 killer, kid = split_player(e.get("Killer"))
                 victim, vid = split_player(e.get("Killed"))
                 alerts += self.detector.kill(ts, killer, kid, victim, vid, teams)
+                self.session["kills"] += 1
+        self.session["players"].update(current)
+        self.session["alerts"] += len(alerts)
         self.players = current
         count = snap.current_players or len(snap.players)
         if joins and cfg("erlc_feed", "joins", default=True):
