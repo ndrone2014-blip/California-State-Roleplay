@@ -104,9 +104,18 @@ def brand() -> str:
     return cfg("branding", "server_name", default="California State Roleplay")
 
 
+def current_theme() -> Optional[str]:
+    """Holiday theme in use right now (None = normal banners). See csrp/themes.py."""
+    from . import themes
+    return themes.current(str(cfg("theme", "mode", default="auto")), float(cfg("events", "utc_offset_hours", default=-8)))
+
+
 def banner_file(key: str) -> Optional[discord.File]:
+    from . import themes
     path = BANNERS / f"{key}.png"
-    return discord.File(path, filename=f"{key}.png") if path.exists() else None
+    if not path.exists():
+        return None
+    return discord.File(themes.themed_path(path, current_theme()), filename=f"{key}.png")
 
 
 def quote(text: str) -> str:

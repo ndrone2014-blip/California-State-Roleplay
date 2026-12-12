@@ -15,9 +15,89 @@ def ordinal(n: int) -> str:
     return f"{n:,}{suffix}"
 
 
+# Welcome DM tour: (banner, title, text). {verification} {regulations} {sessions} {assistance} {code} {departments}
+# {applications} {events} {boosters} {roleplay_info} {server} are filled in. Override the pages in config.toml [[tour]].
+TOUR = [
+    ("welcome", "Welcome to {server}!",
+     "Hey {name}! Thanks for joining **{server}**, the most realistic California server in ER:LC.\n"
+     "This quick tour shows you everything you need in about a minute. Press **Next** to start."),
+    ("verification", "Step 1 · Verify",
+     "Verify your Roblox account in {verification}. It links your Discord to your Roblox account and unlocks the rest "
+     "of the server.\n-# Takes about 30 seconds."),
+    ("regulations", "Step 2 · Read the rules",
+     "Open {regulations} and read the **ER:LC Rules** and **Discord Rules**. They open privately with Previous / Next "
+     "pages.\n**Most important:** serious roleplay, no RDM / VDM, follow staff, and don't ping the owner."),
+    ("sessions", "Step 3 · Join a session",
+     "Sessions are announced in {sessions}. Turn on **Session Notification** there to get pinged at every start-up.\n"
+     "**Join code:** `{code}` — or press **Quick Join** on the sessions panel."),
+    ("departments", "Step 4 · Join a department",
+     "Want to be LAPD, CHP, LAFD, Caltrans or a dispatcher? Read about each one in {departments} and apply in "
+     "{applications}. Applications happen in your DMs.\n-# 10-codes, callsigns and more are in {roleplay_info}."),
+    ("tickets", "Step 5 · Need help?",
+     "Open a ticket in {assistance} for questions, reports or appeals. Staff answer fast.\n"
+     "In game, use `!mod` to call a moderator."),
+    ("events", "Step 6 · Have fun",
+     "Check {events} for events and giveaways, earn money with `/daily` and `/work`, and boost the server for perks in "
+     "{boosters}.\n\n**That's it — see you in game!** 🌴"),
+]
+
+
 class Welcome(commands.Cog):
     def __init__(self, bot: CSRPBot):
         self.bot = bot
+        bot.route("tour", self.on_tour)
+
+    # ---------------------------------------------------------------- DM tour
+    @staticmethod
+    def tour_pages() -> list[tuple[str, str, str]]:
+        custom = cfg("tour", "pages", default=[]) or []
+        pages = [(p.get("banner", "welcome"), p.get("title", ""), p.get("text", "")) for p in custom if p.get("text")]
+        return pages or TOUR
+
+    async def tour_panel(self, user: discord.abc.User, page: int) -> ui.Panel:
+        pages = self.tour_pages()
+        page = max(0, min(page, len(pages) - 1))
+        banner, title, text = pages[page]
+        ch = self.bot.channel_id
+        fill = {"name": getattr(user, "display_name", user.name), "server": ui.brand(),
+                "code": cfg("erlc", "join_code", default="CALRPX")}
+        for key in ("verification", "regulations", "sessions", "assistance", "departments", "applications", "events", "boosters",
+                    "roleplay_info"):
+            cid = await ch(key)
+            fill[key] = f"<#{cid}>" if cid else f"the **{key.replace('_', ' ')}** channel"
+        try:
+            body = text.format(**fill)
+            title = title.format(**fill)
+        except (KeyError, IndexError):
+            body = text
+        p = ui.Panel(banner if (ui.BANNERS / f"{banner}.png").exists() else "welcome")
+        p.title(title, 2)
+        p.text(body)
+        p.text(f"-# {ui.progress_bar(page + 1, len(pages), len(pages))} {page + 1}/{len(pages)}")
+        buttons = [ui.button("Back", ui.cid("tour", "page", page - 1), emoji="csrp:up", disabled=page == 0)]
+        if page < len(pages) - 1:
+            buttons.append(ui.button("Next", ui.cid("tour", "page", page + 1), style=discord.ButtonStyle.primary, emoji="csrp:down"))
+        else:
+            buttons.append(ui.link_button("Quick Join", ui.quick_join_url(), emoji="csrp:game"))
+        p.buttons(*buttons)
+        return p
+
+    async def send_tour(self, member: discord.abc.User) -> bool:
+        try:
+            view, files = (await self.tour_panel(member, 0)).build(timeout=None)
+            await member.send(view=view, files=files)
+            return True
+        except discord.HTTPException:
+            return False
+
+    async def on_tour(self, interaction: discord.Interaction, args: list[str]) -> None:
+        if args and args[0] == "start":        # "Server Tour" button on a panel: show it privately
+            return await ui.respond(interaction, await self.tour_panel(interaction.user, 0))
+        if len(args) < 2 or args[0] != "page":
+            return
+        page = int(args[1]) if args[1].lstrip("-").isdigit() else 0
+        view, files = (await self.tour_panel(interaction.user, page)).build(timeout=None)
+        await interaction.response.edit_message(view=view, attachments=files)
 
     async def fmt(self, text: str, member: discord.abc.User, guild: discord.Guild) -> str:
         count = guild.member_count or 0
@@ -45,7 +125,8 @@ class Welcome(commands.Cog):
         age = discord.utils.utcnow() - member.created_at
         p.text(f"-# Account created <t:{int(member.created_at.timestamp())}:R>"
                + (f" {ui.e('warning')} new account" if age.days < 7 else ""))
-        p.buttons(ui.link_button("Quick-Join", ui.quick_join_url(), emoji="csrp:game"))
+        p.buttons(ui.link_button("Quick-Join", ui.quick_join_url(), emoji="csrp:game"),
+                  ui.button("Server Tour", ui.cid("tour", "start"), emoji="csrp:info"))
         return p
 
     async def goodbye_panel(self, member: discord.Member) -> ui.Panel:
@@ -83,7 +164,9 @@ class Welcome(commands.Cog):
                 pass
         if cfg("welcome", "enabled", default=True):
             await self.post("welcome", await self.welcome_panel(member), True)
-        if cfg("welcome", "dm", default=False):
+        if cfg("tour", "enabled", default=True):
+            await self.send_tour(member)
+        elif cfg("welcome", "dm", default=False):
             try:
                 view, files = (await self.welcome_panel(member)).build()
                 await member.send(view=view, files=files)
@@ -103,6 +186,8 @@ class Welcome(commands.Cog):
     async def welcome_test(self, interaction: discord.Interaction):
         await ui.respond(interaction, await self.welcome_panel(interaction.user))
         await ui.respond(interaction, await self.goodbye_panel(interaction.user))
+        sent = await self.send_tour(interaction.user)
+        await ui.respond_text(interaction, "Welcome DM tour", "Sent to your DMs." if sent else "I couldn't DM you (DMs closed).", ok=sent)
 
 
 async def setup(bot: CSRPBot):

@@ -1052,6 +1052,12 @@ max_employees = 5                            # +1 per level
 [callsigns]
 pattern = "^[A-Z0-9]{1,4}(-[A-Z0-9]{1,4})?$"
 
+# ---------------------------------------------------------------------------- holiday themes
+# Banners get snow & lights (Christmas), confetti (New Year), hearts (Valentine's), fireworks (4th of July),
+# bats (Halloween) or leaves (Thanksgiving). "auto" = by date. Change it from Discord with /setup theme.
+[theme]
+mode = "auto"
+
 # ---------------------------------------------------------------------------- welcome
 [welcome]
 enabled = true
@@ -1073,6 +1079,13 @@ goodbye_text = """
 **{user}** has left **{server}**. We hope to see you again soon!
 We now have **{count}** members.
 """
+
+# Welcome DM tour: new members get a 7-page tour in their DMs (Back / Next buttons). Also on the "Server Tour" buttons.
+# Write your own pages with  [[tour.pages]]  banner = "sessions"  title = "..."  text = "..."  (placeholders: {name}
+# {server} {code} {verification} {regulations} {sessions} {assistance} {departments} {applications} {events} {boosters}
+# {roleplay_info})
+[tour]
+enabled = true
 
 # ---------------------------------------------------------------------------- booster perks
 [boosters]

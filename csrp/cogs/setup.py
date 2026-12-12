@@ -1,13 +1,14 @@
 """/setup (channels, roles, self-roles, level rewards) and /panel send."""
 from __future__ import annotations
 
+import asyncio
 import re
 import unicodedata
 from typing import Optional
 
 import discord
 from discord import app_commands
-from discord.ext import commands
+from discord.ext import commands, tasks
 
 from .. import ui
 from ..bot import CHANNEL_KEYS, ROLE_KEYS, CSRPBot
@@ -97,6 +98,59 @@ def _choices(keys: dict, current: str) -> list[app_commands.Choice[str]]:
 class Setup(commands.GroupCog, group_name="setup", group_description="Configure the bot for California State Roleplay"):
     def __init__(self, bot: CSRPBot):
         self.bot = bot
+        self.theme_watch.start()
+
+    async def cog_load(self) -> None:
+        from .. import themes
+        themes.OVERRIDE = await self.bot.db.get("theme:mode") or None
+
+    def cog_unload(self) -> None:
+        self.theme_watch.cancel()
+
+    async def refresh_all_panels(self) -> int:
+        n = 0
+        for name in list(self.bot.panels):
+            try:
+                if await self.bot.refresh_panel(name):
+                    n += 1
+            except Exception:   # noqa: BLE001 - one broken panel must not stop the rest
+                pass
+            await asyncio.sleep(1.5)
+        return n
+
+    @tasks.loop(minutes=30)
+    async def theme_watch(self) -> None:
+        """When a holiday starts or ends, every posted panel is re-drawn with the new banners."""
+        now = ui.current_theme() or "none"
+        if await self.bot.db.get("theme:last") != now:
+            await self.bot.db.set("theme:last", now)
+            await self.refresh_all_panels()
+
+    @theme_watch.before_loop
+    async def _theme_wait(self) -> None:
+        await self.bot.wait_until_ready()
+        await asyncio.sleep(30)
+
+    @app_commands.command(name="theme", description="Holiday banners: automatic by date, off, or force one")
+    @app_commands.choices(theme=[app_commands.Choice(name=n, value=v) for v, n in (
+        ("auto", "Automatic (by date)"), ("off", "Off (normal banners)"), ("christmas", "Christmas"), ("newyear", "New Year"),
+        ("valentines", "Valentine's Day"), ("july4", "4th of July"), ("halloween", "Halloween"), ("thanksgiving", "Thanksgiving"))])
+    async def theme(self, interaction: discord.Interaction, theme: app_commands.Choice[str]):
+        from .. import themes
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        if theme.value == "auto":
+            await self.bot.db.delete("theme:mode")
+            themes.OVERRIDE = None
+        else:
+            await self.bot.db.set("theme:mode", theme.value)
+            themes.OVERRIDE = theme.value
+        now = ui.current_theme()
+        await self.bot.db.set("theme:last", now or "none")
+        n = await self.refresh_all_panels()
+        dates = ("\n**Automatic dates:** Christmas Dec 1–30 · New Year Dec 31–Jan 3 · Valentine's Feb 7–14 · 4th of July Jul 1–7 · "
+                 "Halloween Oct 15–31 · Thanksgiving Nov 20–30")
+        await ui.respond_text(interaction, "Theme updated", f"**Now showing:** {themes.NAMES.get(now, 'normal banners')}\n"
+                              f"Re-drew {n} posted panel(s) with the new banners." + dates, ok=True)
 
     @app_commands.command(name="channel", description="Set the channel used for a feature")
     @app_commands.describe(key="Start typing: dispatch, sessions, roast, regulations…")
