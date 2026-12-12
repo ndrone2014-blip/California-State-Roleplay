@@ -36,6 +36,37 @@ class DispatchTests(unittest.TestCase):
     async def say(self, uid, text, name="Caller"):
         return await self.eng.handle(uid, name, text)
 
+    # ------------------------------------------------------------ questions & self-initiated (Hive style)
+    def test_queries_and_notes(self):
+        async def go():
+            await self.svc.register(OFFICER, "1L-24", "LAPD")
+            await self.svc.set_status(OFFICER, "10-8")
+            self.assertIn("No active calls", (await self.say(OFFICER, "highest priority call?")).reply)
+            await self.say(CIV, "shots fired at the gas station on Main Street")
+            await self.say(CIV, "car crash at the hospital")
+            high = (await self.say(OFFICER, "what's the highest priority call")).reply
+            self.assertIn("Highest priority is incident", high)
+            self.assertIn("2 active calls", (await self.say(OFFICER, "any active calls")).reply)
+            self.assertIn("1L-24", (await self.say(OFFICER, "available units?")).reply)
+            self.assertIn("loud and clear", (await self.say(OFFICER, "radio check")).reply)
+            out = await self.say(OFFICER, "note on 1: suspect fled on foot")
+            self.assertIn("note added to incident #1", out.reply)
+            self.assertIn("suspect fled on foot", (await self.say(OFFICER, "what's on 1")).reply)
+            self.assertIn("No active BOLOs", (await self.say(OFFICER, "any bolos")).reply)
+        run(go())
+
+    def test_self_initiated_traffic_stop(self):
+        async def go():
+            await self.svc.register(OFFICER, "1L-24", "LAPD")
+            out = await self.say(OFFICER, "10-11 traffic stop at Main and 5th")
+            self.assertIsNotNone(out.created)
+            self.assertEqual(out.created["nature"], "Traffic stop")
+            self.assertIn("Main and 5th", out.reply)
+            unit = await self.svc.unit(OFFICER)
+            self.assertEqual(unit["status"], "10-23")
+            self.assertEqual(unit["incident_id"], out.created["id"])
+        run(go())
+
     # ------------------------------------------------------------ civilians
     def test_full_report_creates_incident(self):
         out = run(self.say(CIV, "car crash at the gas station, someone is hurt"))

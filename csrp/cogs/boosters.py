@@ -1,11 +1,14 @@
 """Booster perks panel: what boosting gives you in game and in Discord, with a private "Claim / check my perks" button."""
 from __future__ import annotations
 
+import time
+
 import discord
+from discord import app_commands
 from discord.ext import commands
 
 from .. import ui
-from ..bot import CSRPBot
+from ..bot import CSRPBot, management_only
 from ..settings import cfg
 
 DEFAULT_PERKS = [
@@ -29,6 +32,7 @@ class Boosters(commands.Cog):
         self.bot = bot
         bot.route("boost", self.on_component)
         bot.register_panel("boosters", "boosters", self.panel, "Booster perks")
+        self._thanked: dict[int, float] = {}
 
     async def panel(self) -> ui.Panel:
         g = self.bot.guild
@@ -62,6 +66,8 @@ class Boosters(commands.Cog):
         member = interaction.user
         if not isinstance(member, discord.Member):
             return
+        if action == "perks":
+            return await ui.respond(interaction, await self.panel())
         if action == "list":
             subs = member.guild.premium_subscribers
             lines = [f"{ui.e('boost')} {m.mention} — since <t:{int(m.premium_since.timestamp())}:D>" for m in subs[:40] if m.premium_since]
@@ -81,6 +87,39 @@ class Boosters(commands.Cog):
                               f"Thank you for boosting since <t:{int(member.premium_since.timestamp())}:D>! "
                               f"All booster perks are unlocked for you.{note}", ok=True)
 
+    async def thank(self, member: discord.Member) -> None:
+        """'Thank you for boosting the server, @name! ❤️' with a Booster Perks button (once a minute per member)."""
+        last = self._thanked.get(member.id, 0)
+        if time.time() - last < 60 or not cfg("boosters", "thank_you", default=True):
+            return
+        self._thanked[member.id] = time.time()
+        channel = await self.bot.channel("boosters")
+        if channel is None:
+            return
+        g = member.guild
+        p = ui.Panel("boosted", accent_color=0xF47FFF)
+        p.thumb_section(f"### {ui.e('boost')} Thank you for boosting the server, {member.mention}! ❤️\n"
+                        f"We now have **{g.premium_subscription_count}** boosts (level {g.premium_tier}).\n"
+                        "Tap below to see your booster perks.", member.display_avatar.url)
+        p.buttons(ui.button("Booster Perks", ui.cid("boost", "perks"), style=discord.ButtonStyle.primary, emoji="csrp:boost"),
+                  ui.button("Check my perks", ui.cid("boost", "check"), emoji="csrp:check"))
+        view, files = p.build()
+        try:
+            await channel.send(view=view, files=files, allowed_mentions=discord.AllowedMentions(users=True))
+        except discord.HTTPException:
+            pass
+
+    @commands.Cog.listener()
+    async def on_message(self, message: discord.Message) -> None:
+        """Discord's own "X just boosted the server!" message (also covers re-boosts)."""
+        if message.guild is None or self.bot.guild is None or message.guild.id != self.bot.guild.id:
+            return
+        if message.type in (discord.MessageType.premium_guild_subscription, discord.MessageType.premium_guild_tier_1,
+                            discord.MessageType.premium_guild_tier_2, discord.MessageType.premium_guild_tier_3):
+            member = message.author if isinstance(message.author, discord.Member) else message.guild.get_member(message.author.id)
+            if member:
+                await self.thank(member)
+
     @commands.Cog.listener()
     async def on_member_update(self, before: discord.Member, after: discord.Member) -> None:
         """Thank new boosters and remove the perks role when a boost ends."""
@@ -93,23 +132,20 @@ class Boosters(commands.Cog):
                     await after.add_roles(extra, reason="Started boosting")
                 except discord.Forbidden:
                     pass
-            channel = await self.bot.channel("boosters")
-            if channel is not None and cfg("boosters", "thank_you", default=True):
-                p = ui.Panel("boosters", accent_color=0xF47FFF)
-                p.thumb_section(f"### {ui.e('boost')} Thank you for boosting!\n{after.mention} just boosted **{ui.brand()}**! "
-                                f"We now have **{after.guild.premium_subscription_count}** boosts.\n"
-                                "Your booster perks are unlocked — check them out below.", after.display_avatar.url)
-                p.buttons(ui.button("Check my perks", ui.cid("boost", "check"), emoji="csrp:boost"))
-                view, files = p.build()
-                try:
-                    await channel.send(view=view, files=files, allowed_mentions=discord.AllowedMentions(users=True))
-                except discord.HTTPException:
-                    pass
+            await self.thank(after)
         elif before.premium_since is not None and after.premium_since is None and extra and extra in after.roles:
             try:
                 await after.remove_roles(extra, reason="Boost ended")
             except discord.Forbidden:
                 pass
+
+    @app_commands.command(name="boost-test", description="Preview the boost thank-you message (management)")
+    @app_commands.guild_only()
+    @management_only()
+    async def boost_test(self, interaction: discord.Interaction):
+        self._thanked.pop(interaction.user.id, None)
+        await self.thank(interaction.user)
+        await ui.respond_text(interaction, "Sent", "Check the boosters channel.", ok=True)
 
 
 async def setup(bot: CSRPBot):

@@ -58,6 +58,8 @@ AUTO_CHANNELS: dict[str, list[str]] = {
     "shift_logs": ["shift-logs"],
     "session_logs": ["session-logs"],
     "bot_logs": ["bot-logs", "logs"],
+    "roleplay_info": ["roleplay-info", "rp-info", "roleplay-information", "rp-information"],
+    "news": ["la-news", "news", "los-angeles-news", "newspaper"],
 }
 
 

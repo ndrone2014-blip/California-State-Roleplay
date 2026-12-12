@@ -30,6 +30,18 @@ CIVILIAN_HINTS = re.compile(r"\b(911|help|emergency|report|police|cops?|ambulanc
                             r"crash|accident|robbery|stolen|fight)\b", re.I)
 
 
+RADIO_CHECK = re.compile(r"\bradio check\b|\bhow do you copy\b|\bhow copy\b")
+NOTE = re.compile(r"\b(?:add (?:a )?)?note (?:on|to|for) (?:incident |call )?#?(\d{1,6})\s*[:,\-]?\s*(.{2,})", re.I)
+HIGHEST = re.compile(r"\b(highest|top|most urgent|biggest)\b.{0,20}\b(priority|call|incident)\b|\bwhat'?s? the priority\b")
+ACTIVE_CALLS = re.compile(r"\b(active|open|pending|current|any) (calls|incidents)\b|\bwhat calls\b|\bcalls (are )?(out|active|holding)\b|"
+                          r"\bany calls\b|\bcalls holding\b")
+AVAILABLE = re.compile(r"\b(available|free|10-8) units\b|\bunits? (available|free|10-8)\b|\bwho'?s? (available|10-8)\b")
+BOLO_Q = re.compile(r"\b(any|active|current|list) bolos?\b|\bbolos? (out|active)\b")
+WHATS_ON = re.compile(r"\b(?:what'?s?|what is|status of|info on|details on|update on) (?:on |at )?(?:incident |call )?#?(\d{1,6})\b")
+SELF_INIT = re.compile(r"(?:\b10-11\b|\btraffic stop\b|\bself[- ]initiat\w*\b|\bshow me (?:out )?on (?:a )?stop\b)"
+                       r"(?:.{0,30}?\b(?:at|on|near)\b\s*(?P<loc>[^.,!?]{2,60}))?", re.I)
+
+
 @dataclass
 class Outcome:
     reply: str = ""
@@ -74,9 +86,82 @@ class DispatchEngine:
         if not text:
             return Outcome()
         unit = await self.svc.unit(user_id)
+        asked = await self.query(user_id, name, text, unit)
+        if asked is not None:
+            return asked
         if unit and self.is_unit_traffic(text):
             return await self.unit_traffic(user_id, unit, text)
         return await self.civilian(user_id, name, text)
+
+    # ---------------------------------------------------------------- questions, notes, self-initiated (Hive Dispatch style)
+    async def query(self, user_id: int, name: str, text: str, unit: Optional[dict]) -> Optional[Outcome]:
+        t = text.lower().strip(" ?!.")
+        cs = unit["callsign"] if unit else name
+        if RADIO_CHECK.search(t):
+            return Outcome(reply=phrases.pick("radio", [f"{cs}, loud and clear.", f"Copy {cs}, you're 10-2, loud and clear.",
+                                                        f"{cs}, reading you five by five, loud and clear."]))
+        m = NOTE.search(text)
+        if m:
+            iid, note = int(m.group(1)), m.group(2).strip()
+            inc = await self.svc.get(iid)
+            if not inc or inc["status"] == "closed":
+                return Outcome(reply=f"{cs}, incident #{iid} isn't an active call.")
+            await self.svc.add_note(iid, cs, note)
+            return Outcome(reply=f"Copy {cs}, note added to incident #{iid}.", refresh=[iid])
+        if HIGHEST.search(t):
+            active = await self.svc.active()
+            if not active:
+                return Outcome(reply="No active calls right now. All quiet.")
+            inc = active[0]
+            units = await self.svc.units_on(inc["id"])
+            return Outcome(reply=f"Highest priority is incident #{inc['id']}, {phrases.PRIORITY_LABEL.get(inc['priority'], '')} "
+                                 f"priority: {(inc.get('nature') or 'call for service').lower()} at {inc.get('location') or 'location unknown'}. "
+                                 + (f"Units on it: {', '.join(u['callsign'] for u in units)}." if units else "No units assigned yet."))
+        if ACTIVE_CALLS.search(t):
+            active = await self.svc.active()
+            if not active:
+                return Outcome(reply="No active calls right now.")
+            parts = [f"#{i['id']} {(i.get('nature') or 'call').lower()} at {i.get('location') or 'unknown'} "
+                     f"({phrases.PRIORITY_LABEL.get(i['priority'], i['priority'])})" for i in active[:5]]
+            more = f" and {len(active) - 5} more" if len(active) > 5 else ""
+            return Outcome(reply=f"{len(active)} active call{'s' if len(active) != 1 else ''}: " + "; ".join(parts) + more + ".")
+        if AVAILABLE.search(t):
+            free = [u for u in await self.svc.units() if u.get("status") == "10-8"]
+            if not free:
+                return Outcome(reply="No units are showing available right now.")
+            return Outcome(reply=f"{len(free)} unit{'s' if len(free) != 1 else ''} available: "
+                                 + ", ".join(f"{u['callsign']} ({u.get('department') or 'unit'})" for u in free[:12]) + ".")
+        if BOLO_Q.search(t):
+            bolos = await self.svc.bolos()
+            if not bolos:
+                return Outcome(reply="No active BOLOs.")
+            return Outcome(reply="Active BOLOs: " + "; ".join(
+                f"#{b['id']} {b.get('subject') or b.get('kind')}" + (f" plate {b['plate']}" if b.get("plate") else "")
+                + (f" — {b['reason']}" if b.get("reason") else "") for b in bolos[:5]) + ".")
+        m = WHATS_ON.search(t)
+        if m:
+            inc = await self.svc.get(int(m.group(1)))
+            if not inc:
+                return Outcome(reply=f"No incident #{m.group(1)} on file.")
+            units = await self.svc.units_on(inc["id"])
+            last = inc["notes"][-1]["text"] if inc.get("notes") else ""
+            return Outcome(reply=f"Incident #{inc['id']}: {(inc.get('nature') or 'call').lower()} at {inc.get('location') or 'unknown'}, "
+                                 f"{phrases.PRIORITY_LABEL.get(inc['priority'], '')} priority, status {inc['status']}. "
+                                 + (f"Units: {', '.join(u['callsign'] for u in units)}. " if units else "No units assigned. ")
+                                 + (f"Latest note: {last}" if last else ""))
+        if unit:
+            m = SELF_INIT.search(text)
+            if m:
+                what = "Traffic stop" if re.search(r"10-11|traffic stop|stop", m.group(0), re.I) else "Self-initiated activity"
+                loc = (m.group("loc") or "").strip(" .,") or nlu.analyze(text).location
+                inc = await self.svc.create(source="unit", nature=what, category="self_initiated", location=loc, description=text,
+                                            caller=cs, caller_id=user_id, priority="routine", kinds={"law"}, created_by=user_id)
+                await self.svc.attach(user_id, inc["id"])
+                await self.svc.set_status(user_id, "10-23")
+                return Outcome(reply=f"Copy {cs}, {what.lower()}" + (f" at {loc}" if loc else "")
+                                     + f", incident #{inc['id']}. Showing you 10-23. Advise if you need backup.",
+                               created=inc, board_changed=True)
+        return None
 
     # ---------------------------------------------------------------- civilians
     async def civilian(self, user_id: int, name: str, text: str) -> Outcome:

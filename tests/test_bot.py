@@ -199,6 +199,30 @@ class ConsistencyTests(unittest.TestCase):
         for name in ("session_started", "session_ended", "goodbye", "boosters", "events", "partnerships", "staff_rules", "logs"):
             self.assertIn(name, BANNERS)
 
+    def test_newspaper_renders(self):
+        from csrp import newspaper
+        from PIL import Image
+        ed = {"masthead": "Los Angeles Daily Report", "date": "12 Dec, 2026", "corner": "CALRPX",
+              "headline": "CHP Pursuit Ends Safely on the Freeway", "brief": "Officers ended a pursuit. " * 15,
+              "side_headline": "LAFD Saves Diner", "side_story": "Crews knocked down a kitchen fire. " * 5}
+        img = Image.open(newspaper.render(ed))
+        self.assertEqual(img.width, 1100)
+        self.assertGreater(img.height, 700)
+
+    def test_voice_news_rpinfo_assets(self):
+        for name in ("radio_in.wav", "radio_out.wav", "priority.wav"):
+            self.assertTrue((ROOT / "assets" / "sounds" / name).exists(), name)
+        for name in ("news", "rpinfo", "boosted", "voice"):
+            self.assertIn(name, BANNERS)
+        src = (ROOT / "csrp" / "cogs" / "regulations.py").read_text(encoding="utf-8")
+        ns: dict = {}
+        exec(src[src.index("PAGE_CHARS ="):src.index("def sections(")] + src[src.index("def pages("):src.index("class Regulations")], ns)
+        keys = [r["key"] for r in CONFIG["roleplay_info"]]
+        self.assertIn("codes", keys)
+        for r in CONFIG["roleplay_info"]:
+            for c in ns["pages"](r["text"]):
+                self.assertLess(len(c) + 600, 4000, r["key"])
+
     def test_python_syntax(self):
         for path, code in CODE.items():
             ast.parse(code, filename=str(path))

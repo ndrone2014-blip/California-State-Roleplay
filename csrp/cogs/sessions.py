@@ -1,6 +1,7 @@
 """Sessions: live panel (players, queue, staff, status), start-up / shutdown / boost announcements and votes."""
 from __future__ import annotations
 
+import asyncio
 import time
 from typing import Optional
 
@@ -88,8 +89,10 @@ class Sessions(commands.Cog):
     @commands.Cog.listener()
     async def on_erlc_snapshot(self, snap) -> None:
         st = await self.state()
-        if st["players"] != getattr(self, "_last_players", object()):
+        # update when the count changes, and every 5 minutes anyway (Discord drops the status after reconnects)
+        if st["players"] != getattr(self, "_last_players", object()) or time.time() - getattr(self, "_last_presence", 0) > 300:
             self._last_players = st["players"]
+            self._last_presence = time.time()
             try:
                 await self._presence(st)
             except discord.HTTPException:
@@ -109,11 +112,24 @@ class Sessions(commands.Cog):
         if was_online is True and not st["online"]:
             await self.bot.db.set("session:state", {"status": "offline", "at": time.time()})
 
-    async def _presence(self, st: dict) -> None:
-        """Watching "California State Roleplay | 12 People in Game"."""
+    async def _presence(self, st: Optional[dict] = None) -> None:
+        """Watching "California State Roleplay | 12 in-game" (the real ER:LC player count)."""
+        st = st or await self.state()
         base = cfg("bot", "status", default=ui.brand())
-        name = f"{base} | {st['players'] or 0} People in Game" if st["live"] else base
+        players = st["players"] if st.get("live") else (None)
+        if players is None:
+            players = 0
+        fmt = str(cfg("bot", "status_format", default="{base} | {players} in-game"))
+        name = fmt.format(base=base, players=players, max=st.get("max") or "?", queue=st.get("queue") or 0)
         await self.bot.change_presence(activity=discord.Activity(type=discord.ActivityType.watching, name=name[:128]))
+
+    @commands.Cog.listener()
+    async def on_ready(self) -> None:
+        try:
+            await asyncio.sleep(2)   # after the bot's own start-up work
+            await self._presence()
+        except discord.HTTPException:
+            pass
 
     # ---------------------------------------------------------------- buttons
     async def on_component(self, interaction: discord.Interaction, args: list[str]) -> None:

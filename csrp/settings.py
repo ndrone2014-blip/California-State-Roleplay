@@ -115,7 +115,7 @@ def _merge(base: dict, override: dict) -> dict:
 # [[regulations]] and [[departments]] are matched by "key". Sections missing from your config.toml are added from
 # config.example.toml, and the built-in rule texts are kept up to date: a section in your config.toml only replaces
 # the built-in one when it has  custom = true  (set the text to "" with custom = true to hide a section).
-KEYED_LISTS = ("regulations", "departments")
+KEYED_LISTS = ("regulations", "departments", "roleplay_info")
 
 
 def load_config() -> dict:

@@ -153,10 +153,12 @@ class Dispatch(commands.Cog):
         if PRIORITY_RANK.get(inc.get("priority") or "", 0) >= PRIORITY_RANK["critical"]:
             role = await self.bot.role("dispatch_unit")
             ping = role.mention if role else ""
+        radio = phrases.broadcast(inc, self.agency)
         if ping:
-            panel.items.insert(0, discord.ui.TextDisplay(f"{ping} **Priority traffic.** {phrases.broadcast(inc, self.agency)}"))
+            panel.items.insert(0, discord.ui.TextDisplay(f"{ping} **Priority traffic.** {radio}"))
         else:
-            panel.items.insert(0, discord.ui.TextDisplay(f"-# {ui.e('radio')} {phrases.broadcast(inc, self.agency)}"))
+            panel.items.insert(0, discord.ui.TextDisplay(f"-# {ui.e('radio')} {radio}"))
+        await self.radio(radio, priority=bool(ping))
         view, files = panel.build()
         try:
             msg = await channel.send(view=view, files=files, allowed_mentions=discord.AllowedMentions(roles=True))
@@ -271,7 +273,21 @@ class Dispatch(commands.Cog):
         await self.apply(out, member)
         return out.reply
 
+    async def radio(self, text: str, *, priority: bool = False) -> None:
+        """Say it on the voice radio too, if the dispatcher is in a voice channel (/voice join)."""
+        voice = self.bot.get_cog("Voice")
+        if voice is not None:
+            try:
+                await voice.speak(text, priority=priority)
+            except Exception:   # noqa: BLE001 - the radio must never break dispatch
+                pass
+
     async def request_backup(self, member: discord.Member, unit: dict, urgency: str, text: str = "") -> None:
+        inc0 = await self.svc.get(unit["incident_id"]) if unit.get("incident_id") else None
+        await self.radio(f"{'Priority traffic, all units. ' if urgency == 'emergency' else ''}{unit['callsign']} is requesting "
+                         f"{'emergency ' if urgency == 'emergency' else ''}backup"
+                         + (f" at {inc0.get('location')}" if inc0 and inc0.get('location') else "") + ".",
+                         priority=urgency == "emergency")
         channel = await self.bot.channel("dispatch_board") or await self.bot.channel("dispatch")
         if channel is None:
             return
@@ -554,6 +570,7 @@ class Dispatch(commands.Cog):
         p.text(f"{role.mention if role else ''}\n### {ui.e('radio')} {self.agency} broadcast\n> {message}\n-# From {interaction.user.mention}")
         view, files = p.build()
         await channel.send(view=view, files=files, allowed_mentions=discord.AllowedMentions(roles=True))
+        await self.radio(f"{self.agency} to all units. {message}")
         await ui.respond_text(interaction, "Broadcast sent", ok=True)
 
     @bolo.command(name="add", description="Issue a BOLO")

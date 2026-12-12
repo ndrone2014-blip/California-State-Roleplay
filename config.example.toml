@@ -759,20 +759,202 @@ purchase_ticket = "purchase"                 # the ticket category opened by the
 
 # ---------------------------------------------------------------------------- verification
 [verification]
-# "melonly" = members verify with Melonly (melonly.xyz, set up in the Melonly dashboard → Discord Integration → Verification).
-#             The bot's panel explains the steps and the Check button confirms they have the verified role.
+# Which verification bot your members use. "dock" (default), "melonly", "bloxlink", "rover" or any other name:
+# the panel explains that bot's steps and the Check button confirms the member got the verified role.
 # "builtin" = the bot's own Roblox profile-code verification (no other bot needed).
-provider = "melonly"
-melonly_url = "https://melonly.xyz"
-melonly_command = "/verify"
-melonly_text = """
-At **California State Roleplay**, we use **Melonly** to verify users. Verifying links your Roblox account to your Discord account so we know who is who in game, keeps alts and ban evaders out, and unlocks the rest of the server.
-"""
+provider = "dock"
+provider_name = "Dock"
+provider_url = ""                            # optional: a link for an "Open Dock" button (the bot's website / invite)
+provider_command = "/verify"                 # the command members run from that bot
+# provider_steps = """**1.** ..."""          # optional: your own steps ({provider} {command} {channel} are filled in)
 text = """
 At **California State Roleplay**, you verify your Roblox account to gain access to the rest of the server.
 Press **Begin Verification**, enter your Roblox username, put the code you are given in your Roblox profile's **About** section, then press **Check**.
 """
 set_nickname = true                          # built-in mode: change the member's nickname to their Roblox name
+
+# ---------------------------------------------------------------------------- roleplay information panel
+# /panel send roleplay_info  ->  "Select a Resource" dropdown. Long resources get Previous / Next pages.
+[roleplay_info_panel]
+intro = """
+Welcome to **California State Roleplay!** Here you can find important roleplay information, including **10-codes, radio codes, dispatch & CAD information, department-wide regulations, callsigns, unwhitelisted information and more.** Review these resources to understand our expectations and prepare for your next session.
+"""
+
+[[roleplay_info]]
+key = "codes"
+name = "LEO 10-Codes and Radio Codes"
+emoji = "csrp:radio"
+description = "10-codes, signals, Miranda rights and the phonetic alphabet"
+text = """
+**Status codes**
+**10-0** Use caution · **10-1** Bad signal · **10-4** Copy / understood · **10-6** Busy · **10-7** Out of service · **10-8** In service / available · **10-9** Repeat · **10-10** Fight in progress · **10-11** Traffic stop · **10-12** Stand by · **10-15** Prisoner in custody · **10-19** Return to station · **10-20** Location · **10-22** Disregard · **10-23** Arrived on scene · **10-26** Detaining a subject · **10-28** Plate check · **10-29** Warrant check · **10-32** Person with a weapon · **10-38** Suspicious vehicle · **10-41** Starting shift · **10-42** Ending shift · **10-50** Vehicle crash · **10-55** Possible intoxicated driver · **10-56** Intoxicated pedestrian · **10-60** Vehicle in pursuit · **10-62** Unauthorized listening (civilian nearby) · **10-66** Suspicious person · **10-70** Fire · **10-71** Shooting · **10-78** Backup needed · **10-80** Pursuit in progress · **10-97** En route · **10-99** Officer needs help (priority traffic)
+
+**Code levels**
+**Code 1** Routine, no lights or sirens · **Code 2** Urgent, lights only · **Code 3** Emergency, lights and sirens · **Code 4** No further help needed · **Code 5** Stakeout · **Code 6** Out of vehicle to investigate
+
+**Radio signals**
+**Signal 100** Hold the air for priority traffic only · **Signal 60** Drugs · **Signal 13** Officer in serious trouble · **Signal 7** Dead body
+
+**Miranda rights**
+"You have the right to remain silent. Anything you say can and will be used against you in a court of law. You have the right to an attorney. If you cannot afford an attorney, one will be provided for you. Do you understand the rights I have just read to you?"
+
+**Phonetic alphabet**
+Adam · Boy · Charles · David · Edward · Frank · George · Henry · Ida · John · King · Lincoln · Mary · Nora · Ocean · Paul · Queen · Robert · Sam · Tom · Union · Victor · William · X-ray · Young · Zebra
+-# LAPD-style alphabet. Example: plate "7KAB" is read "seven King Adam Boy".
+"""
+
+[[roleplay_info]]
+key = "regs"
+name = "Department-Wide Regulations"
+emoji = "csrp:rules"
+description = "Activity, jurisdictions, pursuits, uniforms and more"
+text = """
+**Activity**
+• Log every patrol with the shift panel or `/shift start`. Departments may set their own weekly minimum.
+• Inactive for 3+ days? Submit an LOA with `/loa`.
+• Attend trainings and department meetings when you can.
+
+**Jurisdictions**
+• **LAPD** — the city: streets, businesses, residential areas.
+• **CHP** — freeways, highways and state roads, plus traffic crashes on them.
+• **LAFD** — fires, rescues, medical calls and hazards everywhere.
+• **Caltrans** — towing, road hazards, cones and traffic control.
+• **Communications** — dispatch for every department.
+• Leave another department's call to them unless you are requested or it's a 10-99.
+
+**Traffic stops**
+• Have a reason for every stop. Call it in: "10-11 at [location], [vehicle], plate [plate]".
+• Run the plate and the driver before approaching. Explain the reason for the stop.
+• Citations need a real violation. Arrests need probable cause.
+
+**Pursuits**
+• Announce the pursuit, vehicle, plate and direction. Max **3 units** unless a supervisor approves more.
+• PIT only below 60 mph with supervisor approval. Never PIT motorcycles.
+• Call off the pursuit if it puts the public in danger.
+
+**Use of force**
+Presence → verbal commands → soft hands → less-lethal (taser) → lethal force only when a life is in danger.
+
+**Uniforms & vehicles**
+• Department uniform and vehicles only. Undercover / special units need command approval.
+• No lights or sirens unless you are responding Code 3.
+
+**Professionalism**
+• Stay in character, follow your chain of command and treat civilians with respect.
+• Corrupt-cop roleplay only with Management approval.
+"""
+
+[[roleplay_info]]
+key = "dispatch"
+name = "Dispatch & CAD"
+emoji = "csrp:siren"
+description = "How 911 calls, units and the dispatch bot work"
+text = """
+**Calling 911 (civilians)**
+• Type your call in the dispatch channel in plain English: what happened and where. Example: "shots fired at the gas station on Main Street".
+• The dispatcher asks for anything missing (like the location), creates the call and sends units.
+• In game, the ER:LC 911 calls also show up on the dispatch board.
+
+**Units (LEO / Fire / DOT)**
+• Register once with `/unit register` (callsign + department).
+• Tell dispatch your status in the dispatch channel: "1A-12 10-8", "show me 10-97 to 5", "10-23 on 5", "clear", "need backup".
+• Ask dispatch: "highest priority call", "active calls", "available units", "any BOLOs", "what's on 5", "radio check".
+• Self-initiated: "10-11 traffic stop at Main and 5th".
+• Add a note: "note on 5: suspect fled on foot".
+
+**Boards**
+• The **incident board** shows every open call, its priority and the units attached.
+• The **unit board** shows every unit and its status.
+• BOLOs: `/bolo add` and `/bolo list`.
+
+**Radio (voice)**
+• Staff can bring the dispatcher into a voice channel with `/voice join`. It reads out new calls, priority traffic and backup requests like a real radio. `/voice leave` to disconnect.
+"""
+
+[[roleplay_info]]
+key = "callsigns"
+name = "Callsigns"
+emoji = "csrp:police"
+description = "How callsigns work for every department"
+text = """
+**Format** — `[unit type][number]-[your number]` e.g. **1A-12**.
+• **LAPD:** A = 2-officer car, L = 1-officer car, M = motor, K9 = K-9, X = supervisor. Example **1L-24**.
+• **CHP:** division + beat, e.g. **Unit 84-12**. Supervisors use **S** (e.g. **84-S1**).
+• **LAFD:** apparatus + station: **Engine 21**, **Truck 21**, **Rescue 21**, **Battalion 2**.
+• **Caltrans:** **CT-** + number, e.g. **CT-14**.
+• **Communications:** **Dispatch** + number, e.g. **Dispatch 3**.
+
+**Rules**
+• Your callsign must be in your nickname while on duty: `1L-24 | Name`.
+• Callsigns are given by your department. Don't use someone else's.
+• Unwhitelisted players use the unwhitelisted callsigns below.
+"""
+
+[[roleplay_info]]
+key = "unwhitelisted"
+name = "Unwhitelisted Information"
+emoji = "csrp:people"
+description = "Callsigns, requirements and rules for unwhitelisted police and fire"
+text = """
+**Who can play unwhitelisted?**
+Any verified member who has read the regulations. No application needed.
+
+**Callsigns**
+• Police: **UW-** + any number from 1–99 (e.g. **UW-42**).
+• Fire: **UWF-** + any number from 1–99 (e.g. **UWF-7**).
+
+**Allowed**
+• Patrol, traffic stops, responding to calls, assisting whitelisted units.
+• Standard patrol vehicles and the default uniform.
+
+**Not allowed**
+• Department-locked vehicles, SWAT gear, supervisor roles or special units.
+• Leading a pursuit with more than 2 units or taking command of a scene when a whitelisted unit is there.
+• Using a whitelisted department's callsign.
+
+**Want to join a department?**
+Apply in the applications channel — LAPD, CHP, LAFD, Caltrans and Communications are all recruiting.
+"""
+
+[[roleplay_info]]
+key = "civilian"
+name = "Civilian Guidelines"
+emoji = "csrp:people"
+description = "Jobs, crimes, vehicles and civilian rules"
+text = """
+**Living in California**
+• Get a job, run a business, drive realistically and interact with other players.
+• Use a realistic name and stay in character.
+
+**Crimes**
+• Every crime needs a plan and a reason. Max **4** criminals per robbery, **2** per store robbery.
+• No robberies within **5 minutes** of a start-up or with fewer than **3** law enforcement online.
+• Value your life (FearRP). Comply when you're outnumbered at gunpoint.
+
+**Vehicles**
+• Civilian vehicles only. No emergency-style vehicles on the civilian team.
+• Booster perks unlock the faster cars and liveries.
+
+**Calling for help**
+• Use the dispatch channel or in-game 911 with a clear location.
+"""
+
+# ---------------------------------------------------------------------------- LA News
+# /news write: the AI writes a front page from recent dispatch calls (staff approve it first). /news post: write your own.
+[news]
+masthead = "Los Angeles Daily Report"
+edition_label = "Limited edition"
+auto_hours = 0                               # >0: post an AI edition automatically every N hours (no approval step)
+auto_ping = false                            # ping the news_ping role on automatic editions
+auto_post_fallback = false                   # also auto-post the built-in stories when the AI is unavailable
+
+# ---------------------------------------------------------------------------- radio dispatcher (voice)
+# /voice join: the dispatcher reads out new calls, backup requests and broadcasts in a voice channel.
+# Needs ffmpeg on the host. Voices: en-US-GuyNeural, en-US-ChristopherNeural, en-US-JennyNeural, en-US-AriaNeural...
+[voice]
+enabled = true
+tts_voice = "en-US-GuyNeural"
+rate = "+12%"
 
 # ---------------------------------------------------------------------------- welcome
 [welcome]

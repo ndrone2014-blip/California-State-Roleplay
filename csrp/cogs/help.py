@@ -26,6 +26,9 @@ SECTIONS = [
     ("csrp:megaphone Community", "`/suggest` · giveaways (`/giveaway start|end|reroll`) · Regulations & Departments panels · `/whois`"),
     ("csrp:calendar Events", "`/event list` · staff: `/event create` (RSVP buttons + reminder + Discord event) · `/event start|end|cancel` · "
                              "`/event attendees`"),
+    ("csrp:radio Dispatch radio", "Dispatch channel: 911 calls, `10-8`, `10-11 traffic stop at …`, `highest priority call`, `active calls`, "
+                                  "`available units`, `note on 5: …` · staff: `/voice join` · `/voice leave` · `/voice say` · `/voice status`"),
+    ("csrp:rules LA News", "staff: `/news write` (AI front page, you approve it) · `/news post` (write your own)"),
     ("csrp:partner Partnerships", "Partnerships panel → **Apply** (25+ members) · `/partnership list` · management: `/partnership end`"),
     ("csrp:clock Sessions (staff)", "`/session startup` · `/session shutdown` · `/session boost` · `/session vote` · `/session history`"),
     ("csrp:stopwatch Shifts", "Shift panel buttons or `/shift start|break|end|stats` · `/shift leaderboard` · `/shift active` · "

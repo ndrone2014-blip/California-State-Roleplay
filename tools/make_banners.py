@@ -28,7 +28,8 @@ TITLES = {
     "session_started": "SESSION STARTED", "session_ended": "SESSION ENDED", "session_vote": "SESSION VOTE",
     "goodbye": "GOODBYE", "boosters": "BOOSTER PERKS", "events": "EVENTS", "partnerships": "PARTNERSHIPS",
     "staff_rules": "STAFF RULES", "logs": "SERVER LOGS", "antiping": "NO PINGING", "about": "ABOUT US",
-    "warning": "WARNING", "infraction": "INFRACTION", "promotion": "PROMOTION", "results": "APP RESULTS",
+    "warning": "WARNING", "infraction": "INFRACTION", "promotion": "PROMOTION", "results": "APP RESULTS", "boosted": "SERVER BOOST", "news": "LA NEWS", "rpinfo": "ROLEPLAY INFO",
+    "voice": "RADIO",
     "roast": "ROAST CHAT",
 }
 SUB_PLAIN, SUB_SCRIPT = "Experience More in", "California"

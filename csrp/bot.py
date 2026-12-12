@@ -22,7 +22,7 @@ COGS = [
     "setup", "information", "verification", "sessions", "applications", "tickets", "marketplace",
     "economy", "levels", "challenge", "roast", "dispatch", "erlc_tools", "moderation", "shifts",
     "welcome", "help", "regulations", "roleplay", "staff", "giveaways", "suggestions", "departments",
-    "logs", "antiping", "boosters", "events", "partnerships",
+    "logs", "antiping", "boosters", "events", "partnerships", "rpinfo", "voice", "news",
 ]
 
 # Channel and role keys used by /setup. key -> description
@@ -71,6 +71,8 @@ CHANNEL_KEYS = {
     "application_results": "Accepted / denied application results (members are also DMed)",
     "dashboard": "Dashboard panel (if not set, it goes in the information channel)",
     "partner_ads": "Accepted partners are advertised here (if not set: the partnerships channel)",
+    "roleplay_info": "Roleplay Information panel (10-codes, regulations, CAD, callsigns...)",
+    "news": "LA News: AI newspaper stories about the server's police / fire / response",
 }
 ROLE_KEYS = {
     "verified": "Given after Roblox verification",
@@ -90,6 +92,7 @@ ROLE_KEYS = {
     "department_heads": "Handles Department tickets (department command staff)",
     "event_ping": "Pinged when a public event is announced (optional)",
     "partner_ping": "Pinged when a new partner is posted (optional)",
+    "news_ping": "Pinged when a new LA News edition is posted (optional)",
     "booster_perks": "Extra role given to boosters for in-game perks (optional; boosters already have Discord's booster role)",
 }
 
@@ -213,8 +216,10 @@ class CSRPBot(commands.Bot):
         others = [g.name for g in self.guilds if g.id != settings.guild_id]
         if settings.guild_id and others:
             log.warning("This bot is built for one server; it is also in: %s", ", ".join(others))
-        await self.change_presence(activity=discord.Activity(type=discord.ActivityType.watching,
-                                                             name=cfg("bot", "status", default="California State Roleplay")))
+        sessions = self.get_cog("Sessions")
+        if sessions is None:
+            await self.change_presence(activity=discord.Activity(
+                type=discord.ActivityType.watching, name=f'{cfg("bot", "status", default="California State Roleplay")} | 0 in-game'))
 
     async def on_guild_join(self, guild: discord.Guild) -> None:
         if not settings.guild_id or self.get_guild(settings.guild_id) is None:
