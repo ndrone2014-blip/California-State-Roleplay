@@ -216,6 +216,13 @@ class CSRPBot(commands.Bot):
                 ui.EMOJIS[img.stem] = str(em)
             except discord.HTTPException as e:
                 log.warning("Could not upload emoji %s: %s", name, e)
+        # remove holiday-hat emojis left over from older versions
+        for old_name, old in existing.items():
+            if old_name.endswith(("_xmas", "_spooky")):
+                try:
+                    await old.delete()
+                except discord.HTTPException:
+                    pass
         await self.db.set("emoji_version", version)
         if made:
             log.info("Uploaded %d custom emojis", made)

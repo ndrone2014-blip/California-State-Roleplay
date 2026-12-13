@@ -271,9 +271,8 @@ class ConsistencyTests(unittest.TestCase):
         src = (ROOT / "csrp" / "cogs" / "verification.py").read_text(encoding="utf-8")
         self.assertIn('NEEDS_KEY = {"bloxlink": "BLOXLINK_API_KEY", "rover": "ROVER_API_KEY"}', src)
         self.assertEqual(CONFIG["honeypot"]["action"], "softban")
-        for name in ("check", "siren", "trophy", "members"):
-            self.assertIn(f"{name}_xmas", EMOJIS)
-            self.assertIn(f"{name}_spooky", EMOJIS)
+        for path in (ROOT / "assets" / "emojis").glob("*"):
+            self.assertNotRegex(path.stem, r"_(xmas|spooky)$")
 
     def test_python_syntax(self):
         for path, code in CODE.items():

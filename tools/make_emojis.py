@@ -686,35 +686,6 @@ ICONS = {
 }
 
 
-# ---------------------------------------------------------------- holiday hats (themed copies of some emojis)
-THEMED = ["check", "cross", "police", "siren", "star", "gift", "bell", "calendar", "members", "trophy", "boost", "welcome",
-          "info", "shield", "rules", "money", "game", "staff", "people", "chart_up", "megaphone", "clock"]
-
-
-def hat(icon: Image.Image, kind: str) -> Image.Image:
-    """Put a Santa hat (xmas) or a witch hat (spooky) on the top-left corner of a 128 px emoji."""
-    k = 4
-    size = icon.width * k
-    lay = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    d = ImageDraw.Draw(lay)
-    if kind == "xmas":
-        d.polygon([(18 * k, 50 * k), (40 * k, 4 * k), (74 * k, 40 * k)], fill=(214, 40, 48, 255), outline=(24, 25, 29, 255))
-        d.line([(18 * k, 50 * k), (40 * k, 4 * k), (74 * k, 40 * k)], fill=(24, 25, 29, 255), width=3 * k)
-        d.rounded_rectangle((8 * k, 40 * k, 74 * k, 56 * k), radius=8 * k, fill=(255, 255, 255, 255), outline=(24, 25, 29, 255),
-                            width=3 * k)
-        d.ellipse((30 * k, -2 * k, 50 * k, 18 * k), fill=(255, 255, 255, 255), outline=(24, 25, 29, 255), width=3 * k)
-    else:
-        d.polygon([(16 * k, 46 * k), (34 * k, 2 * k), (66 * k, 40 * k)], fill=(70, 40, 110, 255))
-        d.line([(16 * k, 46 * k), (34 * k, 2 * k), (66 * k, 40 * k)], fill=(24, 25, 29, 255), width=3 * k)
-        d.rectangle((24 * k, 34 * k, 60 * k, 42 * k), fill=(245, 140, 30, 255))
-        d.ellipse((2 * k, 40 * k, 82 * k, 58 * k), fill=(70, 40, 110, 255), outline=(24, 25, 29, 255), width=3 * k)
-    small = int(icon.width * 0.78)
-    lay = lay.resize((small, small), Image.LANCZOS)
-    out = icon.copy()
-    out.alpha_composite(lay, (0, 0))
-    return out
-
-
 EMOJI_VERSION = "3"   # bump when the pictures change: the bot then re-uploads all of its emojis automatically
 
 
@@ -724,12 +695,8 @@ def main() -> None:
         outline(fn()).resize((128, 128), Image.LANCZOS).save(OUT / f"{name}.png")
     for name, (fn, dur) in ANIMATED.items():
         save_gif(fn(), OUT / f"{name}.gif", dur)
-    for name in THEMED:            # holiday versions, used automatically while a holiday theme is on
-        base = Image.open(OUT / f"{name}.png").convert("RGBA")
-        for tag in ("xmas", "spooky"):
-            hat(base, tag).save(OUT / f"{name}_{tag}.png")
     (OUT / "VERSION").write_text(EMOJI_VERSION)
-    names = list(ICONS) + list(ANIMATED) + [f"{n}_xmas" for n in THEMED[:9]]
+    names = list(ICONS) + list(ANIMATED)
     cols = 9
     rows = math.ceil(len(names) / cols)
     sheet = Image.new("RGBA", (cols * 140, rows * 140 * 2), (49, 51, 56, 255))
