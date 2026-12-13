@@ -33,7 +33,7 @@ SECTIONS = [
     ("csrp:police Departments", "`/roster view` · `/roster set-role` · `/training schedule|pass|fail|end` · Rosters panel"),
     ("csrp:trophy Staff extras", "`/strike add|remove|list` · `/staff-week` · Staff of the Week + activity check every Monday"),
     ("csrp:gift Community extras", "`/daily` streaks · `/birthday set|remove|upcoming` · `/serverstats`"),
-    ("csrp:shield Admin", "`/setup-doctor` health check · `/backups now` · `/appeals list|send-link` · `/setup auto`"),
+    ("csrp:shield Admin", "`/setup verify-sync` · `/setup theme` · `/setup-doctor` health check · `/backups now` · `/appeals list|send-link` · `/setup auto`"),
     ("csrp:shield Safety & growth", "Raid protection (`/raid status|on|off|kick-recent`) · alt alerts · `/invites count|leaderboard|reward` · "
                                     "member milestones"),
     ("csrp:calendar Session extras", "`/schedule add|remove|list` + schedule panel · Spot Alert button (boosters & staff) · "

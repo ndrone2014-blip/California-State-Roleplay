@@ -759,14 +759,16 @@ purchase_ticket = "purchase"                 # the ticket category opened by the
 
 # ---------------------------------------------------------------------------- verification
 [verification]
-# Which verification bot your members use. "dock" (default), "melonly", "bloxlink", "rover" or any other name:
-# the panel explains that bot's steps and the Check button confirms the member got the verified role.
-# "builtin" = the bot's own Roblox profile-code verification (no other bot needed).
-provider = "dock"
-provider_name = "Dock"
-provider_url = ""                            # optional: a link for an "Open Dock" button (the bot's website / invite)
-provider_command = "/verify"                 # the command members run from that bot
-# provider_steps = """**1.** ..."""          # optional: your own steps ({provider} {command} {channel} are filled in)
+# Verification systems members can pick from (as buttons), in order:
+#   "bloxlink", "rover", "melonly", "dock", "builtin" (the bot's own Roblox-code check, no other bot needed)
+providers = ["bloxlink", "rover", "melonly", "dock", "builtin"]
+# Automatic verification: on join, when another bot gives the verified role, and on Begin / Check.
+# For Bloxlink and RoVer put their free API keys in .env (BLOXLINK_API_KEY, ROVER_API_KEY) so already-linked members
+# are found instantly. Melonly / Dock are detected when they give the verified role.
+auto_on_join = true
+dm_on_auto = true                            # DM "you were verified automatically"
+# urls = { dock = "https://...", melonly = "https://melonly.xyz" }   # "Open <bot>" buttons (optional)
+# commands = { dock = "/verify" }                                    # the command each bot uses
 text = """
 At **California State Roleplay**, you verify your Roblox account to gain access to the rest of the server.
 Press **Begin Verification**, enter your Roblox username, put the code you are given in your Roblox profile's **About** section, then press **Check**.

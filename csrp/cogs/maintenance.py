@@ -125,6 +125,10 @@ class Maintenance(commands.Cog):
         voice_bits = [("PyNaCl", nacl_ok), ("ffmpeg", bool(ffmpeg_path())), ("edge-tts", edge_tts is not None)]
         missing_v = [n for n, ok_ in voice_bits if not ok_]
         out["Services"].append(f"{OK} Voice radio ready" if not missing_v else f"{WARN} Voice radio missing: {', '.join(missing_v)}")
+        import os
+        links = [n for n, k in (("Bloxlink", "BLOXLINK_API_KEY"), ("RoVer", "ROVER_API_KEY")) if os.environ.get(k, "").strip()]
+        out["Services"].append(f"{OK if links else WARN} Auto-verify keys: " + (", ".join(links) if links else
+                               "none — add BLOXLINK_API_KEY / ROVER_API_KEY to .env to auto-verify linked members"))
         custom = sum(1 for v in ui.EMOJIS.values() if str(v).startswith("<"))
         out["Services"].append(f"{OK if custom else WARN} {custom} custom emojis loaded" + ("" if custom else " — run `/setup emojis`"))
         db_path = Path(self.bot.db.conn.execute("PRAGMA database_list").fetchone()[2])

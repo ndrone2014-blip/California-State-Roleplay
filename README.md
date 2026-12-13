@@ -19,7 +19,7 @@ An all-in-one ER:LC bot built for **one server: California State Roleplay**. Eve
 | 🏛️ **Departments** | Professional profiles for LAPD, CHP, LAFD, Caltrans and Communications: overview, motto, divisions, chain of command, requirements, and an **Apply** button that starts the DM application. |
 | 🎫 **Tickets** | 9 categories (General, Player Report, Staff Report, Ban Appeal, Department, Partnerships, Purchases, Bot Issue, Management), each with its own questions and handler role. **Urgency** (Low / Normal / High / Urgent, shown in the channel name; Urgent pings management), **Claim / Unclaim**, **Request close** (the other side confirms, auto-closes after 24 h with no answer), **Close** with reason, transcript file in the log, DM summary with a **1–5 star rating**, `/ticket stats`. |
 | 🛒 **Marketplace** | Pricing and TOS buttons, Purchase opens a ticket. |
-| ✅ **Verification** | **Dock** mode (default, or Melonly / Bloxlink / any bot): the panel explains Melonly verification step by step, links to Melonly and a **Check** button confirms the verified role. Built-in Roblox profile-code verification is still there (`provider = "builtin"`). |
+| ✅ **Verification** | Members pick **Bloxlink, RoVer, Melonly, Dock** or the built-in **Roblox code** check. **Automatic verification:** members already linked with Bloxlink/RoVer (API keys in .env), verified here before, or given the verified role by another bot are verified instantly — on join, on Begin Verification, or with `/setup verify-sync` for everyone. `/verify-me`, `/whois`, `/unverify`. |
 | 📜 **Regulations** | Long, detailed rules in sections: **ER:LC Rules (40+ rules), Discord Rules, Discord TOS, Roblox TOS, Department Guidelines, Staff Rules, Partnership Rules, Punishment Guide**. They open privately with **Previous / Next** pages. A separate **Staff Rules** panel for the staff channel. |
 | 🌴 **Custom emojis** | 54 clean, background-free CSRP emojis plus **3 animated** ones (green/red session circles, siren) (logo, siren, police, fire, EMS, palm, star, money…) used across every panel. The bot uploads them itself on start-up as *application emojis* (no server slots used). `/setup emojis` also adds them to your server for members. Preview: `assets/emoji_sheet.png`. |
 | ℹ️ **Information & dashboard** | Dashboard with **why we made the server**, what we offer, live server info (members, boosts, players in game, code **CALRPX**) and quick links. Information panel with channel links and Self-Roles. |
@@ -81,6 +81,8 @@ All commands: `/help` in Discord.
 
 ### 3. Configure in Discord
 **Fastest:** run `/setup auto` — it matches your channel names (`verify`, `sessions`, `staff-app-results`, `booster-perks`, `partner-ads`, `staff-shifts`…) and fills every channel that says *not set*. Then `/logs setup` for the log channels and `/panel send-all`.
+
+Auto-verify members already linked with Bloxlink or RoVer: put `BLOXLINK_API_KEY` / `ROVER_API_KEY` in `.env`, then run `/setup verify-sync` once.
 
 Set single channels with `/setup channel` and roles with `/setup role`. Check everything with `/setup view`. `/roast-status` tests the AI keys.
 

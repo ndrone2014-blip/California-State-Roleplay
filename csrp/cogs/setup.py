@@ -131,6 +131,17 @@ class Setup(commands.GroupCog, group_name="setup", group_description="Configure 
         await self.bot.wait_until_ready()
         await asyncio.sleep(30)
 
+    @app_commands.command(name="verify-sync", description="Verify everyone who is linked with Bloxlink/RoVer or already has the verified role")
+    async def verify_sync(self, interaction: discord.Interaction):
+        cog = self.bot.get_cog("Verification")
+        if cog is None:
+            return await ui.respond_text(interaction, "Verification is off", ok=False)
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        checked, done = await cog.sync_all()
+        await ui.respond_text(interaction, "Verification sync done", f"Checked **{checked}** unverified member(s), verified **{done}**."
+                              + ("\n-# Add `BLOXLINK_API_KEY` / `ROVER_API_KEY` to .env to find more links." if done < checked else ""),
+                              ok=True)
+
     @app_commands.command(name="theme", description="Holiday banners: automatic by date, off, or force one")
     @app_commands.choices(theme=[app_commands.Choice(name=n, value=v) for v, n in (
         ("auto", "Automatic (by date)"), ("off", "Off (normal banners)"), ("christmas", "Christmas"), ("newyear", "New Year"),
