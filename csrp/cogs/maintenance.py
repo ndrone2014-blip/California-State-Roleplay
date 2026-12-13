@@ -44,7 +44,7 @@ class Maintenance(commands.Cog):
     # ================================================================ doctor
     async def checks(self) -> dict[str, list[str]]:
         g = self.bot.guild
-        out: dict[str, list[str]] = {"Server": [], "Permissions": [], "Channels": [], "Roles": [], "Services": []}
+        out: dict[str, list[str]] = {"Server": [], "Permissions": [], "Channels": [], "Roles": [], "Services": [], "Tips": []}
         if g is None:
             out["Server"].append(f"{BAD} The bot isn't in any server.")
             return out
@@ -131,6 +131,17 @@ class Maintenance(commands.Cog):
                                "none — add BLOXLINK_API_KEY / ROVER_API_KEY to .env to auto-verify linked members"))
         custom = sum(1 for v in ui.EMOJIS.values() if str(v).startswith("<"))
         out["Services"].append(f"{OK if custom else WARN} {custom} custom emojis loaded" + ("" if custom else " — run `/setup emojis`"))
+        # panels that were never posted (or whose message/channel is gone)
+        unposted = []
+        for name, (ckey, _, label) in self.bot.panels.items():
+            ref = await self.bot.db.get(f"panel:{name}")
+            if not ref or g.get_channel(int(ref[0])) is None:
+                unposted.append(name)
+        if unposted:
+            out.setdefault("Tips", []).append(f"{WARN} Panels not posted yet: " + ", ".join(f"`{n}`" for n in unposted[:30])
+                                              + "\n-# Post one with `/panel send`, or all with `/panel send-all`.")
+        if not await self.bot.db.get("channel:honeypot"):
+            out.setdefault("Tips", []).append(f"{WARN} No honeypot yet — `/setup honeypot` catches spam bots and hacked accounts.")
         db_path = Path(self.bot.db.conn.execute("PRAGMA database_list").fetchone()[2])
         size = db_path.stat().st_size / 1024 if db_path.exists() else 0
         last = await self.bot.db.get("backup:last", 0)

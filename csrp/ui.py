@@ -36,8 +36,29 @@ FALLBACK = {
 }
 
 
+THEME_EMOJI_TAG = {"christmas": "xmas", "newyear": "xmas", "halloween": "spooky"}
+_theme_cache: list = [0.0, None]
+
+
+def _emoji_theme_tag() -> Optional[str]:
+    import time as _t
+    if _t.time() - _theme_cache[0] > 60:
+        try:
+            _theme_cache[1] = THEME_EMOJI_TAG.get(current_theme() or "")
+        except Exception:   # noqa: BLE001
+            _theme_cache[1] = None
+        _theme_cache[0] = _t.time()
+    return _theme_cache[1]
+
+
 def e(name: str) -> str:
-    """Custom emoji by name (falls back to a normal emoji until the custom ones are uploaded)."""
+    """Custom emoji by name (falls back to a normal emoji until the custom ones are uploaded).
+    During Christmas / Halloween the emojis with a holiday hat are used when they exist."""
+    tag = _emoji_theme_tag()
+    if tag:
+        themed = EMOJIS.get(f"{name}_{tag}")
+        if themed and str(themed).startswith("<"):
+            return themed
     return EMOJIS.get(name) or FALLBACK.get(name, "")
 
 

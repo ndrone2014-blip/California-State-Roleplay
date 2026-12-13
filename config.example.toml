@@ -1021,6 +1021,9 @@ kick_new_accounts = true                     # ... are kicked (with a DM). false
 enabled = true
 action = "softban"                           # softban (ban + unban: deletes their spam, can rejoin) · ban · kick · timeout
 timeout_hours = 24                           # for action = "timeout"
+link_spam = true                             # also catch the same link / message posted in several channels at once
+spam_channels = 3                            # ... in this many different channels
+spam_seconds = 15                            # ... within this many seconds
 
 [alts]
 enabled = true
