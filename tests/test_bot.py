@@ -263,6 +263,15 @@ class ConsistencyTests(unittest.TestCase):
         finally:
             themes.CACHE = old
 
+    def test_honeypot_assets_and_hidden_providers(self):
+        self.assertIn("honeypot", BANNERS)
+        self.assertIn("honeypot_hit", BANNERS)
+        for name in ("honeypot", "bee", "notype"):
+            self.assertIn(name, EMOJIS)
+        src = (ROOT / "csrp" / "cogs" / "verification.py").read_text(encoding="utf-8")
+        self.assertIn('NEEDS_KEY = {"bloxlink": "BLOXLINK_API_KEY", "rover": "ROVER_API_KEY"}', src)
+        self.assertEqual(CONFIG["honeypot"]["action"], "softban")
+
     def test_python_syntax(self):
         for path, code in CODE.items():
             ast.parse(code, filename=str(path))

@@ -33,6 +33,9 @@ from ..settings import cfg
 log = logging.getLogger(__name__)
 WORDS = ["palm", "bear", "coast", "sunset", "golden", "pacific", "valley", "sierra", "harbor", "canyon", "mesa", "redwood"]
 
+# These only show up as choices once their API key is in .env (they need setting up first)
+NEEDS_KEY = {"bloxlink": "BLOXLINK_API_KEY", "rover": "ROVER_API_KEY"}
+
 # key -> (name, website, command members run, emoji)
 PROVIDERS = {
     "bloxlink": ("Bloxlink", "https://blox.link", "/verify", "csrp:link"),
@@ -73,9 +76,16 @@ class Verification(commands.Cog):
         out = []
         for p in lst:
             p = str(p).lower()
-            if p not in out:
-                out.append(p)
+            if p in out:
+                continue
+            if p in NEEDS_KEY and not os.environ.get(NEEDS_KEY[p], "").strip():
+                continue          # not set up yet: hidden until its API key is added
+            out.append(p)
         return out or ["builtin"]
+
+    @staticmethod
+    def configured(key: str) -> bool:
+        return key not in NEEDS_KEY or bool(os.environ.get(NEEDS_KEY[key], "").strip())
 
     @staticmethod
     def info(key: str) -> tuple[str, str, str, str]:
@@ -102,10 +112,11 @@ class Verification(commands.Cog):
                    + "Verifying links your Roblox account to your Discord so we know who is who in game and keeps alts and "
                    "ban evaders out.")
         p.sep()
-        p.text(f"### {ui.e('info')} Already verified somewhere else?\n"
-               f"{ui.e('check')} If you've verified with Bloxlink or RoVer before, you're usually verified **automatically** "
-               "when you press the button.\n"
-               f"{ui.e('people')} Your nickname is synced to your Roblox username.")
+        auto = [self.info(k)[0] for k in NEEDS_KEY if k in self.enabled()]
+        p.text(f"### {ui.e('info')} Good to know\n"
+               + (f"{ui.e('check')} Linked with {' or '.join(auto)} before? You're verified **automatically** when you press the button.\n"
+                  if auto else f"{ui.e('check')} Verified here before? You're verified **automatically** when you press the button.\n")
+               + f"{ui.e('people')} Your nickname is synced to your Roblox username.")
         p.sep()
         p.text("To verify, click **Begin Verification** and pick a method:")
         p.buttons(ui.button("Begin Verification", ui.cid("verify", "begin"), style=discord.ButtonStyle.secondary, emoji="csrp:check"))

@@ -78,6 +78,7 @@ AUTO_CHANNELS: dict[str, list[str]] = {
     "warrants": ["warrants", "warrant"],
     "court": ["court", "courthouse", "court-cases"],
     "businesses": ["businesses", "business", "business-directory"],
+    "honeypot": ["honeypot", "do-not-type", "dont-type", "do-not-talk", "trap"],
 }
 
 
@@ -141,6 +142,30 @@ class Setup(commands.GroupCog, group_name="setup", group_description="Configure 
         await ui.respond_text(interaction, "Verification sync done", f"Checked **{checked}** unverified member(s), verified **{done}**."
                               + ("\n-# Add `BLOXLINK_API_KEY` / `ROVER_API_KEY` to .env to find more links." if done < checked else ""),
                               ok=True)
+
+    @app_commands.command(name="honeypot", description="Create the honeypot trap channel and post its warning")
+    async def honeypot(self, interaction: discord.Interaction, existing_channel: Optional[discord.TextChannel] = None):
+        g = interaction.guild
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        ch = existing_channel
+        if ch is None:
+            try:
+                ch = await g.create_text_channel("🍯・do-not-type", position=0, reason="Honeypot trap channel",
+                                                 topic="Trap for spam bots and hacked accounts. Do NOT type here.",
+                                                 overwrites={g.me: discord.PermissionOverwrite(view_channel=True, send_messages=True,
+                                                                                              manage_messages=True)})
+            except discord.Forbidden:
+                return await ui.respond_text(interaction, "Missing permission", "I need **Manage Channels**.", ok=False)
+        await self.bot.db.set("channel:honeypot", ch.id)
+        try:
+            await self.bot.send_panel("honeypot", ch)
+        except Exception:   # noqa: BLE001
+            pass
+        me = g.me.guild_permissions
+        warn = "" if (me.ban_members or me.administrator) else "\n⚠️ Give me **Ban Members** so I can remove spammers."
+        await ui.respond_text(interaction, "Honeypot ready", f"{ch.mention} is the trap. Anyone who isn't staff and types there is "
+                              f"removed automatically (`[honeypot] action` in config.toml: softban / ban / kick / timeout).{warn}\n"
+                              "-# Keep it visible to everyone near the top: bots post in the first channels they see.", ok=True)
 
     @app_commands.command(name="theme", description="Holiday banners: automatic by date, off, or force one")
     @app_commands.choices(theme=[app_commands.Choice(name=n, value=v) for v, n in (

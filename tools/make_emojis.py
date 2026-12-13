@@ -547,6 +547,47 @@ def i_handshake():
     return i_partner()
 
 
+HONEY = (245, 170, 30, 255)
+HONEY_DARK = (200, 120, 10, 255)
+
+
+def i_honeypot():
+    img, d = badge()
+    d.rounded_rectangle((120, 150, 392, 440), radius=70, fill=HONEY)              # jar of honey
+    d.rounded_rectangle((150, 190, 362, 420), radius=55, fill=(255, 200, 70, 255))
+    d.rounded_rectangle((140, 100, 372, 160), radius=18, fill=(150, 95, 50, 255))    # lid
+    d.rectangle((140, 140, 372, 160), fill=(120, 75, 40, 255))
+    for x, h in ((180, 70), (250, 110), (320, 60)):                                  # drips
+        d.rounded_rectangle((x - 14, 150, x + 14, 150 + h), radius=14, fill=HONEY_DARK)
+    d.rounded_rectangle((190, 270, 322, 350), radius=14, fill=(255, 245, 220, 255))  # label
+    text(d, (256, 312), "!", 90, fill=RED)
+    return img
+
+
+def i_bee():
+    img, d = badge()
+    d.ellipse((150, 120, 290, 240), fill=(230, 240, 255, 230))                       # wings
+    d.ellipse((240, 110, 380, 230), fill=(230, 240, 255, 230))
+    d.ellipse((110, 200, 400, 400), fill=GOLD)                                       # body
+    for x in (190, 255, 320):
+        d.rectangle((x - 18, 205, x + 18, 395), fill=(30, 30, 34, 255))
+    d.ellipse((110, 200, 400, 400), outline=(30, 30, 34, 255), width=10)
+    d.polygon([(400, 300), (450, 290), (400, 320)], fill=(30, 30, 34, 255))          # stinger
+    d.ellipse((70, 255, 150, 335), fill=(30, 30, 34, 255))                           # head
+    return img
+
+
+def i_notype():
+    img, d = badge()
+    d.rounded_rectangle((90, 150, 422, 360), radius=40, fill=WHITE)                  # speech bubble
+    d.polygon([(150, 350), (150, 430), (230, 355)], fill=WHITE)
+    for x in (180, 256, 332):
+        d.ellipse((x - 22, 233, x + 22, 277), fill=(30, 30, 34, 255))
+    d.ellipse((60, 60, 452, 452), outline=RED, width=36)
+    d.line([(130, 130), (382, 382)], fill=RED, width=40)
+    return img
+
+
 # ---------------------------------------------------------------- animated (GIF)
 def pulse_frames(color) -> list[Image.Image]:
     frames = []
@@ -641,7 +682,7 @@ ICONS = {
     "dot": lambda: i_dot((200, 200, 205, 255)), "code": lambda: i_dot_text("10", BLUE),
     "calendar": i_calendar, "boost": i_boost, "welcome": i_welcome, "goodbye": i_goodbye, "stopwatch": i_stopwatch,
     "swat": i_swat, "speed": i_speed, "target": i_target, "noping": i_noping, "members": i_members, "partner": i_partner,
-    "trophy": i_trophy, "log": i_log,
+    "trophy": i_trophy, "log": i_log, "honeypot": i_honeypot, "bee": i_bee, "notype": i_notype,
 }
 
 

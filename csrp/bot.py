@@ -24,7 +24,7 @@ COGS = [
     "welcome", "help", "regulations", "roleplay", "staff", "giveaways", "suggestions", "departments",
     "logs", "antiping", "boosters", "events", "partnerships", "rpinfo", "voice", "news",
     "erlc_events", "maintenance", "appeals", "staff_tools", "community",
-    "security", "session_tools", "rp_tools",
+    "security", "session_tools", "rp_tools", "honeypot",
 ]
 
 # Channel and role keys used by /setup. key -> description
@@ -92,6 +92,7 @@ CHANNEL_KEYS = {
     "warrants": "Warrants issued / served (falls back to the dispatch board)",
     "court": "Court cases (judges take cases, verdicts)",
     "businesses": "Business directory panel",
+    "honeypot": "Honeypot trap channel: anyone who types there is removed (/setup honeypot)",
 }
 ROLE_KEYS = {
     "verified": "Given after Roblox verification",

@@ -31,6 +31,7 @@ FALLBACK = {
     "game": "🎮", "dot": "•", "code": "🔟",
     "calendar": "📅", "boost": "💎", "welcome": "👋", "goodbye": "🚪", "stopwatch": "⏱️", "swat": "🛡️", "speed": "🏎️",
     "target": "🎯", "noping": "🔕", "members": "👥", "partner": "🤝", "trophy": "🏆", "log": "🗂️",
+    "honeypot": "🍯", "bee": "🐝", "notype": "🚫",
     "live": "🟢", "offair": "🔴", "siren_live": "🚨",
 }
 

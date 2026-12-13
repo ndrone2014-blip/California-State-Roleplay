@@ -761,6 +761,7 @@ purchase_ticket = "purchase"                 # the ticket category opened by the
 [verification]
 # Verification systems members can pick from (as buttons), in order:
 #   "bloxlink", "rover", "melonly", "dock", "builtin" (the bot's own Roblox-code check, no other bot needed)
+# Bloxlink and RoVer stay hidden until their API key is in .env (BLOXLINK_API_KEY / ROVER_API_KEY).
 providers = ["bloxlink", "rover", "melonly", "dock", "builtin"]
 # Automatic verification: on join, when another bot gives the verified role, and on Begin / Check.
 # For Bloxlink and RoVer put their free API keys in .env (BLOXLINK_API_KEY, ROVER_API_KEY) so already-linked members
@@ -1015,6 +1016,11 @@ seconds = 60                                 # ... within this many seconds = ra
 lock_minutes = 10                            # raid mode lasts this long after the last join
 min_account_days = 7                         # during a raid, accounts younger than this ...
 kick_new_accounts = true                     # ... are kicked (with a DM). false = only flagged
+
+[honeypot]
+enabled = true
+action = "softban"                           # softban (ban + unban: deletes their spam, can rejoin) · ban · kick · timeout
+timeout_hours = 24                           # for action = "timeout"
 
 [alts]
 enabled = true
