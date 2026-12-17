@@ -13,18 +13,25 @@ from csrp import livemap  # noqa: E402
 
 
 class LiveMapTests(unittest.TestCase):
-    def test_shrink_matches_pillow(self):
-        img = Image.effect_mandelbrot((403, 397), (-2, -1.2, 1, 1.2), 60).convert("RGB")
-        with tempfile.TemporaryDirectory() as d:
+    def test_prepare_map_tiles_and_overview(self):
+        from PIL import ImageDraw, ImageStat
+        img = Image.linear_gradient("L").resize((640, 640)).convert("RGB")
+        d = ImageDraw.Draw(img)
+        for i in range(0, 640, 40):
+            d.line((i, 0, i, 640), fill=(200, 40, 40), width=3)
+        d.ellipse((200, 200, 420, 420), fill=(30, 160, 60))
+        with tempfile.TemporaryDirectory() as tmp:
             for mode in ("RGB", "RGBA", "P"):
-                src, dst = Path(d) / f"m-{mode}.png", Path(d) / f"m-{mode}-small.png"
+                src, out = Path(tmp) / f"m-{mode}.png", Path(tmp) / f"out-{mode}"
                 (img.convert(mode) if mode != "P" else img.convert("P", palette=Image.ADAPTIVE)).save(src)
-                size = livemap.shrink_png(src, dst, factor=3, rows_per_strip=30)
-                ref = Image.open(src).convert("RGB").reduce(3)
-                got = Image.open(dst).convert("RGB")
-                self.assertEqual(size, ref.size)
-                body = (0, 0, ref.width, (img.height // 30) * 30 // 3)   # whole strips (the last partial strip is resampled)
-                self.assertIsNone(ImageChops.difference(ref.crop(body), got.crop(body)).getbbox(), mode)
+                self.assertEqual(livemap.prepare_map(src, out, factor=3, tiles=5, rows_per_strip=30), (640, 640))
+                source = livemap.MapSource(out)
+                ref = Image.open(src).convert("RGB")
+                for box in ((100, 120, 400, 420), (0, 0, 640, 640)):
+                    got = source.view(box, 300)
+                    want = ref.crop(box).resize((300, 300), Image.LANCZOS)
+                    diff = max(ImageStat.Stat(ImageChops.difference(got, want)).mean)
+                    self.assertLess(diff, 6, (mode, box, diff))
 
     def test_coordinates(self):
         self.assertEqual(livemap.to_pixels(0, 0, 1000), (500.0, 500.0))
@@ -44,7 +51,7 @@ class LiveMapTests(unittest.TestCase):
         players = [{"x": 100, "z": -50, "team": "Police", "label": "1A-12", "staff": True, "wanted": 0},
                    {"x": -300, "z": 200, "team": "Civilian", "label": "bob", "staff": False, "wanted": 3},
                    {"x": None, "z": None, "team": "Fire", "label": "E-4"}]
-        out = livemap.render(Image.new("RGB", (900, 900), (60, 80, 60)), players)
+        out = livemap.render(None, players, out_width=600)
         img = Image.open(io.BytesIO(out.getvalue()))
         self.assertGreater(img.height, img.width)       # map + legend underneath
 

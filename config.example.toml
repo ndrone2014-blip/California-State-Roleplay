@@ -992,7 +992,7 @@ text = """
 """
 
 # ---------------------------------------------------------------------------- live map (dashboard "Live Map" button)
-# Uses the official ER:LC map (downloaded once from api.erlc.gg and shrunk so it fits small hosts).
+# Uses the official ER:LC map in full quality (downloaded once from api.erlc.gg, stored as tiles in data/maps — about 20 MB).
 [map]
 who_can_see = "everyone"                     # everyone / verified / staff
 hide_civilians = false                       # true: only Police, Sheriff, Fire and DOT are drawn
@@ -1126,6 +1126,36 @@ post_hour = 9                                # server time (events.utc_offset_ho
 gift = 1000                                  # money added to their wallet (0 = none)
 
 # ---------------------------------------------------------------------------- safety
+# ---------------------------------------------------------------------------- AutoGuard (scam links, spam, anti-nuke)
+# Staff, members with Manage Messages and bots are never filtered. Alerts go to the security log (/logs setup).
+[guard]
+enabled = true
+scam_action = "timeout"                      # timeout / softban (kick + delete their last hour) / kick / ban
+scam_timeout_minutes = 1440                  # 24 hours (hacked accounts usually spam for a while)
+block_invites = true                         # invite links to other Discord servers
+invite_channels = ["partnerships", "partner_ads"]   # channel keys where invites ARE allowed
+allowed_invites = []                         # extra invite codes that are fine
+allowed_domains = []                         # extra sites that are always fine, e.g. ["yourwebsite.com"]
+bad_files_are_scams = true                   # .exe / .scr / .bat / .apk … count as scams (else just deleted)
+max_mentions = 6                             # pinging this many people/roles in one message = spam
+flood_messages = 6                           # this many messages…
+flood_seconds = 7                            # …in this many seconds = spam
+repeat_messages = 4                          # the same message this many times in 30 s = spam
+spam_timeout_minutes = 10
+strikes_for_timeout = 3                      # blocked messages in an hour before a timeout
+message_raid_accounts = 5                    # brand-new accounts posting within 20 s = message raid
+raise_verification = true                    # raise the verification level to High during a raid (restored after)
+auto_lockdown = false                        # also lock every public channel automatically during a raid
+anti_nuke = true                             # strip roles from anyone mass-deleting channels/roles or mass-banning
+kick_unapproved_bots = false                 # kick bots that weren't added by an owner
+trusted_ids = []                             # Discord IDs anti-nuke never touches (owners are always trusted)
+phishing_lists = ["https://raw.githubusercontent.com/nikolaischunk/discord-phishing-links/main/domain-list.json"]
+
+[logs]
+keep_deleted_images = true                   # keep a copy of posted images for 24 h so deleted ones can be shown
+max_image_kb = 2048
+image_cache_mb = 40
+
 [raid]
 enabled = true
 joins = 8                                    # this many joins ...

@@ -105,17 +105,19 @@ class ERLCPlus(commands.Cog):
         return f"{style}_{'postals' if cfg('map', 'postals', default=True) else 'blank'}"
 
     async def map_file(self) -> Optional[Path]:
-        """The shrunk official map (downloaded and shrunk once, then cached in data/maps)."""
+        """Folder with the official map, full quality (downloaded once, stored as tiles + overview in data/maps)."""
         variant = self.map_variant()
-        dst = MAPS / f"{variant}.jpg"
-        if dst.exists():
+        dst = MAPS / f"{variant}-hq"
+        if (dst / "info.txt").exists():
             return dst
         if time.time() - self.map_failed_at < 600:
             return None
         async with self.map_lock:
-            if dst.exists():
+            if (dst / "info.txt").exists():
                 return dst
             MAPS.mkdir(parents=True, exist_ok=True)
+            for old in MAPS.glob("*.jpg"):          # maps cached by older versions of the bot
+                old.unlink(missing_ok=True)
             tmp = MAPS / "download.png"
             url = f"https://api.erlc.gg/maps/{variant}.png"
             session = self.bot.http_session
@@ -128,7 +130,7 @@ class ERLCPlus(commands.Cog):
                     with open(tmp, "wb") as f:
                         async for chunk in r.content.iter_chunked(1 << 16):
                             f.write(chunk)
-                await asyncio.to_thread(livemap.shrink_png, tmp, dst, 3)
+                await asyncio.to_thread(livemap.prepare_map, tmp, dst)
                 log.info("Live map cached: %s", dst.name)
             except (aiohttp.ClientError, asyncio.TimeoutError, ValueError, OSError) as e:
                 log.warning("Map download failed: %s", e)
@@ -136,7 +138,7 @@ class ERLCPlus(commands.Cog):
                 return None
             finally:
                 tmp.unlink(missing_ok=True)
-        return dst if dst.exists() else None
+        return dst if (dst / "info.txt").exists() else None
 
     async def can_see_map(self, member) -> bool:
         who = str(cfg("map", "who_can_see", default="everyone")).lower()
@@ -166,9 +168,8 @@ class ERLCPlus(commands.Cog):
         shown = [x for x in players if not (hide_civ and livemap.team_key(x["team"]) == "civilian")]
 
         def draw():
-            from PIL import Image
-            img = Image.open(path) if path else None
-            return livemap.render(img, shown, units_per_pixel=float(cfg("map", "units_per_pixel", default=1.0)),
+            source = livemap.MapSource(path) if path else None
+            return livemap.render(source, shown, units_per_pixel=float(cfg("map", "units_per_pixel", default=1.0)),
                                   offset=(float(cfg("map", "offset_x", default=0)), float(cfg("map", "offset_z", default=0))),
                                   zoom=zoom, title=f"{ui.brand()} · Live Map")
         img = await asyncio.to_thread(draw)

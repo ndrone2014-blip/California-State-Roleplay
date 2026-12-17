@@ -32,7 +32,7 @@ CATEGORIES: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
     "support": ("🎫", "Support & Applications", "Tickets, applications and ban appeals",
                 ("tickets", "applications", "appeals")),
     "staff": ("🛡️", "Staff & Moderation", "Moderation, shifts, LOA, rosters, trainings and security",
-              ("moderation", "staff", "staff_tools", "shifts", "logs", "antiping", "security", "honeypot")),
+              ("moderation", "staff", "staff_tools", "shifts", "logs", "antiping", "security", "honeypot", "guard")),
     "admin": ("⚙️", "Admin & Setup", "Setting the bot up, panels, backups and health checks",
               ("setup", "maintenance")),
 }

@@ -24,7 +24,7 @@ COGS = [
     "welcome", "help", "regulations", "roleplay", "staff", "giveaways", "suggestions", "departments",
     "logs", "antiping", "boosters", "events", "partnerships", "rpinfo", "voice", "news",
     "erlc_events", "maintenance", "appeals", "staff_tools", "community",
-    "security", "session_tools", "rp_tools", "honeypot", "life", "erlc_plus", "crews",
+    "security", "session_tools", "rp_tools", "honeypot", "life", "erlc_plus", "crews", "guard",
 ]
 
 # Channel and role keys used by /setup. key -> description

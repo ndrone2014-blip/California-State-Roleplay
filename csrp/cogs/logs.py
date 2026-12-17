@@ -3,18 +3,23 @@ routes every event to its own channel: messages, members, roles, channels, moder
 tickets, applications, sessions, shifts and the bot itself."""
 from __future__ import annotations
 
+import asyncio
 import datetime
 import io
 import logging
+import re
 import time
 from typing import Optional
 
 import discord
 from discord import app_commands
-from discord.ext import commands
+from discord.ext import commands, tasks
 
 from .. import ui
 from ..bot import CSRPBot, management_only
+from ..settings import ROOT, cfg
+
+IMAGE_CACHE = ROOT / "data" / "deleted_images"
 
 log = logging.getLogger(__name__)
 
@@ -34,6 +39,9 @@ LOG_TYPES: dict[str, tuple[str, str]] = {
     "sessions": ("session-logs", "Session start-ups, shutdowns, votes"),
     "shifts": ("shift-logs", "Staff clock in / out"),
     "bot": ("bot-logs", "Verification, economy admin, partnerships, events and other bot actions"),
+    "security": ("security-logs", "Scam links, spam, raids, lockdowns, anti-nuke, bots added, admin permissions"),
+    "integrations": ("integration-logs", "Webhooks, bots and apps added or removed, AutoMod actions"),
+    "threads": ("thread-logs", "Threads and forum posts created, archived or deleted"),
 }
 # existing /setup channel keys that are filled in by /logs setup (if they are still empty)
 LEGACY = {"mod_logs": "moderation", "ticket_logs": "tickets", "session_logs": "sessions", "shift_logs": "shifts",
@@ -59,6 +67,50 @@ class ServerLogs(commands.Cog):
     def __init__(self, bot: CSRPBot):
         self.bot = bot
         self.invites: dict[str, int] = {}
+        self.cleanup.start()
+
+    def cog_unload(self) -> None:
+        self.cleanup.cancel()
+
+    # ---------------------------------------------------------------- keeping deleted images
+    # Discord removes a deleted message's pictures, so small images are copied when they're posted and kept for a day.
+    @commands.Cog.listener("on_message")
+    async def keep_images(self, message: discord.Message) -> None:
+        if (not message.attachments or message.author.bot or not self.mine(message.guild)
+                or not cfg("logs", "keep_deleted_images", default=True)):
+            return
+        max_kb = int(cfg("logs", "max_image_kb", default=2048))
+        for i, a in enumerate(message.attachments[:4]):
+            if not (a.content_type or "").startswith("image/") or a.size > max_kb * 1024:
+                continue
+            try:
+                data = await a.read()
+            except discord.HTTPException:
+                continue
+            IMAGE_CACHE.mkdir(parents=True, exist_ok=True)
+            safe = re.sub(r"[^\w.-]", "_", a.filename)[-60:]
+            await asyncio.to_thread((IMAGE_CACHE / f"{message.id}_{i}_{safe}").write_bytes, data)
+
+    def kept_images(self, message_id: int) -> list[discord.File]:
+        if not IMAGE_CACHE.exists():
+            return []
+        out = []
+        for path in sorted(IMAGE_CACHE.glob(f"{message_id}_*")):
+            out.append(discord.File(path, filename=path.name.split("_", 2)[-1]))
+        return out[:4]
+
+    @tasks.loop(minutes=30)
+    async def cleanup(self) -> None:
+        """Delete kept images after 24 hours and keep the folder under [logs] image_cache_mb."""
+        if not IMAGE_CACHE.exists():
+            return
+        files = sorted(IMAGE_CACHE.iterdir(), key=lambda p: p.stat().st_mtime)
+        cap = int(cfg("logs", "image_cache_mb", default=40)) * 1024 * 1024
+        total = sum(p.stat().st_size for p in files)
+        for p in files:
+            if time.time() - p.stat().st_mtime > 86400 or total > cap:
+                total -= p.stat().st_size
+                p.unlink(missing_ok=True)
 
     # ---------------------------------------------------------------- sending
     async def channel_for(self, kind: str):
@@ -69,7 +121,10 @@ class ServerLogs(commands.Cog):
         if channel is None:
             return
         for f in files or []:
-            panel.file(f)
+            if f.filename.lower().endswith((".png", ".jpg", ".jpeg", ".gif", ".webp")):
+                panel.image(f)
+            else:
+                panel.file(f)
         try:
             view, fs = panel.build()
             await channel.send(view=view, files=fs, allowed_mentions=discord.AllowedMentions.none())
@@ -269,6 +324,9 @@ class ServerLogs(commands.Cog):
         g = self.bot.guild
         if g is None or g.get_member(after.id) is None:
             return
+        if before.avatar != after.avatar:
+            await self.send("names", self.entry(f"{ui.e('people')} Avatar changed", BLUE, [f"**User:** {after.mention} · `{after.id}`"],
+                                                after.display_avatar.url))
         if before.name != after.name or before.global_name != after.global_name:
             await self.send("names", self.entry(f"{ui.e('people')} Username changed", BLUE, [
                 f"**User:** {after.mention} · `{after.id}`", f"**Before:** `{before.name}` ({before.global_name or '-'})",
@@ -298,11 +356,26 @@ class ServerLogs(commands.Cog):
             return
         if message.channel.id in {await self.bot.channel_id(f"log_{k}") for k in LOG_TYPES}:
             return
-        att = "\n".join(f"[{a.filename}]({a.url})" for a in message.attachments[:5])
+        att = "\n".join(f"`{a.filename}`" for a in message.attachments[:5])
+        by = None
+        try:   # deleted by a moderator? (deleting your own message isn't in the audit log)
+            async for e in message.guild.audit_logs(limit=5, action=discord.AuditLogAction.message_delete):
+                if (getattr(e.target, "id", None) == message.author.id and getattr(e.extra, "channel", None)
+                        and e.extra.channel.id == message.channel.id
+                        and (discord.utils.utcnow() - e.created_at).total_seconds() < 20):
+                    by = e.user
+                    break
+        except discord.HTTPException:
+            pass
+        reply = ""
+        if message.reference and isinstance(message.reference.resolved, discord.Message):
+            reply = f"**Replying to:** {message.reference.resolved.author.mention}"
+        files = self.kept_images(message.id)
         await self.send("messages", self.entry(f"{ui.e('cross')} Message deleted", RED, [
             f"**Author:** {who(message.author)}", f"**Channel:** {message.channel.mention}",
-            f"**Sent:** <t:{int(message.created_at.timestamp())}:R>", f"**Content:**\n{ui.quote(cut(message.content))}",
-            f"**Attachments:**\n{att}" if att else ""]))
+            f"**Deleted by:** {by.mention + ' (moderator)' if by else 'the author or a bot'}",
+            f"**Sent:** <t:{int(message.created_at.timestamp())}:R>", reply, f"**Content:**\n{ui.quote(cut(message.content))}",
+            f"**Attachments:** {att}" + (" — copies below" if files else "") if att else ""]), files)
 
     @commands.Cog.listener()
     async def on_bulk_message_delete(self, messages: list[discord.Message]) -> None:
@@ -350,7 +423,19 @@ class ServerLogs(commands.Cog):
         if getattr(before, "slowmode_delay", 0) != getattr(after, "slowmode_delay", 0):
             changes.append(f"**Slowmode:** {before.slowmode_delay}s → {after.slowmode_delay}s")
         if before.overwrites != after.overwrites:
-            changes.append("**Permissions changed**")
+            for target in set(before.overwrites) | set(after.overwrites):
+                b, a = before.overwrites.get(target), after.overwrites.get(target)
+                if b == a:
+                    continue
+                name = getattr(target, "mention", str(target))
+                bd, ad = dict(b or discord.PermissionOverwrite()), dict(a or discord.PermissionOverwrite())
+                diffs = []
+                for perm in sorted(set(bd) | set(ad)):
+                    if bd.get(perm) != ad.get(perm):
+                        sign = {True: "✅", False: "❌", None: "➖"}
+                        diffs.append(f"`{perm}` {sign[bd.get(perm)]}→{sign[ad.get(perm)]}")
+                if diffs:
+                    changes.append(f"**Permissions for {name}:** " + ", ".join(diffs[:12]))
         if changes:
             await self.send("channels", self.entry(f"{ui.e('rules')} Channel updated", AMBER, [f"**Channel:** {after.mention}", *changes]))
 
@@ -410,6 +495,70 @@ class ServerLogs(commands.Cog):
         if added or removed:
             await self.send("server", self.entry(f"{ui.e('star')} Emojis updated", BLUE, [
                 ("**Added:** " + " ".join(added)) if added else "", ("**Removed:** " + " ".join(removed)) if removed else ""]))
+
+    # ---------------------------------------------------------------- threads
+    @commands.Cog.listener()
+    async def on_thread_create(self, thread: discord.Thread) -> None:
+        if self.mine(thread.guild):
+            await self.send("threads", self.entry(f"{ui.e('check')} Thread created", GREEN, [
+                f"**Thread:** {thread.mention} (`{thread.name}`)", f"**In:** {thread.parent.mention if thread.parent else '?'}",
+                f"**By:** {f'<@{thread.owner_id}>' if thread.owner_id else '?'}"]))
+
+    @commands.Cog.listener()
+    async def on_thread_delete(self, thread: discord.Thread) -> None:
+        if self.mine(thread.guild):
+            await self.send("threads", self.entry(f"{ui.e('cross')} Thread deleted", RED, [
+                f"**Thread:** `{thread.name}`", f"**In:** {thread.parent.mention if thread.parent else '?'}"]))
+
+    @commands.Cog.listener()
+    async def on_thread_update(self, before: discord.Thread, after: discord.Thread) -> None:
+        if not self.mine(after.guild):
+            return
+        changes = []
+        if before.name != after.name:
+            changes.append(f"**Name:** `{before.name}` → `{after.name}`")
+        if before.archived != after.archived:
+            changes.append("**Archived**" if after.archived else "**Re-opened**")
+        if before.locked != after.locked:
+            changes.append("**Locked**" if after.locked else "**Unlocked**")
+        if changes:
+            await self.send("threads", self.entry(f"{ui.e('rules')} Thread updated", AMBER, [f"**Thread:** {after.mention}", *changes]))
+
+    # ---------------------------------------------------------------- webhooks, bots, apps, AutoMod
+    @commands.Cog.listener()
+    async def on_audit_log_entry_create(self, entry: discord.AuditLogEntry) -> None:
+        if not self.mine(entry.guild):
+            return
+        A = discord.AuditLogAction
+        names = {A.webhook_create: ("Webhook created", GREEN), A.webhook_delete: ("Webhook deleted", RED),
+                 A.webhook_update: ("Webhook edited", AMBER), A.bot_add: ("Bot added", AMBER),
+                 A.integration_create: ("App / integration added", AMBER), A.integration_delete: ("App / integration removed", RED),
+                 A.sticker_create: ("Sticker added", GREEN), A.sticker_delete: ("Sticker removed", RED),
+                 A.member_prune: ("Members pruned", RED), A.guild_update: (None, 0)}
+        if entry.action not in names or names[entry.action][0] is None:
+            return
+        title, colour = names[entry.action]
+        kind = "server" if entry.action in (A.sticker_create, A.sticker_delete, A.member_prune) else "integrations"
+        target = entry.target
+        tname = getattr(target, "name", None) or getattr(target, "mention", None) or str(target or "")
+        extra = ""
+        if entry.action == A.member_prune and entry.extra:
+            extra = f"**Removed:** {getattr(entry.extra, 'members_removed', '?')} members inactive for {getattr(entry.extra, 'delete_member_days', '?')} days"
+        ch = getattr(getattr(entry, "after", None), "channel", None)
+        await self.send(kind, self.entry(f"{ui.e('warning')} {title}", colour, [
+            f"**What:** `{tname}`" if tname else "", f"**Channel:** {ch.mention}" if ch else "",
+            f"**By:** {who(entry.user)}" if entry.user else "", extra, f"**Reason:** {entry.reason}" if entry.reason else ""]))
+
+    @commands.Cog.listener()
+    async def on_automod_action(self, execution: discord.AutoModAction) -> None:
+        if not self.mine(execution.guild):
+            return
+        await self.send("integrations", self.entry(f"{ui.e('shield')} Discord AutoMod", AMBER, [
+            f"**Member:** <@{execution.user_id}> · `{execution.user_id}`",
+            f"**Channel:** <#{execution.channel_id}>" if execution.channel_id else "",
+            f"**Action:** {execution.action.type.name.replace('_', ' ')}",
+            f"**Matched:** `{execution.matched_keyword or execution.matched_content or '?'}`",
+            f"**Message:**\n{ui.quote(cut(execution.content, 500))}" if execution.content else ""]))
 
     # ---------------------------------------------------------------- voice
     @commands.Cog.listener()

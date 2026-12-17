@@ -187,6 +187,7 @@ class Security(commands.Cog):
             return
         if count >= limit:
             self.raid_until = now + float(cfg("raid", "lock_minutes", default=10)) * 60
+            self.bot.dispatch("csrp_raid", True)
             ids = [mid for ts, mid in self.recent_joins if now - ts <= window]
             await self.post("raid", 0xED4245,
                             f"### {ui.e('siren')} Possible raid!\n**{count}** members joined in {int(window)} seconds.\n"
@@ -229,13 +230,39 @@ class Security(commands.Cog):
     @management_only()
     async def raid_on(self, interaction: discord.Interaction, minutes: app_commands.Range[int, 1, 240] = 15):
         self.raid_until = time.time() + minutes * 60
-        await ui.respond_text(interaction, "Raid mode on", f"New accounts are blocked for {minutes} minutes.", ok=True)
+        self.bot.dispatch("csrp_raid", True)
+        await ui.respond_text(interaction, "Raid mode on", f"New accounts are blocked for {minutes} minutes and the verification "
+                                                          "level is raised.", ok=True)
 
     @raid.command(name="off", description="Turn raid mode off")
     @management_only()
     async def raid_off(self, interaction: discord.Interaction):
         self.raid_until = 0
         await ui.respond_text(interaction, "Raid mode off", ok=True)
+
+    @raid.command(name="lockdown", description="Lock every public channel (nobody but staff can talk) until /raid unlock")
+    @management_only()
+    async def lockdown(self, interaction: discord.Interaction):
+        guard = self.bot.get_cog("Guard")
+        if guard is None:
+            return await ui.respond_text(interaction, "Not available", ok=False)
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        n = await guard.lockdown(True, f"Lockdown by {interaction.user}")
+        await guard.report(f"{ui.e('lock')} Server locked down", [f"**By:** {interaction.user.mention}", f"**Channels locked:** {n}",
+                                                                   "`/raid unlock` opens them again."], buttons=False)
+        await ui.respond_text(interaction, "Locked down", f"{n} channels locked. Use `/raid unlock` when it's safe.", ok=True)
+
+    @raid.command(name="unlock", description="Open the channels that /raid lockdown locked")
+    @management_only()
+    async def unlock(self, interaction: discord.Interaction):
+        guard = self.bot.get_cog("Guard")
+        if guard is None:
+            return await ui.respond_text(interaction, "Not available", ok=False)
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        n = await guard.lockdown(False, f"Unlocked by {interaction.user}")
+        await guard.report(f"{ui.e('check')} Lockdown lifted", [f"**By:** {interaction.user.mention}", f"**Channels unlocked:** {n}"],
+                           buttons=False, color=0x3BA55D)
+        await ui.respond_text(interaction, "Unlocked", f"{n} channels are open again.", ok=True)
 
     @raid.command(name="kick-recent", description="Kick everyone who joined in the last N minutes (raid clean-up)")
     @management_only()
