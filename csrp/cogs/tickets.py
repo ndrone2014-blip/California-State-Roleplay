@@ -30,6 +30,7 @@ from ..settings import cfg
 from ..util import fmt_duration
 
 log = logging.getLogger(__name__)
+AI_BY_DEFAULT = {"general", "general_support", "support", "questions", "question", "department", "partnership", "purchase", "bot"}
 
 AI_SYSTEM = """You are the support assistant for {server}, a Roblox ER:LC (Emergency Response: Liberty County) roleplay community.
 You are answering inside a private support ticket ({category}). Be friendly, short and professional (2-6 sentences, Discord markdown).
@@ -419,7 +420,9 @@ class Tickets(commands.Cog):
     async def ai_active(self, row: dict) -> bool:
         if not cfg("tickets", "ai_assistant", default=True) or not (self.bot.ai and self.bot.ai.enabled):
             return False
-        if not categories().get(row["category"], {}).get("ai") or row.get("claimed_by"):
+        cat = categories().get(row["category"], {})
+        # categories that are questions get the AI unless config.toml says ai = false (older config files don't have the line)
+        if not cat.get("ai", row["category"] in AI_BY_DEFAULT or "general" in row["category"]) or row.get("claimed_by"):
             return False
         if await self.bot.db.get(f"ticket:ai_off:{row['id']}"):
             return False
