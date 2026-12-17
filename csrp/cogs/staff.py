@@ -28,7 +28,7 @@ class LOADecision(discord.ui.Modal):
 
 class Staff(commands.Cog):
     staff = app_commands.Group(name="staff", description="Staff team management", guild_only=True)
-    loa = app_commands.Group(name="loa", description="Leave of absence", guild_only=True)
+    loa = app_commands.Group(name="loa", description="Leave of absence", parent=staff)
 
     def __init__(self, bot: CSRPBot):
         self.bot = bot

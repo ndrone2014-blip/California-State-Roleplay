@@ -2,11 +2,10 @@
 from __future__ import annotations
 
 import discord
-from discord import app_commands
 from discord.ext import commands
 
 from .. import ui
-from ..bot import CSRPBot, management_only
+from ..bot import CSRPBot
 from ..settings import cfg
 
 
@@ -37,7 +36,7 @@ TOUR = [
      "Open a ticket in {assistance} for questions, reports or appeals. Staff answer fast.\n"
      "In game, use `!mod` to call a moderator."),
     ("events", "Step 6 · Have fun",
-     "Check {events} for events and giveaways, earn money with `/daily` and `/work`, and boost the server for perks in "
+     "Check {events} for events and giveaways, earn money with `-daily` and `-work` (`-commands` shows the whole economy), and boost the server for perks in "
      "{boosters}.\n\n**That's it — see you in game!** 🌴"),
 ]
 
@@ -180,9 +179,6 @@ class Welcome(commands.Cog):
         if cfg("welcome", "goodbye_enabled", default=True):
             await self.post("goodbye", await self.goodbye_panel(member), False)
 
-    @app_commands.command(name="welcome-test", description="Preview the welcome and goodbye messages (management)")
-    @app_commands.guild_only()
-    @management_only()
     async def welcome_test(self, interaction: discord.Interaction):
         await ui.respond(interaction, await self.welcome_panel(interaction.user))
         await ui.respond(interaction, await self.goodbye_panel(interaction.user))

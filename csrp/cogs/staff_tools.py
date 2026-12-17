@@ -358,7 +358,7 @@ class StaffTools(commands.Cog):
                 p.title(f"{ui.e('stopwatch')} Weekly Activity Check", 3)
                 p.text(f"These staff members didn't reach the **{hms(quota)}** quota last week:\n"
                        + "\n".join(f"{m.mention} — {hms(s)}" for m, s in missed[:40]))
-                p.text("-# On LOA? You're skipped. Submit an LOA with `/loa request` if you'll be away.")
+                p.text("-# On LOA? You're skipped. Submit an LOA with `/staff loa request` if you'll be away.")
                 view, files = p.build()
                 await channel.send(view=view, files=files, allowed_mentions=discord.AllowedMentions(users=True))
             if cfg("activity_check", "auto_strike", default=False):

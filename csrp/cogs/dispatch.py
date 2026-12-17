@@ -86,10 +86,11 @@ class CallModal(discord.ui.Modal, title="911 — What's your emergency?"):
 
 
 class Dispatch(commands.Cog):
-    unit = app_commands.Group(name="unit", description="Your unit: register, status, attach", guild_only=True)
-    incident = app_commands.Group(name="incident", description="View and manage incidents", guild_only=True)
-    bolo = app_commands.Group(name="bolo", description="Be-on-the-lookout notices", guild_only=True)
-    dispatch = app_commands.Group(name="dispatch", description="Dispatch control", guild_only=True)
+    # one /dispatch command with sub-groups (saves slash-command slots): /dispatch unit status, /dispatch incident …
+    dispatch = app_commands.Group(name="dispatch", description="Dispatch: units, incidents, BOLOs, calls and backup", guild_only=True)
+    unit = app_commands.Group(name="unit", description="Your unit: register, status, attach", parent=dispatch)
+    incident = app_commands.Group(name="incident", description="View and manage incidents", parent=dispatch)
+    bolo = app_commands.Group(name="bolo", description="Be-on-the-lookout notices", parent=dispatch)
 
     def __init__(self, bot: CSRPBot):
         self.bot = bot
@@ -194,7 +195,7 @@ class Dispatch(commands.Cog):
             for dept, rows in sorted(by_dept.items()):
                 p.text(f"**{dept}** ({len(rows)})\n" + "\n".join(rows))
         else:
-            p.text("No units registered. Use `/unit register` to sign on.")
+            p.text("No units registered. Use `/dispatch unit register` to sign on.")
         p.sep()
         if active:
             p.text("**Active incidents**\n" + "\n".join(
@@ -214,7 +215,7 @@ class Dispatch(commands.Cog):
         p.title(f"{ui.e('siren')} {self.agency}", 2)
         p.quote("**Civilians:** describe your emergency here in plain English — what is happening and where.\n"
                 "*\"Car crash at the gas station on Main, someone is hurt\"*\n\n"
-                "**Units:** register with `/unit register`, then talk to dispatch here:\n"
+                "**Units:** register with `/dispatch unit register`, then talk to dispatch here:\n"
                 "`10-8` · `show me en route to 4` · `on scene` · `clear` · `requesting backup` · `10-99`")
         p.buttons(ui.button("Call 911", ui.cid("dispatch", "call"), style=discord.ButtonStyle.danger, emoji="csrp:siren"),
                   ui.button("Active calls", ui.cid("dispatch", "calls"), emoji="csrp:radio"))
@@ -319,7 +320,7 @@ class Dispatch(commands.Cog):
         unit = await self.svc.unit(interaction.user.id)
         if action == "respond":
             if not unit:
-                return await ui.respond_text(interaction, "Register first", "Use `/unit register` to sign on as a unit.", ok=False)
+                return await ui.respond_text(interaction, "Register first", "Use `/dispatch unit register` to sign on as a unit.", ok=False)
             prev = await self.svc.attach(interaction.user.id, iid)
             await interaction.response.defer()
             await self.refresh_card(iid)
@@ -429,7 +430,7 @@ class Dispatch(commands.Cog):
     async def call911(self, interaction: discord.Interaction):
         await interaction.response.send_modal(CallModal(self))
 
-    @app_commands.command(name="calls", description="Active incidents")
+    @dispatch.command(name="calls", description="Active incidents")
     async def calls(self, interaction: discord.Interaction):
         await ui.respond(interaction, await self.calls_panel())
 
@@ -442,7 +443,7 @@ class Dispatch(commands.Cog):
         u = await self.svc.register(interaction.user.id, callsign, department)
         self.board_dirty = True
         await ui.respond_text(interaction, "Unit registered", f"`{u['callsign']}` · {u['department']} · {status_label(u['status'])}\n"
-                              "Go on duty with `/unit status 10-8` or type `10-8` in the dispatch channel.", ok=True)
+                              "Go on duty with `/dispatch unit status 10-8` or type `10-8` in the dispatch channel.", ok=True)
 
     @unit_register.autocomplete("department")
     async def _depts(self, interaction: discord.Interaction, current: str):
@@ -452,7 +453,7 @@ class Dispatch(commands.Cog):
     async def unit_status(self, interaction: discord.Interaction, status: str):
         unit = await self.svc.unit(interaction.user.id)
         if not unit:
-            return await ui.respond_text(interaction, "Register first", "Use `/unit register`.", ok=False)
+            return await ui.respond_text(interaction, "Register first", "Use `/dispatch unit register`.", ok=False)
         if status not in status_codes():
             return await ui.respond_text(interaction, "Unknown status", ", ".join(status_codes()), ok=False)
         if status == "10-99":
@@ -474,7 +475,7 @@ class Dispatch(commands.Cog):
         unit = await self.svc.unit(interaction.user.id)
         inc = await self.svc.get(incident)
         if not unit:
-            return await ui.respond_text(interaction, "Register first", "Use `/unit register`.", ok=False)
+            return await ui.respond_text(interaction, "Register first", "Use `/dispatch unit register`.", ok=False)
         if not inc or inc["status"] == "closed":
             return await ui.respond_text(interaction, "Not active", f"Incident #{incident} isn't active.", ok=False)
         prev = await self.svc.attach(interaction.user.id, incident)
@@ -497,13 +498,13 @@ class Dispatch(commands.Cog):
     async def unit_board(self, interaction: discord.Interaction):
         await ui.respond(interaction, await self.board_panel())
 
-    @app_commands.command(name="backup", description="Request backup")
+    @dispatch.command(name="backup", description="Request backup")
     @app_commands.choices(urgency=[app_commands.Choice(name="Routine", value="routine"),
                                    app_commands.Choice(name="Emergency (10-99)", value="emergency")])
     async def backup(self, interaction: discord.Interaction, urgency: str = "routine", details: Optional[str] = None):
         unit = await self.svc.unit(interaction.user.id)
         if not unit:
-            return await ui.respond_text(interaction, "Register first", "Use `/unit register`.", ok=False)
+            return await ui.respond_text(interaction, "Register first", "Use `/dispatch unit register`.", ok=False)
         await self.request_backup(interaction.user, unit, urgency, details or "")
         await ui.respond_text(interaction, "Backup requested", "Units have been notified.", ok=True)
 

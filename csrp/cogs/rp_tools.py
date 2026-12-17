@@ -44,11 +44,13 @@ class IDModal(discord.ui.Modal, title="Create your roleplay ID"):
 
 
 class RPTools(commands.Cog):
-    id_group = app_commands.Group(name="id", description="Roleplay ID cards", guild_only=True)
-    warrant = app_commands.Group(name="warrant", description="Arrest warrants", guild_only=True)
-    court = app_commands.Group(name="court", description="Court cases", guild_only=True)
-    business = app_commands.Group(name="business", description="Player-owned roleplay businesses", guild_only=True)
-    callsign = app_commands.Group(name="callsign", description="Callsign registry", guild_only=True)
+    # one /rp command with sub-groups: /rp id, /rp warrant, /rp court, /rp business, /rp callsign
+    rp = app_commands.Group(name="rp", description="Roleplay tools: IDs, warrants, court, businesses, callsigns", guild_only=True)
+    id_group = app_commands.Group(name="id", description="Roleplay ID cards", parent=rp)
+    warrant = app_commands.Group(name="warrant", description="Arrest warrants", parent=rp)
+    court = app_commands.Group(name="court", description="Court cases", parent=rp)
+    business = app_commands.Group(name="business", description="Player-owned roleplay businesses", parent=rp)
+    callsign = app_commands.Group(name="callsign", description="Callsign registry", parent=rp)
 
     def __init__(self, bot: CSRPBot):
         self.bot = bot
@@ -95,7 +97,7 @@ class RPTools(commands.Cog):
         await interaction.response.defer(ephemeral=True, thinking=True)
         p = ui.card(f"{ui.e('people')} ID created", banner="id_card", ok=True)
         p.image(await self.render_id(interaction.user, row))
-        p.text("-# Show it to officers with `/id show`.")
+        p.text("-# Show it to officers with `/rp id show`.")
         await ui.respond(interaction, p)
 
     @id_group.command(name="show", description="Show your ID (or look at someone's)")
@@ -103,7 +105,7 @@ class RPTools(commands.Cog):
         target = member or interaction.user
         row = await self.bot.db.one("SELECT * FROM id_cards WHERE user_id = ?", (target.id,))
         if not row:
-            return await ui.respond_text(interaction, "No ID", f"{target.mention} hasn't made an ID yet (`/id create`).", ok=False)
+            return await ui.respond_text(interaction, "No ID", f"{target.mention} hasn't made an ID yet (`/rp id create`).", ok=False)
         await interaction.response.defer(ephemeral=not public, thinking=True)
         warrants = await self.bot.db.all("SELECT id FROM warrants WHERE status = 'active' AND (lower(suspect) = lower(?) OR lower(suspect) = lower(?))",
                                          (f"{row['first']} {row['last']}", target.display_name))
@@ -238,7 +240,7 @@ class RPTools(commands.Cog):
         await self.bot.db.execute("UPDATE court_cases SET judge_id = ?, status = 'assigned' WHERE id = ?", (interaction.user.id, c["id"]))
         c.update(judge_id=interaction.user.id, status="assigned")
         await self.refresh_case(c)
-        await ui.respond_text(interaction, "Case assigned", f"You're the judge on case #{c['id']}. Set a hearing with `/court hearing`.", ok=True)
+        await ui.respond_text(interaction, "Case assigned", f"You're the judge on case #{c['id']}. Set a hearing with `/rp court hearing`.", ok=True)
 
     @court.command(name="hearing", description="Set the hearing time for a case (judges)")
     async def c_hearing(self, interaction: discord.Interaction, case_id: int, when: str):
@@ -309,7 +311,7 @@ class RPTools(commands.Cog):
         rows = await self.bot.db.all("SELECT * FROM businesses ORDER BY level DESC, earned DESC LIMIT 30")
         p = ui.Panel("business")
         p.title(f"{ui.e('money')} Business Directory", 2)
-        p.quote(f"Player-owned businesses in **{ui.brand()}**. Open your own with `/business open` "
+        p.quote(f"Player-owned businesses in **{ui.brand()}**. Open your own with `/rp business open` "
                 f"({money(int(cfg('businesses', 'open_cost', default=25000)))}), hire friends and collect income every day.")
         lines = [f"**{r['name']}** · {r['kind']} · Lv {r['level']} · owner <@{r['owner_id']}>"
                  + (f" · {len(json.loads(r['employees'] or '[]'))} staff" if json.loads(r["employees"] or "[]") else "") for r in rows]
@@ -322,7 +324,7 @@ class RPTools(commands.Cog):
     async def b_open(self, interaction: discord.Interaction, name: app_commands.Range[str, 3, 40], kind: app_commands.Choice[str],
                      description: Optional[app_commands.Range[str, 0, 200]] = None):
         if await self.my_business(interaction.user.id):
-            return await ui.respond_text(interaction, "You already own one", "Close it first with `/business close`.", ok=False)
+            return await ui.respond_text(interaction, "You already own one", "Close it first with `/rp business close`.", ok=False)
         if await self.bot.db.one("SELECT id FROM businesses WHERE lower(name) = lower(?)", (name,)):
             return await ui.respond_text(interaction, "Name taken", "Pick another business name.", ok=False)
         cost = int(cfg("businesses", "open_cost", default=25000))
@@ -343,14 +345,14 @@ class RPTools(commands.Cog):
         await self.bot.refresh_panel("businesses")
         b = await self.bot.db.one("SELECT * FROM businesses WHERE id = ?", (bid,))
         await ui.respond(interaction, ui.card(f"{ui.e('money')} {name} is open!", banner="business", ok=True, lines=[
-            f"**Type:** {kind.value}", f"**Paid:** {money(cost)}", f"**Income:** {money(self.income(b))} per day (`/business collect`)",
-            "Hire people with `/business hire` and upgrade with `/business upgrade` to earn more."]), ephemeral=False)
+            f"**Type:** {kind.value}", f"**Paid:** {money(cost)}", f"**Income:** {money(self.income(b))} per day (`/rp business collect`)",
+            "Hire people with `/rp business hire` and upgrade with `/rp business upgrade` to earn more."]), ephemeral=False)
 
     @business.command(name="collect", description="Collect your business income (once a day)")
     async def b_collect(self, interaction: discord.Interaction):
         b = await self.my_business(interaction.user.id)
         if not b:
-            return await ui.respond_text(interaction, "No business", "Open one with `/business open`.", ok=False)
+            return await ui.respond_text(interaction, "No business", "Open one with `/rp business open`.", ok=False)
         wait = 86400 - (time.time() - (b["last_payout"] or 0))
         if wait > 0:
             return await ui.respond_text(interaction, "Not yet", f"You can collect again <t:{int(time.time() + wait)}:R>.", ok=False)
@@ -487,7 +489,7 @@ class RPTools(commands.Cog):
     async def cs_lookup(self, interaction: discord.Interaction, callsign: str):
         row = await self.bot.db.one("SELECT * FROM callsigns WHERE callsign = ?", (callsign.strip().upper(),))
         await ui.respond_text(interaction, f"Callsign {callsign.upper()}",
-                              f"<@{row['user_id']}> · {row['department'].upper()}" if row else "Free — claim it with `/callsign request`.")
+                              f"<@{row['user_id']}> · {row['department'].upper()}" if row else "Free — claim it with `/rp callsign request`.")
 
     @callsign.command(name="list", description="All registered callsigns")
     async def cs_list(self, interaction: discord.Interaction, department: Optional[str] = None):

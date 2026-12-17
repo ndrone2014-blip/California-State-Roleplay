@@ -39,7 +39,7 @@ TITLES = {
     "court": "COURT", "honeypot": "HONEYPOT", "honeypot_hit": "TRAP TRIGGERED", "business": "BUSINESS", "callsign": "CALLSIGNS",
     "roast": "ROAST CHAT", "banned_list": "BANNED LIST",
     "profile": "PROFILE", "jobs": "JOBS", "store": "STORE", "inventory": "INVENTORY", "player_market": "PLAYER MARKET",
-    "commands": "COMMANDS",
+    "commands": "COMMANDS", "help": "HELP CENTER",
 }
 SUB_PLAIN, SUB_SCRIPT = "Experience More in", "California"
 TAG_BOLD, TAG_LIGHT = "CALIFORNIA STATE", "ROLEPLAY"

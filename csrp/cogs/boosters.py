@@ -4,11 +4,10 @@ from __future__ import annotations
 import time
 
 import discord
-from discord import app_commands
 from discord.ext import commands
 
 from .. import ui
-from ..bot import CSRPBot, management_only
+from ..bot import CSRPBot
 from ..settings import cfg
 
 DEFAULT_PERKS = [
@@ -139,9 +138,6 @@ class Boosters(commands.Cog):
             except discord.Forbidden:
                 pass
 
-    @app_commands.command(name="boost-test", description="Preview the boost thank-you message (management)")
-    @app_commands.guild_only()
-    @management_only()
     async def boost_test(self, interaction: discord.Interaction):
         self._thanked.pop(interaction.user.id, None)
         await self.thank(interaction.user)

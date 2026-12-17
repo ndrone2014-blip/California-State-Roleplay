@@ -1,4 +1,4 @@
-"""/setup-doctor health check and daily database backups (DMed to the owners + optional backups channel)."""
+"""/setup doctor health check and daily database backups (DMed to the owners + optional backups channel)."""
 from __future__ import annotations
 
 import asyncio
@@ -149,9 +149,6 @@ class Maintenance(commands.Cog):
                                + (f"<t:{int(last)}:R>" if last else "never (`/backups now`)"))
         return out
 
-    @app_commands.command(name="setup-doctor", description="Health check: channels, roles, permissions, AI, ER:LC, voice")
-    @app_commands.guild_only()
-    @management_only()
     async def doctor(self, interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True, thinking=True)
         res = await self.checks()

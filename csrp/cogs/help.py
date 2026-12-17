@@ -1,7 +1,13 @@
-"""/help, /about and /ping."""
+"""/help — an interactive guide to EVERY command.
+
+The list is built live from the bot's own commands (slash commands, their sub-commands and the `-` prefix commands),
+so it can never be out of date: when a command is added or renamed, /help shows it automatically.
+Also: `-help`, `-ping`, `-about`, and the admin-only `-sync`.
+"""
 from __future__ import annotations
 
 import time
+from typing import Optional
 
 import discord
 from discord import app_commands
@@ -11,97 +17,153 @@ from .. import ui
 from ..bot import CSRPBot
 from ..settings import cfg
 
-SECTIONS = [
-    ("csrp:siren Dispatch", "`/911` call 911 · `/calls` active incidents · `/unit register` · `/unit status` · `/unit attach` · "
-                   "`/backup` · `/bolo add` · `/incident view|update|close`\nOr just type in the dispatch channel."),
-    ("csrp:money Economy", "`{p}bal` · `{p}dep` · `{p}with` · `{p}pay` · `{p}daily` · `{p}weekly` · `{p}work` · `{p}crime` · `{p}rob` · "
-                  "`{p}cf` · `{p}rich`"),
-    ("csrp:chart_up Crypto", "`{p}market` · `{p}buy <coin> <amount>` · `{p}sell <coin> <amount>` · `{p}chart <coin>` · `{p}portfolio`"),
-    ("csrp:star Levels & challenge", "`{p}rank` · `{p}levels` · `{p}messages`"),
-    ("csrp:game ER:LC", "`/erlc status` · `/erlc players` · `/erlc player` · `/erlc wanted` · `/erlc staff` · staff: `/erlc command` · "
-                       "`/erlc announce` · `/erlc kick` · `/erlc ban`"),
-    ("csrp:gavel Roleplay records", "`/record arrest` · `/record citation` · `/record warning` · `/record lookup` · "
-                                    "`/vehicle register` · `/vehicle lookup` · `/vehicle stolen` · `/vehicle list`"),
-    ("csrp:application Applications", "`/apply` — LAPD, CHP, LAFD, Caltrans, Communications or Staff. The questions are asked in your DMs."),
-    ("csrp:megaphone Community", "`/suggest` · giveaways (`/giveaway start|end|reroll`) · Regulations & Departments panels · `/whois`"),
-    ("csrp:calendar Events", "`/event list` · staff: `/event create` (RSVP buttons + reminder + Discord event) · `/event start|end|cancel` · "
-                             "`/event attendees`"),
-    ("csrp:radio Dispatch radio", "Dispatch channel: 911 calls, `10-8`, `10-11 traffic stop at …`, `highest priority call`, `active calls`, "
-                                  "`available units`, `note on 5: …` · staff: `/voice join` · `/voice leave` · `/voice say` · `/voice status`"),
-    ("csrp:siren In-game alerts", "Joins / leaves / detections channels (RDM, team kill, spawn kill, NLR, combat log) · `/detections recent` · "
-                                  "`/detections settings`"),
-    ("csrp:police Departments", "`/roster view` · `/roster set-role` · `/training schedule|pass|fail|end` · Rosters panel"),
-    ("csrp:trophy Staff extras", "`/strike add|remove|list` · `/staff-week` · Staff of the Week + activity check every Monday"),
-    ("csrp:gift Community extras", "`/daily` streaks · `/birthday set|remove|upcoming` · `/serverstats`"),
-    ("csrp:shield Admin", "`/setup verify-sync` · `/setup theme` · `/setup honeypot` · `/setup-doctor` health check · `/backups now` · `/appeals list|send-link` · `/setup auto`"),
-    ("csrp:shield Safety & growth", "Raid protection (`/raid status|on|off|kick-recent`) · alt alerts · `/invites count|leaderboard|reward` · "
-                                    "member milestones"),
-    ("csrp:calendar Session extras", "`/schedule add|remove|list` + schedule panel · Spot Alert button (boosters & staff) · "
-                                     "automatic session report"),
-    ("csrp:people Roleplay extras", "`/id create|show|lookup` · `/warrant issue|check|list|serve|cancel` · "
-                                    "`/court file|hearing|verdict|list` · `/business open|collect|upgrade|hire|fire|info|close` · "
-                                    "`/callsign request|release|lookup|list`"),
-    ("csrp:rules California Daily News", "real LA & California news, posted daily · staff: `/news` to preview and post an edition"),
-    ("csrp:partner Partnerships", "Partnerships panel → **Apply** (25+ members) · `/partnership list` · management: `/partnership end`"),
-    ("csrp:clock Sessions (staff)", "`/session startup` · `/session shutdown` · `/session boost` · `/session vote` · `/session history`"),
-    ("csrp:stopwatch Shifts", "Shift panel buttons or `/shift start|break|end|stats` · `/shift leaderboard` · `/shift active` · "
-                             "management: `/shift quota|adjust|force-end|reset`"),
-    ("csrp:shield Staff", "`/warn` · `/warnings` · `/timeout` · `/kick` · `/ban` · `/purge` · "
-                         "`/case` · `/modlogs` · `/ticket add|remove|rename|close|stats` · `/loa request|end|list` · `/staff profile|infractions`"),
-    ("csrp:crown Management", "`/staff promote` · `/staff demote` · `/staff infract` · `/staff revoke` · LOA approvals"),
-    ("csrp:lock Admin", "`/setup channel` · `/setup role` · `/setup view` · `/setup selfrole-add` · `/setup levelrole` · "
-                "`/setup emojis` · `/panel send` · `/panel send-all` · `/applications toggle` · `/economy give|take|reset` · `/challenge reset`"),
-    ("csrp:log Logs & anti-ping", "`/logs setup` (creates every log channel) · `/logs view|route|disable` · "
-                                  "`/antiping protect|unprotect|protect-role|bypass|view|reset` · `/welcome-test`"),
-]
+# category key -> (emoji, title, short description, modules that belong to it)
+CATEGORIES: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
+    "start": ("🌴", "Getting Started", "Verification, information, rules and the basics",
+              ("information", "verification", "regulations", "rpinfo", "welcome", "help", "suggestions", "community")),
+    "sessions": ("🚓", "Sessions & ER:LC", "Server sessions, in-game tools and alerts",
+                 ("sessions", "session_tools", "erlc_tools", "erlc_events")),
+    "roleplay": ("🚨", "Dispatch & Roleplay", "911, units, records, IDs, warrants, court, news and radio",
+                 ("dispatch", "roleplay", "rp_tools", "departments", "news", "voice")),
+    "economy": ("💵", "Economy & Life", "Jobs, store, fishing, market, crypto — all with the - prefix",
+                ("economy", "life", "levels", "challenge")),
+    "community": ("🎉", "Community & Fun", "Events, giveaways, boosters, partnerships and roasts",
+                  ("events", "giveaways", "boosters", "partnerships", "roast", "marketplace")),
+    "support": ("🎫", "Support & Applications", "Tickets, applications and ban appeals",
+                ("tickets", "applications", "appeals")),
+    "staff": ("🛡️", "Staff & Moderation", "Moderation, shifts, LOA, rosters, trainings and security",
+              ("moderation", "staff", "staff_tools", "shifts", "logs", "antiping", "security", "honeypot")),
+    "admin": ("⚙️", "Admin & Setup", "Setting the bot up, panels, backups and health checks",
+              ("setup", "maintenance")),
+}
+PAGE_CHARS = 2600
+
+
+def module_of(cmd) -> str:
+    return (getattr(cmd, "module", None) or "").rsplit(".", 1)[-1]
 
 
 class Help(commands.Cog):
     def __init__(self, bot: CSRPBot):
         self.bot = bot
         self.started = time.time()
+        bot.route("help", self.on_component)
 
-    @app_commands.command(name="help", description="Everything the bot can do")
-    async def help(self, interaction: discord.Interaction):
+    # ---------------------------------------------------------------- collecting commands
+    def lines_for(self, key: str) -> list[str]:
+        mods = CATEGORIES[key][3]
         prefix = cfg("bot", "prefix", default="-")
-        # Discord allows ~4000 characters per message, so the list is split over two or three messages
-        blocks = []
-        for title, body in SECTIONS:
-            icon, _, name = title.partition(" ")
-            blocks.append(f"**{ui.emo(icon)} {name}**\n{body.format(p=prefix)}")
-        pages, cur, size = [], [], 0
-        for b in blocks:
-            if cur and size + len(b) > 3000:
+        slash, pref = [], []
+        for cmd in self.bot.tree.get_commands():
+            if isinstance(cmd, app_commands.ContextMenu):
+                continue
+            subs = [c for c in cmd.walk_commands() if isinstance(c, app_commands.Command)] if isinstance(cmd, app_commands.Group) else [cmd]
+            for c in subs:
+                if module_of(c) in mods or module_of(cmd) in mods:
+                    slash.append(f"`/{c.qualified_name}` — {c.description}")
+        for cmd in self.bot.walk_commands():
+            if cmd.hidden or module_of(cmd) not in mods or cmd.name in ("sync",):
+                continue
+            alias = f" (`{prefix}{cmd.aliases[0]}`)" if cmd.aliases and not cmd.parent else ""
+            desc = cmd.description or ((cmd.help or "").splitlines() or ["—"])[0]
+            pref.append(f"`{prefix}{cmd.qualified_name}`{alias} — {desc}")
+        out = []
+        if slash:
+            out.append("**Slash commands**")
+            out += sorted(slash)
+        if pref:
+            out.append(f"**Prefix commands** (type them in chat, starting with `{prefix}`)")
+            out += pref
+        return out
+
+    def pages_for(self, key: str) -> list[str]:
+        pages, cur = [], ""
+        for line in self.lines_for(key) or ["No commands here — this part works with buttons on its panel."]:
+            if cur and len(cur) + len(line) + 1 > PAGE_CHARS:
                 pages.append(cur)
-                cur, size = [], 0
-            cur.append(b)
-            size += len(b) + 2
+                cur = ""
+            cur += line + "\n"
         pages.append(cur)
-        for i, page in enumerate(pages):
-            p = ui.Panel("dashboard" if i == 0 else None, footer=i == len(pages) - 1, accent_color=ui.banner_color("dashboard"))
-            if i == 0:
-                p.title(f"{ui.e('logo')} {ui.brand()} — Commands", 2)
-            for b in page:
-                p.text(b)
-            if i == len(pages) - 1:
-                p.text(f"-# {cfg('branding', 'credit', default='')}")
-            await ui.respond(interaction, p)
+        return pages
 
-    @app_commands.command(name="about", description="About this bot")
-    async def about(self, interaction: discord.Interaction):
+    def count(self) -> tuple[int, int]:
+        top = [c for c in self.bot.tree.get_commands() if not isinstance(c, app_commands.ContextMenu)]
+        return len(top), len([c for c in self.bot.walk_commands() if not c.hidden])
+
+    # ---------------------------------------------------------------- panels
+    def select(self, current: Optional[str] = None) -> discord.ui.Select:
+        return discord.ui.Select(custom_id=ui.cid("help", "cat"), placeholder="Choose a category", options=[
+            discord.SelectOption(label=title, value=k, emoji=emoji, description=desc[:100], default=k == current)
+            for k, (emoji, title, desc, _) in CATEGORIES.items()])
+
+    def home(self) -> ui.Panel:
+        slash, prefix_n = self.count()
+        prefix = cfg("bot", "prefix", default="-")
+        p = ui.Panel("help")
+        p.title(f"{ui.e('logo')} {ui.brand()} — Help Center", 2)
+        p.quote(f"Welcome! Pick a category below to see **every command** with a short explanation.\n"
+                f"Slash commands start with `/`. Economy and fun commands start with `{prefix}` — try `{prefix}commands`.")
+        p.text("\n".join(f"{emoji} **{title}** — {desc}" for emoji, title, desc, _ in CATEGORIES.values()))
         ai = ", ".join(n for n, _, _ in self.bot.ai.status()) if self.bot.ai else ""
-        p = ui.card(f"{ui.brand()} Bot", lines=[
-            f"**Uptime:** since <t:{int(self.started)}:R>",
-            f"**Latency:** {round(self.bot.latency * 1000)} ms",
-            f"**ER:LC:** {'connected' if self.bot.erlc else 'not configured'}",
-            f"**AI:** {ai or 'local only (no AI keys)'}",
-            cfg("branding", "credit", default=""),
-        ], banner="dashboard")
-        await ui.respond(interaction, p)
+        p.text(f"-# {slash} slash commands · {prefix_n} prefix commands · latency {round(self.bot.latency * 1000)} ms · "
+               f"online since <t:{int(self.started)}:R> · AI: {ai or 'off'} · ER:LC: {'connected' if self.bot.erlc else 'not set'}")
+        credit = cfg("branding", "credit", default="")
+        if credit:
+            p.text(f"-# {credit}")
+        p.sep()
+        p.select(self.select())
+        return p
 
-    @app_commands.command(name="ping", description="Check the bot's latency")
-    async def ping(self, interaction: discord.Interaction):
-        await ui.respond_text(interaction, "🏓 Pong!", f"{round(self.bot.latency * 1000)} ms", ok=True)
+    def category(self, key: str, page: int = 0) -> ui.Panel:
+        emoji, title, desc, _ = CATEGORIES[key]
+        pages = self.pages_for(key)
+        page = max(0, min(page, len(pages) - 1))
+        p = ui.Panel("help")
+        p.title(f"{emoji} {title}", 2)
+        p.quote(desc)
+        p.text(pages[page])
+        p.sep()
+        p.select(self.select(key))
+        p.buttons(ui.button("Home", ui.cid("help", "home"), emoji="csrp:info"),
+                  ui.button("Previous", ui.cid("help", "page", key, page - 1), emoji="csrp:up", disabled=page == 0) if len(pages) > 1 else None,
+                  ui.button("Next", ui.cid("help", "page", key, page + 1), emoji="csrp:down",
+                            disabled=page >= len(pages) - 1) if len(pages) > 1 else None)
+        return p
+
+    async def on_component(self, interaction: discord.Interaction, args: list[str]) -> None:
+        action = args[0] if args else ""
+        if action == "cat":
+            panel = self.category(((interaction.data or {}).get("values") or ["start"])[0])
+        elif action == "page" and len(args) > 2 and args[1] in CATEGORIES:
+            panel = self.category(args[1], int(args[2]) if args[2].lstrip("-").isdigit() else 0)
+        else:
+            panel = self.home()
+        view, files = panel.build(timeout=600)
+        await interaction.response.edit_message(view=view, attachments=files)
+
+    # ---------------------------------------------------------------- commands
+    @app_commands.command(name="help", description="Every command the bot has, by category")
+    async def help(self, interaction: discord.Interaction):
+        await ui.respond(interaction, self.home())
+
+    @commands.command(name="help", aliases=["h"], description="Every command the bot has, by category")
+    async def help_prefix(self, ctx: commands.Context):
+        view, files = self.home().build(timeout=600)
+        await ctx.reply(view=view, files=files, mention_author=False)
+
+    @commands.command(name="ping", description="Check the bot's latency")
+    async def ping(self, ctx: commands.Context):
+        await ctx.reply(f"🏓 Pong! **{round(self.bot.latency * 1000)} ms**", mention_author=False)
+
+    @commands.command(name="about", aliases=["botinfo"], description="About this bot")
+    async def about(self, ctx: commands.Context):
+        ai = ", ".join(n for n, _, _ in self.bot.ai.status()) if self.bot.ai else ""
+        p = ui.card(f"{ui.brand()} Bot", banner="about", footer=True, lines=[
+            f"**Online since:** <t:{int(self.started)}:R>", f"**Latency:** {round(self.bot.latency * 1000)} ms",
+            f"**ER:LC:** {'connected' if self.bot.erlc else 'not configured'}", f"**AI:** {ai or 'off (no AI keys)'}",
+            cfg("branding", "credit", default="")])
+        view, files = p.build(timeout=300)
+        await ctx.reply(view=view, files=files, mention_author=False)
 
 
 class Sync(commands.Cog):
@@ -110,7 +172,7 @@ class Sync(commands.Cog):
     def __init__(self, bot: CSRPBot):
         self.bot = bot
 
-    @commands.command(name="sync")
+    @commands.command(name="sync", hidden=True)
     @commands.guild_only()
     async def sync(self, ctx: commands.Context):
         if not await self.bot.has_role(ctx.author, "management"):
@@ -122,5 +184,5 @@ class Sync(commands.Cog):
 
 
 async def setup(bot: CSRPBot):
-    await bot.add_cog(Sync(bot))
     await bot.add_cog(Help(bot))
+    await bot.add_cog(Sync(bot))

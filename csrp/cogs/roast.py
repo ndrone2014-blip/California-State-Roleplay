@@ -12,7 +12,6 @@ import time
 import logging
 
 import discord
-from discord import app_commands
 from discord.ext import commands
 
 from .. import ui
@@ -70,9 +69,6 @@ class Roast(commands.Cog):
         # the old default was "playful, PG-13": upgrade it automatically
         return DEFAULT_STYLE if "playful" in style.lower() else style
 
-    @app_commands.command(name="roast-status", description="Check the roast AI (which keys work, last error)")
-    @app_commands.guild_only()
-    @app_commands.default_permissions(administrator=True)
     async def roast_status(self, interaction: discord.Interaction):
         ai = self.bot.ai
         lines = []

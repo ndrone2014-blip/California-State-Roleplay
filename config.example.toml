@@ -316,7 +316,7 @@ text = """
 **Radio**
 • Use your callsign every time you talk to dispatch. Keep traffic short and clear.
 • Status codes: **10-8** available · **10-7** out of service · **10-6** busy · **10-97** en route · **10-23** on scene · **10-15** prisoner in custody · **10-99** officer needs help (priority traffic).
-• Talk to dispatch in the dispatch channel or with `/unit status`.
+• Talk to dispatch in the dispatch channel or with `/dispatch unit status`.
 • Priority traffic (10-99, shots fired) clears the channel — stop talking until it's over.
 
 **Priorities**
@@ -355,7 +355,7 @@ text = """
 **1.5** Do not brag about your rank or use it to win arguments.
 
 **Section 2 — Moderation**
-**2.1** Every punishment needs a valid reason and evidence (screenshot, clip or witness). Record it with the bot so it appears in `/modlogs`.
+**2.1** Every punishment needs a valid reason and evidence (screenshot, clip or witness). Record it with the bot so it appears in `/mod history`.
 **2.2** Follow the punishment guide: verbal warning → warning → timeout → kick → ban. Skip steps only for serious offences (exploiting, doxxing, hate speech, NSFW).
 **2.3** Never punish a member because of a personal disagreement, and never moderate a situation you are involved in — ask another staff member.
 **2.4** Treat friends exactly like everyone else. No favouritism.
@@ -863,7 +863,7 @@ description = "Activity, jurisdictions, pursuits, uniforms and more"
 text = """
 **Activity**
 • Log every patrol with the shift panel or `/shift start`. Departments may set their own weekly minimum.
-• Inactive for 3+ days? Submit an LOA with `/loa`.
+• Inactive for 3+ days? Submit an LOA with `/staff loa`.
 • Attend trainings and department meetings when you can.
 
 **Jurisdictions**
@@ -908,7 +908,7 @@ text = """
 • In game, the ER:LC 911 calls also show up on the dispatch board.
 
 **Units (LEO / Fire / DOT)**
-• Register once with `/unit register` (callsign + department).
+• Register once with `/dispatch unit register` (callsign + department).
 • Tell dispatch your status in the dispatch channel: "1A-12 10-8", "show me 10-97 to 5", "10-23 on 5", "clear", "need backup".
 • Ask dispatch: "highest priority call", "active calls", "available units", "any BOLOs", "what's on 5", "radio check".
 • Self-initiated: "10-11 traffic stop at Main and 5th".
@@ -917,7 +917,7 @@ text = """
 **Boards**
 • The **incident board** shows every open call, its priority and the units attached.
 • The **unit board** shows every unit and its status.
-• BOLOs: `/bolo add` and `/bolo list`.
+• BOLOs: `/dispatch bolo add` and `/dispatch bolo list`.
 
 **Radio (voice)**
 • Staff can bring the dispatcher into a voice channel with `/voice join`. It reads out new calls, priority traffic and backup requests like a real radio. `/voice leave` to disconnect.
@@ -1302,7 +1302,7 @@ prizes = [
 [roast]
 cooldown_seconds = 8
 # Harsh mode: brutal, specific, 3-5 sentences. It still never targets race, religion, gender, sexuality, disability,
-# family or real-life looks, and never tells anyone to hurt themselves. Check the AI with /roast-status.
+# family or real-life looks, and never tells anyone to hurt themselves. Check the AI with /setup ai-status.
 style = "3 to 5 sentences, brutal and savage, every line a punchline"
 
 # ---------------------------------------------------------------------------- roleplay records

@@ -29,6 +29,8 @@ ACTION = {  # verb shown to the member, emoji, colour
 
 
 class Moderation(commands.Cog):
+    mod = app_commands.Group(name="mod", description="Moderation: warn, timeout, kick, ban, purge…", guild_only=True)
+
     def __init__(self, bot: CSRPBot):
         self.bot = bot
 
@@ -93,7 +95,7 @@ class Moderation(commands.Cog):
         await ui.respond_text(interaction, title, body + note, ok=True)
 
     # ================================================================ commands
-    @app_commands.command(name="warn", description="Warn a member (they get a DM)")
+    @mod.command(name="warn", description="Warn a member (they get a DM)")
     @staff_only()
     async def warn(self, interaction: discord.Interaction, member: discord.Member, reason: str):
         if (err := self.can_act(interaction.user, member)):
@@ -118,7 +120,7 @@ class Moderation(commands.Cog):
         await self.log("warn", cid, member, interaction.user, reason, extra, dm_ok)
         await self.done(interaction, "Member warned", f"{member.mention} — case #{cid}, {count} warning(s) total.", dm_ok)
 
-    @app_commands.command(name="warnings", description="A member's warnings")
+    @mod.command(name="warnings", description="A member's warnings")
     @staff_only()
     async def warnings(self, interaction: discord.Interaction, member: discord.Member):
         rows = await self.bot.db.all("SELECT * FROM warnings WHERE user_id = ? ORDER BY id DESC LIMIT 20", (member.id,))
@@ -126,7 +128,7 @@ class Moderation(commands.Cog):
         await ui.respond(interaction, ui.card(f"{ui.e('warning')} Warnings — {member.display_name}", "\n".join(lines) or "No warnings. ✅",
                                               banner="moderation", footer=True))
 
-    @app_commands.command(name="delwarn", description="Delete a warning by its number")
+    @mod.command(name="delwarn", description="Delete a warning by its number")
     @staff_only()
     async def delwarn(self, interaction: discord.Interaction, warning_id: int):
         row = await self.bot.db.one("SELECT * FROM warnings WHERE id = ?", (warning_id,))
@@ -135,7 +137,7 @@ class Moderation(commands.Cog):
         await self.bot.db.execute("DELETE FROM warnings WHERE id = ?", (warning_id,))
         await ui.respond_text(interaction, "Warning deleted", f"`#{warning_id}` for <@{row['user_id']}>", ok=True)
 
-    @app_commands.command(name="timeout", description="Time a member out (they get a DM)")
+    @mod.command(name="timeout", description="Time a member out (they get a DM)")
     @staff_only()
     @app_commands.choices(duration=DURATIONS)
     async def timeout(self, interaction: discord.Interaction, member: discord.Member, duration: int, reason: Optional[str] = None):
@@ -149,7 +151,7 @@ class Moderation(commands.Cog):
         await self.log("timeout", cid, member, interaction.user, reason, extra, dm_ok)
         await self.done(interaction, "Member timed out", f"{member.mention} for {fmt_duration(duration)} — case #{cid}.", dm_ok)
 
-    @app_commands.command(name="untimeout", description="Remove a timeout")
+    @mod.command(name="untimeout", description="Remove a timeout")
     @staff_only()
     async def untimeout(self, interaction: discord.Interaction, member: discord.Member, reason: Optional[str] = None):
         reason = reason or "No reason given"
@@ -159,7 +161,7 @@ class Moderation(commands.Cog):
         await self.log("untimeout", cid, member, interaction.user, reason, [], dm_ok)
         await self.done(interaction, "Timeout removed", f"{member.mention} — case #{cid}.", dm_ok)
 
-    @app_commands.command(name="kick", description="Kick a member (they get a DM first)")
+    @mod.command(name="kick", description="Kick a member (they get a DM first)")
     @staff_only()
     async def kick(self, interaction: discord.Interaction, member: discord.Member, reason: Optional[str] = None):
         if (err := self.can_act(interaction.user, member)):
@@ -172,7 +174,7 @@ class Moderation(commands.Cog):
         await self.log("kick", cid, member, interaction.user, reason, [], dm_ok)
         await self.done(interaction, "Member kicked", f"{member} — case #{cid}.", dm_ok)
 
-    @app_commands.command(name="ban", description="Ban a member (they get a DM first)")
+    @mod.command(name="ban", description="Ban a member (they get a DM first)")
     @staff_only()
     async def ban(self, interaction: discord.Interaction, member: discord.Member, reason: Optional[str] = None,
                   delete_messages_days: app_commands.Range[int, 0, 7] = 0):
@@ -185,7 +187,7 @@ class Moderation(commands.Cog):
         await self.log("ban", cid, member, interaction.user, reason, [], dm_ok)
         await self.done(interaction, "Member banned", f"{member} — case #{cid}.", dm_ok)
 
-    @app_commands.command(name="unban", description="Unban a user by ID")
+    @mod.command(name="unban", description="Unban a user by ID")
     @staff_only()
     async def unban(self, interaction: discord.Interaction, user_id: str, reason: Optional[str] = None):
         if not user_id.strip().isdigit():
@@ -202,7 +204,7 @@ class Moderation(commands.Cog):
         await self.log("unban", cid, user, interaction.user, reason, [], dm_ok)
         await self.done(interaction, "User unbanned", f"{user} — case #{cid}.", dm_ok)
 
-    @app_commands.command(name="case", description="Look up a moderation case")
+    @mod.command(name="case", description="Look up a moderation case")
     @staff_only()
     async def case_cmd(self, interaction: discord.Interaction, case_id: int):
         r = await self.bot.db.one("SELECT * FROM mod_cases WHERE id = ?", (case_id,))
@@ -215,7 +217,7 @@ class Moderation(commands.Cog):
                                                      f"**Duration:** {fmt_duration(r['duration'])}" if r["duration"] else "",
                                                      f"**When:** <t:{int(r['at'])}:f>"]))
 
-    @app_commands.command(name="modlogs", description="A member's moderation history")
+    @mod.command(name="history", description="A member's moderation history")
     @staff_only()
     async def modlogs(self, interaction: discord.Interaction, member: discord.User):
         rows = await self.bot.db.all("SELECT * FROM mod_cases WHERE user_id = ? ORDER BY id DESC LIMIT 20", (member.id,))
@@ -223,7 +225,7 @@ class Moderation(commands.Cog):
         await ui.respond(interaction, ui.card(f"{ui.e('gavel')} Mod history — {member}", "\n".join(lines) or "Clean record. ✅",
                                               banner="moderation", footer=True))
 
-    @app_commands.command(name="purge", description="Delete recent messages in this channel")
+    @mod.command(name="purge", description="Delete recent messages in this channel")
     @staff_only()
     async def purge(self, interaction: discord.Interaction, amount: app_commands.Range[int, 1, 100], member: Optional[discord.Member] = None):
         await interaction.response.defer(ephemeral=True, thinking=True)
@@ -233,7 +235,7 @@ class Moderation(commands.Cog):
             f"**Only from:** {member.mention}" if member else ""]))
         await ui.respond_text(interaction, "Messages deleted", f"{len(deleted)} message(s).", ok=True)
 
-    @app_commands.command(name="slowmode", description="Set slowmode for this channel (0 = off)")
+    @mod.command(name="slowmode", description="Set slowmode for this channel (0 = off)")
     @staff_only()
     async def slowmode(self, interaction: discord.Interaction, seconds: app_commands.Range[int, 0, 21600]):
         await interaction.channel.edit(slowmode_delay=seconds)

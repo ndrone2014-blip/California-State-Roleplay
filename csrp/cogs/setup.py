@@ -188,6 +188,30 @@ class Setup(commands.GroupCog, group_name="setup", group_description="Configure 
         await ui.respond_text(interaction, "Theme updated", f"**Now showing:** {themes.NAMES.get(now, 'normal banners')}\n"
                               f"Re-drew {n} posted panel(s) with the new banners." + dates, ok=True)
 
+    # -------- tools that live in other modules (kept under /setup so they don't use extra slash-command slots)
+    @app_commands.command(name="doctor", description="Health check: channels, roles, permissions, AI, ER:LC, voice")
+    async def doctor(self, interaction: discord.Interaction):
+        cog = self.bot.get_cog("Maintenance")
+        if cog is None:
+            return await ui.respond_text(interaction, "Not loaded", "The maintenance module isn't loaded.", ok=False)
+        await cog.doctor(interaction)
+
+    @app_commands.command(name="test", description="Preview the welcome / goodbye / DM tour or the boost thank-you message")
+    @app_commands.choices(what=[app_commands.Choice(name="Welcome, goodbye & DM tour", value="welcome"),
+                                app_commands.Choice(name="Server boost thank-you", value="boost")])
+    async def test(self, interaction: discord.Interaction, what: app_commands.Choice[str]):
+        cog = self.bot.get_cog("Welcome" if what.value == "welcome" else "Boosters")
+        if cog is None:
+            return await ui.respond_text(interaction, "Not loaded", ok=False)
+        await (cog.welcome_test(interaction) if what.value == "welcome" else cog.boost_test(interaction))
+
+    @app_commands.command(name="ai-status", description="Check the AI keys (roasts, tickets, news, dispatch)")
+    async def ai_status(self, interaction: discord.Interaction):
+        cog = self.bot.get_cog("Roast")
+        if cog is None:
+            return await ui.respond_text(interaction, "Not loaded", ok=False)
+        await cog.roast_status(interaction)
+
     @app_commands.command(name="channel", description="Set the channel used for a feature")
     @app_commands.describe(key="Start typing: dispatch, sessions, roast, regulations…")
     async def channel(self, interaction: discord.Interaction, key: str, channel: discord.abc.GuildChannel):
