@@ -28,7 +28,7 @@ TITLES = {
     "session_started": "SESSION STARTED", "session_ended": "SESSION ENDED", "session_vote": "SESSION VOTE",
     "goodbye": "GOODBYE", "boosters": "BOOSTER PERKS", "events": "EVENTS", "partnerships": "PARTNERSHIPS",
     "staff_rules": "STAFF RULES", "logs": "SERVER LOGS", "antiping": "NO PINGING", "about": "ABOUT US",
-    "warning": "WARNING", "infraction": "INFRACTION", "promotion": "PROMOTION", "results": "APP RESULTS", "boosted": "SERVER BOOST", "news": "LA NEWS", "rpinfo": "ROLEPLAY INFO",
+    "warning": "WARNING", "infraction": "INFRACTION", "promotion": "PROMOTION", "results": "APP RESULTS", "boosted": "SERVER BOOST", "news": "DAILY NEWS", "rpinfo": "ROLEPLAY INFO",
     "voice": "RADIO",
     "player_joined": "PLAYER JOINED", "player_left": "PLAYER LEFT", "detection": "DETECTION", "rdm": "RDM ALERT",
     "combat_log": "COMBAT LOG", "team_kill": "TEAM KILL", "appeals": "BAN APPEAL", "roster": "ROSTER", "training": "TRAINING",

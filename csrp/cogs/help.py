@@ -41,7 +41,7 @@ SECTIONS = [
     ("csrp:people Roleplay extras", "`/id create|show|lookup` · `/warrant issue|check|list|serve|cancel` · "
                                     "`/court file|hearing|verdict|list` · `/business open|collect|upgrade|hire|fire|info|close` · "
                                     "`/callsign request|release|lookup|list`"),
-    ("csrp:rules LA News", "staff: `/news write` (AI front page, you approve it) · `/news post` (write your own)"),
+    ("csrp:rules California Daily News", "real LA & California news, posted daily · staff: `/news` to preview and post an edition"),
     ("csrp:partner Partnerships", "Partnerships panel → **Apply** (25+ members) · `/partnership list` · management: `/partnership end`"),
     ("csrp:clock Sessions (staff)", "`/session startup` · `/session shutdown` · `/session boost` · `/session vote` · `/session history`"),
     ("csrp:stopwatch Shifts", "Shift panel buttons or `/shift start|break|end|stats` · `/shift leaderboard` · `/shift active` · "

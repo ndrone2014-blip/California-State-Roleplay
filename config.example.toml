@@ -991,14 +991,15 @@ text = """
 • Use the dispatch channel or in-game 911 with a clear location.
 """
 
-# ---------------------------------------------------------------------------- LA News
-# /news write: the AI writes a front page from recent dispatch calls (staff approve it first). /news post: write your own.
+# ---------------------------------------------------------------------------- California Daily News
+# Real Los Angeles & California news. /news shows staff a preview (Post / Next stories / Write my own / Cancel).
 [news]
-masthead = "Los Angeles Daily Report"
-edition_label = "Limited edition"
-auto_hours = 0                               # >0: post an AI edition automatically every N hours (no approval step)
+# Real news from Los Angeles & California (RSS feeds, no key needed). The AI key writes the summaries.
+masthead = "California Daily News"
+edition_label = "Los Angeles edition"
+auto_hours = 24                              # post a new edition automatically every N hours (0 = only with /news)
 auto_ping = false                            # ping the news_ping role on automatic editions
-auto_post_fallback = false                   # also auto-post the built-in stories when the AI is unavailable
+# feeds = ["https://ktla.com/feed/", "https://abc7.com/feed/"]   # optional: your own list of RSS feeds
 
 # ---------------------------------------------------------------------------- radio dispatcher (voice)
 # /voice join: the dispatcher reads out new calls, backup requests and broadcasts in a voice channel.

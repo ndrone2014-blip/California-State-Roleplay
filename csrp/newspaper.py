@@ -1,4 +1,4 @@
-"""Draws an LA News front page (old-paper look) with Pillow. Pure image code, no Discord, so it is tested offline.
+"""Draws a California Daily News front page (old-paper look) with Pillow. Pure image code, no Discord, so it is tested offline.
 
 edition = {
     "masthead": "Los Angeles Daily Report", "date": "12 Dec, 2026", "corner": "CALRPX",
