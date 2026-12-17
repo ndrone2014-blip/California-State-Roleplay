@@ -99,10 +99,14 @@ class ERLCPlus(commands.Cog):
 
     # ================================================================ live map
     def map_variant(self) -> str:
-        style = str(cfg("map", "style", default="auto")).lower()
-        if style not in ("fall", "snow"):
-            style = "snow" if datetime.date.today().month in (12, 1, 2) else "fall"
-        return f"{style}_{'postals' if cfg('map', 'postals', default=True) else 'blank'}"
+        # official maps: https://api.erlc.gg/maps → summer / spring / fall / snow, each blank or with postals
+        style = str(cfg("map", "style", default="summer")).lower()
+        if style == "auto":
+            style = {12: "snow", 1: "snow", 2: "snow", 3: "spring", 4: "spring", 5: "spring", 9: "fall", 10: "fall",
+                     11: "fall"}.get(datetime.date.today().month, "summer")
+        if style not in ("summer", "spring", "fall", "snow"):
+            style = "summer"
+        return f"{style}_{'postals' if cfg('map', 'postals', default=False) else 'blank'}"
 
     async def map_file(self) -> Optional[Path]:
         """Folder with the official map, full quality (downloaded once, stored as tiles + overview in data/maps)."""
@@ -640,7 +644,8 @@ class ERLCPlus(commands.Cog):
             if not await self.can_see_map(interaction.user):
                 return await ui.respond_text(interaction, "Not available", "The live map is limited to "
                                              + str(cfg("map", "who_can_see", default="staff")) + " members.", ok=False)
-            zoom = (args[1] if len(args) > 1 else "z") != "f"
+            start = "z" if cfg("map", "start_zoomed", default=False) else "f"
+            zoom = (args[1] if len(args) > 1 else start) != "f"
             from_map = len(args) > 1
             await interaction.response.defer(ephemeral=True, thinking=not from_map)
             panel = await self.map_panel(zoom)

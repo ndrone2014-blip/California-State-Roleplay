@@ -996,8 +996,9 @@ text = """
 [map]
 who_can_see = "everyone"                     # everyone / verified / staff
 hide_civilians = false                       # true: only Police, Sheriff, Fire and DOT are drawn
-style = "auto"                               # auto (snow in Dec-Feb, fall otherwise) / fall / snow
-postals = true                               # show postal codes on the map
+style = "summer"                             # summer (green, like in game) / spring / fall / snow / auto (changes with the season)
+postals = false                              # true: show postal code numbers on the map
+start_zoomed = false                         # false: open on the whole map (Zoom in button); true: open zoomed on the players
 units_per_pixel = 1.0                        # only change these if the dots look shifted
 offset_x = 0
 offset_z = 0
