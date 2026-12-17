@@ -526,22 +526,89 @@ class Tickets(commands.Cog):
             if now - max(last, pinged) < minutes * 60:
                 continue
             count = int(await self.bot.db.get(f"ticket:pings:{row['id']}") or 0) + 1
-            if row.get("claimed_by"):
-                who = [f"<@{row['claimed_by']}>"]
-            else:
-                role = await self.bot.role(categories().get(row["category"], {}).get("role", "support"))
-                who = [role.mention] if role else []
-            if count >= int(cfg("tickets", "inactive_escalate_after", default=3)) and (mgmt := await self.bot.role("management")):
-                who.append(mgmt.mention)
+            waiting = await self.waiting_on(ch, row)
             waited = fmt_duration(now - last)
-            text = (f"⏰ {' '.join(who) or 'Support team'} — this ticket has had no activity for **{waited}**. "
-                    f"<@{row['user_id']}> is still waiting for help. (Reminder #{count})")
+            cat = categories().get(row["category"], {})
+            pings: list[str] = []
+            if waiting == "member" or waiting == "solved":
+                pings.append(f"<@{row['user_id']}>")
+            else:
+                if row.get("claimed_by"):
+                    pings.append(f"<@{row['claimed_by']}>")
+                else:
+                    role = await self.bot.role(cat.get("role", "support"))
+                    if role:
+                        pings.append(role.mention)
+                if count >= int(cfg("tickets", "inactive_escalate_after", default=3)) and (mgmt := await self.bot.role("management")):
+                    pings.append(mgmt.mention)
+                pings.append(f"<@{row['user_id']}>")     # the member who opened it is told staff were reminded
+            if waiting == "member":
+                title, colour = f"{ui.e('bell')} Waiting for your reply", 0x4FA3F7
+                body = (f"<@{row['user_id']}>, the support team is waiting for your answer. Please reply here so we can help you. "
+                        "If everything is sorted, press **Request close** on the ticket card.")
+            elif waiting == "solved":
+                title, colour = f"{ui.e('check')} Is your issue solved?", 0x3BA55D
+                body = (f"<@{row['user_id']}>, it looks like your question was answered. If you're all set, press **Request close** "
+                        "on the ticket card — otherwise just reply here.")
+            else:
+                title, colour = f"{ui.e('clock')} Waiting for staff", 0xFAA61A
+                who = f"<@{row['claimed_by']}>" if row.get("claimed_by") else "the support team"
+                body = (f"<@{row['user_id']}> is waiting for a reply from {who}. Please take a look at this ticket.\n"
+                        f"<@{row['user_id']}>, we've reminded the team — someone will be with you as soon as possible.")
+            p = ui.Panel(None, footer=False, accent_color=colour)
+            p.text(" ".join(pings) or "Support team")
+            p.text(f"### {title}\n{body}")
+            p.quote(f"**Ticket:** #{row['id']:04d} · {cat.get('name', row['category'])}\n"
+                    f"**Quiet for:** {waited}\n**Reminder:** #{count}"
+                    + (" · Management notified" if count >= int(cfg("tickets", "inactive_escalate_after", default=3))
+                       and waiting == "staff" else ""))
+            p.text(f"-# Reminders repeat every {int(minutes)} minutes until someone replies or the ticket is closed.")
+            view, _ = p.build()
             try:
-                await ch.send(text, allowed_mentions=discord.AllowedMentions(users=True, roles=True))
+                await ch.send(view=view, allowed_mentions=discord.AllowedMentions(users=True, roles=True))
             except discord.HTTPException:
                 continue
             await self.bot.db.set(f"ticket:pinged:{row['id']}", now)
             await self.bot.db.set(f"ticket:pings:{row['id']}", count)
+
+    async def waiting_on(self, channel: discord.TextChannel, row: dict) -> str:
+        """Who is the ticket waiting for? "staff", "member" or "solved".
+        The AI reads the last messages when it's available; otherwise: whoever spoke last is waiting for the other side."""
+        convo, last_human = [], None
+        try:
+            async for m in channel.history(limit=20):
+                if m.author.bot and m.author.id != self.bot.user.id:
+                    continue
+                if m.author.id == self.bot.user.id:
+                    if m.content and "Automated answer" in m.content:
+                        convo.append(f"Assistant: {m.content[:400]}")
+                        last_human = last_human or "assistant"
+                    continue
+                if not m.content:
+                    continue
+                who = "Member" if m.author.id == row["user_id"] else "Staff"
+                convo.append(f"{who}: {m.content[:400]}")
+                last_human = last_human or who.lower()
+        except discord.HTTPException:
+            pass
+        convo.reverse()
+        if self.bot.ai and self.bot.ai.enabled and convo:
+            try:
+                resp = await self.bot.ai.generate(
+                    system=("You read a Discord support ticket between a Member and Staff (and an AI Assistant). Decide who must "
+                            "act next. Answer with ONE word: STAFF (the member asked something or is waiting for help), MEMBER "
+                            "(staff or the assistant asked the member a question or needs information from them), or SOLVED "
+                            "(the member's problem looks fixed or they said thanks)."),
+                    prompt="\n".join(convo[-14:]), max_tokens=5, temperature=0, timeout=15)
+                word = (resp.text or "").strip().upper()
+                for key in ("STAFF", "MEMBER", "SOLVED"):
+                    if word.startswith(key):
+                        return key.lower()
+            except (AIUnavailable, asyncio.TimeoutError):
+                pass
+        if last_human in ("staff", "assistant"):
+            return "member"
+        return "staff"
 
     @inactivity.before_loop
     async def _ready_inactivity(self):
