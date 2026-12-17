@@ -178,8 +178,14 @@ def find_item(raw: str) -> Optional[str]:
     for key, it in ITEMS.items():
         if q in (key.replace("_", " "), it["name"].lower()):
             return key
+    if len(q) < 3:
+        return None
+    aliases = {"lottery": "lottery_ticket", "ticket": "lottery_ticket", "box": "mystery_box", "rod": "fishing_rod",
+               "bow": "hunting_bow", "drink": "energy_drink", "car": "sedan", "truck": "pickup"}
+    if q in aliases:
+        return aliases[q]
     hits = [k for k, it in ITEMS.items() if q in k.replace("_", " ") or q in it["name"].lower()]
-    return hits[0] if len(hits) >= 1 else None
+    return hits[0] if hits else None
 
 
 def find_job(raw: str) -> Optional[str]:

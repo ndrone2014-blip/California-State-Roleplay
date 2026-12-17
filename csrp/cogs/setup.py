@@ -122,9 +122,12 @@ class Setup(commands.GroupCog, group_name="setup", group_description="Configure 
     @tasks.loop(minutes=30)
     async def theme_watch(self) -> None:
         """When a holiday starts or ends, every posted panel is re-drawn with the new banners."""
+        from .. import themes
         now = ui.current_theme() or "none"
-        if await self.bot.db.get("theme:last") != now:
+        art = str(themes.VERSION)      # bumped when the banner artwork changes -> every posted panel gets the new banners
+        if await self.bot.db.get("theme:last") != now or await self.bot.db.get("banners:version") != art:
             await self.bot.db.set("theme:last", now)
+            await self.bot.db.set("banners:version", art)
             await self.refresh_all_panels()
 
     @theme_watch.before_loop

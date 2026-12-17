@@ -40,7 +40,8 @@ PAGE_CHARS = 2600
 
 
 def module_of(cmd) -> str:
-    return (getattr(cmd, "module", None) or "").rsplit(".", 1)[-1]
+    mod = getattr(cmd, "module", None) or getattr(getattr(cmd, "callback", None), "__module__", "") or ""
+    return mod.rsplit(".", 1)[-1]
 
 
 class Help(commands.Cog):

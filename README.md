@@ -59,12 +59,11 @@ An all-in-one ER:LC bot built for **one server: California State Roleplay**. Eve
 | 👋 **Welcome DM tour** | New members get a 7-page tour in their DMs (verify → rules → sessions & join code → departments → support → fun stuff) with Back / Next buttons. Also on the **Server Tour** button on the dashboard and welcome card. |
 | 🍯 **Honeypot** | `/setup honeypot` makes a "do not type" trap channel at the top with a warning panel. Spam bots and hacked accounts that post there are removed automatically (soft-ban by default: their spam from the last day is deleted everywhere, real people can rejoin), DMed what happened, and logged with a TRAP TRIGGERED card. It also catches the same link or message posted in 3+ channels within 15 seconds. Staff are never caught. |
 | 🔕 **Anti-ping** | Pinging the owner (or protected members/roles) gives a warning; **3 warnings = 2-minute timeout**. The warning shows an animation of the cursor turning the reply **@ ON** toggle off and **deletes itself after 5 seconds**. Bypass roles, `/antiping protect · protect-role · bypass · view · reset`. |
-
-All commands: `/help` (or `-help`) in Discord — it's built from the bot's real commands, so it always lists everything. The bot uses only ~40 slash commands: related commands are grouped (`/mod …`, `/dispatch …`, `/rp …`, `/setup …`) and the economy uses the `-` prefix.
-
 | 🎫 **Ticket AI & reminders** | In General Support, Department, Partnership, Purchase and Bot tickets the AI assistant answers right away from your rules and server info. It stops the moment staff claim the ticket or type in it (or the member presses **Talk to staff**). If a ticket goes quiet for 30 minutes, staff are pinged again — every 30 minutes until it's closed (Management after 3 reminders). |
 | 🚫 **Banned vehicles & weapons** | A Regulations section listing banned and restricted ER:LC cars and guns (edit it in `config.toml`). |
 | 🖼️ **Banners** | Every panel banner matches the CSRP logo: dark night sky, mountains and palm trees, the badge on the right (`tools/make_banners.py`). Buttons in a row are padded to the same width so panels look even. |
+
+All commands: `/help` (or `-help`) in Discord — it's built from the bot's real commands, so it always lists everything. The bot uses only ~40 slash commands: related commands are grouped (`/mod …`, `/dispatch …`, `/rp …`, `/setup …`) and the economy uses the `-` prefix.
 
 ---
 
