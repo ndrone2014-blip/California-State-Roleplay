@@ -31,7 +31,9 @@ from ..bot import CSRPBot, staff_only
 from ..settings import cfg
 
 log = logging.getLogger(__name__)
-WORDS = ["palm", "bear", "coast", "sunset", "golden", "pacific", "valley", "sierra", "harbor", "canyon", "mesa", "redwood"]
+# words only: Roblox often hides numbers in profiles as "####", which broke codes like "palm bear 1234"
+WORDS = ["palm", "bear", "coast", "sunset", "golden", "pacific", "valley", "sierra", "harbor", "canyon", "mesa", "redwood",
+         "surf", "orange", "desert", "cable", "bridge", "summit", "poppy", "condor", "marina", "breeze", "lagoon", "ridge"]
 
 # These only show up as choices once their API key is in .env (they need setting up first)
 NEEDS_KEY = {"bloxlink": "BLOXLINK_API_KEY", "rover": "ROVER_API_KEY"}
@@ -221,7 +223,13 @@ class Verification(commands.Cog):
                 await self.apply(member, name)
                 await self.finished(member, name, rid, source, announce)
                 return source
-            if verified and verified in member.roles:     # another bot (Melonly, Dock...) verified them
+            other = self.other_bot_verified(member)
+            if verified and other and verified not in member.roles:
+                try:
+                    await member.add_roles(verified, reason=f"Verified by another bot ({other.name})")
+                except discord.Forbidden:
+                    log.warning("Can't give the verified role: my role is below %s", verified.name)
+            if (verified and verified in member.roles) or other:     # another bot (Melonly, Dock...) verified them
                 unverified = await self.bot.role("unverified")
                 if unverified and unverified in member.roles:
                     try:
@@ -242,6 +250,19 @@ class Verification(commands.Cog):
             return None
         finally:
             self.busy.discard(member.id)
+
+    @staticmethod
+    def other_bot_verified(member: discord.Member) -> Optional[discord.Role]:
+        """A role another verification bot gives (any role with "verified" in its name, except "unverified"),
+        or one listed in [verification] other_verified_roles (names or IDs)."""
+        extra = {str(x).lower() for x in cfg("verification", "other_verified_roles", default=[]) or []}
+        for r in member.roles:
+            n = r.name.lower()
+            if str(r.id) in extra or n in extra:
+                return r
+            if "verified" in n and "unverified" not in n and "not verified" not in n and "un-verified" not in n:
+                return r
+        return None
 
     async def save(self, member: discord.abc.User, rid: int, name: str, source: str) -> None:
         await self.bot.db.execute(
@@ -278,7 +299,9 @@ class Verification(commands.Cog):
         if self.bot.guild is None or after.guild.id != self.bot.guild.id:
             return
         verified = await self.bot.role("verified")
-        if verified and verified in after.roles and verified not in before.roles:
+        gained = (verified and verified in after.roles and verified not in before.roles) or (
+            self.other_bot_verified(after) and not self.other_bot_verified(before))
+        if gained:
             if not await self.bot.db.one("SELECT 1 AS x FROM verifications WHERE user_id = ?", (after.id,)):
                 await self.auto_verify(after)
 
@@ -312,10 +335,13 @@ class Verification(commands.Cog):
             return await ui.respond_text(interaction, "You're verified!", f"Welcome to **{ui.brand()}**"
                                          + (f", **{name}**" if name else "") + f"! (via {source})", ok=True)
         if verified is None:
-            return await ui.respond_text(interaction, "Ask a staff member", "The verified role isn't set yet (`/setup role verified`).", ok=False)
+            log.warning("Verification: the 'verified' role isn't set — run /setup role verified")
+            return await ui.respond_text(interaction, "Verification isn't set up yet",
+                                         "Staff still need to pick the verified role (`/setup role verified`). Please open a ticket.", ok=False)
         await ui.respond_text(interaction, "Not verified yet",
-                              f"I couldn't find your link yet. Finish the other bot's `/verify` steps (it gives you {verified.mention}), "
-                              "then press **Check** again — or pick **Roblox code** under Other methods.", ok=False)
+                              "I couldn't find a link for you yet.\n**1.** Make sure you finished the other bot's `/verify` steps "
+                              "(it gives you a **Verified** role).\n**2.** Press **Check** again.\n"
+                              "**Still stuck?** Go back and pick **Roblox code** — it works without any other bot.", ok=False)
 
     async def _lookup(self, username: str) -> Optional[dict]:
         url = "https://users.roblox.com/v1/usernames/users"
@@ -384,11 +410,12 @@ class Verification(commands.Cog):
         if taken:
             return await ui.respond_text(interaction, "Already linked",
                                          "That Roblox account is linked to another Discord member. Open a ticket if this is wrong.", ok=False)
-        code = " ".join(secrets.choice(WORDS) for _ in range(4)) + f" {secrets.randbelow(9000) + 1000}"
+        code = " ".join(secrets.choice(WORDS) for _ in range(5))
         self.pending[interaction.user.id] = {"id": user["id"], "name": user["name"], "code": code, "expires": time.time() + 900}
         p = ui.card(f"{ui.e('shield')} Almost done!", f"Roblox account: **{user['name']}**", banner="verification", footer=True)
-        p.text(f"**1.** Open your Roblox profile → **About** and paste this code:\n```\n{code}\n```"
-               "**2.** Save, then press **Check**. You have 15 minutes. You can remove the code afterwards.")
+        p.text(f"**1.** Open your Roblox profile → **About** (on PC: the pencil next to About) and paste these words:\n```\n{code}\n```"
+               "**2.** Press **Save** on Roblox, wait a few seconds, then press **Check**. You have 15 minutes.\n"
+               "-# You can delete the words from your profile afterwards.")
         p.buttons(ui.link_button("Open profile", f"https://www.roblox.com/users/{user['id']}/profile"),
                   ui.button("Check", ui.cid("verify", "check"), style=discord.ButtonStyle.success, emoji="csrp:shield"),
                   ui.button("Cancel", ui.cid("verify", "cancel"), style=discord.ButtonStyle.danger))
@@ -404,10 +431,16 @@ class Verification(commands.Cog):
             profile = await self._profile(pend["id"])
         except (aiohttp.ClientError, TimeoutError):
             return await ui.respond_text(interaction, "Roblox is not responding", "Try again in a minute.", ok=False)
-        if pend["code"].lower() not in (profile.get("description") or "").lower():
+        about = " ".join((profile.get("description") or "").lower().split())
+        if " ".join(pend["code"].lower().split()) not in about:
+            seen = (profile.get("description") or "").strip()
+            hint = (f"\n**Your About section right now:**\n> {seen[:150]}" if seen else
+                    "\nYour About section looks **empty** — make sure you pressed **Save** on Roblox.")
+            if "#" in seen:
+                hint += "\nRoblox hid part of it with **###**. Press **Cancel**, start again and you'll get new words."
             return await ui.respond_text(interaction, "Code not found",
-                                         "I couldn't find the code in your About section yet. Roblox can take a few seconds "
-                                         "to update — save it and press **Check** again.", ok=False)
+                                         f"I couldn't find **{pend['code']}** on **{pend['name']}**'s profile yet. Roblox can take up to a "
+                                         "minute to update after you save." + hint, ok=False)
         self.pending.pop(interaction.user.id, None)
         await self.bot.db.execute(
             "INSERT INTO verifications(user_id, roblox_id, roblox_name, verified_at) VALUES(?,?,?,?) "

@@ -808,6 +808,7 @@ purchase_ticket = "purchase"                 # the ticket category opened by the
 
 # ---------------------------------------------------------------------------- verification
 [verification]
+other_verified_roles = []                    # roles other verification bots give (names or IDs). Roles with "verified" in the name are found automatically
 # Verification systems members can pick from (as buttons), in order:
 #   "bloxlink", "rover", "melonly", "dock", "builtin" (the bot's own Roblox-code check, no other bot needed)
 # Bloxlink and RoVer stay hidden until their API key is in .env (BLOXLINK_API_KEY / ROVER_API_KEY).
