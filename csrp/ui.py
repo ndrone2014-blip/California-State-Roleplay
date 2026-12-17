@@ -163,9 +163,16 @@ class Panel:
         return self.section(text, discord.ui.Thumbnail(url))
 
     def buttons(self, *buttons: discord.ui.Item) -> "Panel":
+        """Add buttons in tidy rows: rows are split evenly (max 4 a row) and every button gets the same width."""
         buttons = [b for b in buttons if b is not None]
-        for i in range(0, len(buttons), 5):
-            self.items.append(discord.ui.ActionRow(*buttons[i:i + 5]))
+        if not buttons:
+            return self
+        even_widths(buttons)
+        n = len(buttons)
+        rows = -(-n // 4)
+        per = -(-n // rows)
+        for i in range(0, n, per):
+            self.items.append(discord.ui.ActionRow(*buttons[i:i + per]))
         return self
 
     def select(self, select: discord.ui.Select) -> "Panel":
@@ -231,6 +238,53 @@ async def respond(interaction: discord.Interaction, panel: Panel, *, ephemeral: 
 async def respond_text(interaction: discord.Interaction, title: str, body: str = "", *, ok: Optional[bool] = None,
                        ephemeral: bool = True) -> None:
     await respond(interaction, card(title, body, ok=ok), ephemeral=ephemeral)
+
+
+# ---------------------------------------------------------------- equal button widths
+# Discord sizes every button to its label, so a row of "Rules" next to "Staff Applications" looks uneven.
+# Labels are padded on both sides with blank characters so every button in a group is about the same width.
+_PAD = "\u2800"          # braille blank: Discord keeps it (normal spaces are trimmed)
+_PAD_W = 0.55            # its width, in "em"
+_NARROW = set("iljI.,:;'|!") 
+_WIDE = set("mwMWOQGD@%")
+
+
+def _label_width(text: str) -> float:
+    w = 0.0
+    for c in text:
+        if c in _NARROW:
+            w += 0.28
+        elif c in _WIDE:
+            w += 0.82
+        elif c.isupper() or c.isdigit():
+            w += 0.64
+        elif c == " ":
+            w += 0.27
+        else:
+            w += 0.53
+    return w
+
+
+def _button_width(b: discord.ui.Button) -> float:
+    w = _label_width((b.label or "").strip(_PAD))
+    if b.emoji:
+        w += 1.6
+    if b.style == discord.ButtonStyle.link:
+        w += 1.2      # Discord adds the "opens a link" arrow
+    return w
+
+
+def even_widths(buttons: list, max_pad: int = 10) -> None:
+    btns = [b for b in buttons if isinstance(b, discord.ui.Button) and (b.label or "").strip()]
+    if len(btns) < 2:
+        return
+    target = max(_button_width(b) for b in btns)
+    for b in btns:
+        label = (b.label or "").strip(_PAD)
+        each = min(max_pad, int(round((target - _button_width(b)) / (2 * _PAD_W))))
+        if each > 0:
+            label = _PAD * each + label + _PAD * each
+        b.label = label[:80]
 
 
 def link_button(label: str, url: str, emoji: Optional[str] = None) -> Optional[discord.ui.Button]:

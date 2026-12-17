@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "data" / "theme_cache"
-VERSION = "1"
+VERSION = 2   # bump when the banner artwork changes
 
 # theme -> list of (start month, start day, end month, end day), inclusive, in server time
 DATES = {

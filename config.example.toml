@@ -161,6 +161,44 @@ text = """
 """
 
 [[regulations]]
+key = "banned"
+name = "Banned Vehicles & Weapons"
+emoji = "csrp:cross"
+description = "Cars and guns you can't use (or need permission for)"
+banner = "banned_list"
+updated = "December 2026"
+text = """
+Using anything on this list without permission is **Fail RP** and leads to a kick or ban. Staff can update this list at any time.
+
+**🚫 Banned vehicles (nobody may drive these)**
+• **Strugatti Ettore** and every other hypercar — not realistic for normal roleplay.
+• **Military, armored or tank-style vehicles** — not used in California civilian life.
+• **Lifted "monster" trucks and novelty vehicles** (anything clearly made for trolling).
+• **Emergency vehicles driven by civilians** — police, fire, EMS and DOT vehicles are for on-duty members of that team only.
+
+**🔒 Restricted vehicles (role needed)**
+• **Supercars and exotics** (Surrey, Falcon Heritage, Ferdinand and similar) — **Server Booster** or **VIP** role only.
+• **Unmarked and slick-top police vehicles** — approved detectives, supervisors and command only.
+• **Motorcycles in pursuits** — no motorcycle pursuits unless a supervisor approves it.
+
+**🚫 Banned weapons (nobody may use these)**
+• **M249** (machine gun)
+• **Remington MSR** (sniper rifle)
+• **LMT L129A1** (marksman rifle)
+• **PPSH 41**
+
+**🔒 Restricted weapons (only in an approved criminal scene)**
+• **AK47**, **KRISS Vector SMG**, **TEC-9**, **Skorpion** and **M14** — only during a robbery, gang or heist scene that a staff member approved. Never for random fights.
+
+**✅ Allowed civilian weapons**
+• Beretta M9, Colt M1911, Colt Python, Desert Eagle, Lemat Revolver and Remington 870 — still only with a roleplay reason. Random shooting is **RDM**.
+
+**👮 Law enforcement**
+• Officers only use the guns their department gives them. Rifles (M4A1, G36C, Type 89) come out only for armed suspects, Priority 1 calls or SWAT.
+• The **Orsis T 5000** sniper is **SWAT only**, with command approval.
+"""
+
+[[regulations]]
 key = "discord"
 name = "Discord Rules"
 emoji = "csrp:shield"
