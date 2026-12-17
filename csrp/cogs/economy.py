@@ -1,6 +1,7 @@
-"""Economy: wallet & bank, jobs, crime, robbing, paying, and a crypto market whose prices move every 5 minutes.
+"""Economy: wallet & bank, daily/weekly, crime, robbing, paying, and a crypto market whose prices move every 5 minutes.
 
-Every command works as a slash command and with the prefix, e.g. `-bal`, `-dep all`, `-buy doge 5k`, `-sell btc all`.
+All economy commands use the prefix (no slash commands), e.g. `-bal`, `-dep all`, `-buy doge 5k`, `-sell btc all`.
+Jobs, the store, fishing, the player market and the rest of "life" are in cogs/life.py. `-commands` lists everything.
 All money moves are validated and atomic: amounts must be positive and you can never move more than you have.
 """
 from __future__ import annotations
@@ -11,11 +12,10 @@ import time
 from typing import Optional
 
 import discord
-from discord import app_commands
 from discord.ext import commands, tasks
 
 from .. import images, ui
-from ..bot import CSRPBot, management_only
+from ..bot import CSRPBot
 from ..settings import cfg
 from ..util import parse_amount
 
@@ -95,7 +95,7 @@ class Economy(commands.Cog):
         await self.reply(ctx, ui.card(title, body, ok=False))
 
     # ---------------------------------------------------------------- wallet & bank
-    @commands.hybrid_command(name="balance", aliases=["bal", "money", "wallet"], description="Check your (or someone's) balance")
+    @commands.command(name="balance", aliases=["bal", "money", "wallet"], description="Check your (or someone's) balance")
     async def balance(self, ctx: commands.Context, member: Optional[discord.Member] = None):
         member = member or ctx.author
         acc = await self.account(member.id)
@@ -107,8 +107,7 @@ class Economy(commands.Cog):
             f"**Crypto:** {ui.money(worth)}", f"**Net worth:** {ui.money(acc['wallet'] + acc['bank'] + worth)}  ·  Rank **#{rank}**"])
         await self.reply(ctx, p)
 
-    @commands.hybrid_command(name="deposit", aliases=["dep"], description="Move money from your wallet to the bank")
-    @app_commands.describe(amount="Amount, e.g. 500, 10k, half, all")
+    @commands.command(name="deposit", aliases=["dep"], description="Move money from your wallet to the bank")
     async def deposit(self, ctx: commands.Context, amount: str):
         acc = await self.account(ctx.author.id)
         try:
@@ -121,8 +120,7 @@ class Economy(commands.Cog):
         await self.reply(ctx, ui.card("🏛️ Deposit", f"You deposited {ui.money(n)}.", lines=[
             f"**Wallet:** {ui.money(new['wallet'])}", f"**Bank:** {ui.money(new['bank'])}"]))
 
-    @commands.hybrid_command(name="withdraw", aliases=["with"], description="Move money from the bank to your wallet")
-    @app_commands.describe(amount="Amount, e.g. 500, 10k, half, all")
+    @commands.command(name="withdraw", aliases=["with"], description="Move money from the bank to your wallet")
     async def withdraw(self, ctx: commands.Context, amount: str):
         acc = await self.account(ctx.author.id)
         try:
@@ -135,7 +133,7 @@ class Economy(commands.Cog):
         await self.reply(ctx, ui.card("🏛️ Withdrawal", f"You withdrew {ui.money(n)}.", lines=[
             f"**Wallet:** {ui.money(new['wallet'])}", f"**Bank:** {ui.money(new['bank'])}"]))
 
-    @commands.hybrid_command(name="pay", aliases=["give", "send"], description="Give money from your wallet to someone")
+    @commands.command(name="pay", aliases=["give", "send"], description="Give money from your wallet to someone")
     async def pay(self, ctx: commands.Context, member: discord.Member, amount: str):
         if member.bot or member.id == ctx.author.id:
             return await self.err(ctx, "Invalid member", "You can't pay yourself or a bot.")
@@ -157,7 +155,7 @@ class Economy(commands.Cog):
         new = await self.change(ctx.author.id, wallet=amount, stamp=field)
         await self.reply(ctx, ui.card(title, f"You received {ui.money(amount)}!", ok=True, lines=[f"**Wallet:** {ui.money(new['wallet'])}"]))
 
-    @commands.hybrid_command(name="daily", description="Claim your daily reward (keep your streak for bonus money)")
+    @commands.command(name="daily", description="Claim your daily reward (keep your streak for bonus money)")
     async def daily(self, ctx: commands.Context):
         left = await self.cooldown_left(ctx, "last_daily", 24 * 60)
         if left:
@@ -187,22 +185,11 @@ class Economy(commands.Cog):
         p.text(ui.progress_bar(min(streak, cap), cap) + f" {min(streak, cap)}/{cap} days to the max bonus")
         await self.reply(ctx, p)
 
-    @commands.hybrid_command(name="weekly", description="Claim your weekly reward")
+    @commands.command(name="weekly", description="Claim your weekly reward")
     async def weekly(self, ctx: commands.Context):
         await self._claim(ctx, "last_weekly", 24 * 7, int(cfg("economy", "weekly_amount", default=7500)), "📅 Weekly reward")
 
-    @commands.hybrid_command(name="work", description="Work a shift for money")
-    async def work(self, ctx: commands.Context):
-        left = await self.cooldown_left(ctx, "last_work", float(cfg("economy", "work_cooldown_minutes", default=30)))
-        if left:
-            return await self.err(ctx, "You're tired", f"You can work again <t:{left}:R>.")
-        n = random.randint(int(cfg("economy", "work_min", default=150)), int(cfg("economy", "work_max", default=600)))
-        job = random.choice(cfg("economy", "jobs", default=["worked a shift"]))
-        new = await self.change(ctx.author.id, wallet=n, stamp="last_work")
-        await self.reply(ctx, ui.card("💼 Work", f"You {job} and earned {ui.money(n)}.", ok=True,
-                                      lines=[f"**Wallet:** {ui.money(new['wallet'])}"]))
-
-    @commands.hybrid_command(name="crime", description="Commit a (roleplay) crime: big reward, big risk")
+    @commands.command(name="crime", description="Commit a (roleplay) crime: big reward, big risk")
     async def crime(self, ctx: commands.Context):
         left = await self.cooldown_left(ctx, "last_crime", float(cfg("economy", "crime_cooldown_minutes", default=60)))
         if left:
@@ -223,7 +210,7 @@ class Economy(commands.Cog):
             "You ran an underground street race"]) + f" and got away with {ui.money(n)}.", ok=True,
             lines=[f"**Wallet:** {ui.money(new['wallet'])}"]))
 
-    @commands.hybrid_command(name="rob", description="Try to rob someone's wallet")
+    @commands.command(name="rob", description="Try to rob someone's wallet")
     async def rob(self, ctx: commands.Context, member: discord.Member):
         if member.bot or member.id == ctx.author.id:
             return await self.err(ctx, "Invalid target", "Pick another member.")
@@ -250,8 +237,7 @@ class Economy(commands.Cog):
             fine = 0
         await self.reply(ctx, ui.card("🚨 Caught!", f"{member.mention} caught you. You paid them {ui.money(fine)}.", ok=False))
 
-    @commands.hybrid_command(name="coinflip", aliases=["cf"], description="Bet on heads or tails")
-    @app_commands.describe(amount="How much to bet", side="heads or tails")
+    @commands.command(name="coinflip", aliases=["cf"], description="Bet on heads or tails")
     async def coinflip(self, ctx: commands.Context, amount: str, side: str = "heads"):
         side = side.lower() if side.lower() in {"heads", "tails", "h", "t"} else "heads"
         side = {"h": "heads", "t": "tails"}.get(side, side)
@@ -269,7 +255,7 @@ class Economy(commands.Cog):
         await self.reply(ctx, ui.card(f"🪙 It landed on {result}!", f"You {'won' if won else 'lost'} {ui.money(n)}.", ok=won,
                                       lines=[f"**Wallet:** {ui.money(new['wallet'])}"]))
 
-    @commands.hybrid_command(name="rich", aliases=["baltop", "lb"], description="The richest members")
+    @commands.command(name="rich", aliases=["baltop", "lb"], description="The richest members")
     async def rich(self, ctx: commands.Context):
         rows = await self.bot.db.all("SELECT user_id, wallet + bank AS total FROM economy ORDER BY total DESC LIMIT 10")
         medals = [ui.e("crown"), "🥈", "🥉"]
@@ -339,7 +325,7 @@ class Economy(commands.Cog):
                f"`{prefix}buy <coin> <amount>` · `{prefix}sell <coin> <amount>` · `{prefix}chart <coin>` · `{prefix}portfolio`")
         return p
 
-    @commands.hybrid_command(name="market", aliases=["crypto", "prices"], description="Crypto market prices")
+    @commands.command(name="crypto", aliases=["prices", "coins"], description="Crypto market prices")
     async def market(self, ctx: commands.Context):
         await self.reply(ctx, await self.market_panel())
 
@@ -352,8 +338,7 @@ class Economy(commands.Cog):
                 return sym
         return None
 
-    @commands.hybrid_command(name="buy", description="Buy crypto with money from your wallet")
-    @app_commands.describe(coin="BTC, ETH, SOL, LTC, XRP, DOGE…", amount="How much money to spend: 500, 10k, half, all")
+    @commands.command(name="cryptobuy", aliases=["cbuy", "invest"], description="Buy crypto with money from your wallet")
     async def buy(self, ctx: commands.Context, coin: str, amount: str):
         sym = self._coin(coin)
         if not sym:
@@ -384,8 +369,7 @@ class Economy(commands.Cog):
         await self.reply(ctx, ui.card(f"🛒 Bought {sym}", f"You bought **{qty:,.6f} {sym}** for {ui.money(spend)} "
                                       f"at {fmt_price(price)} each.", ok=True, lines=[f"**Wallet:** {ui.money(left)}"]))
 
-    @commands.hybrid_command(name="sell", description="Sell crypto for money")
-    @app_commands.describe(coin="BTC, ETH, SOL, LTC, XRP, DOGE…", amount="How many coins to sell, or 'all' / 'half'")
+    @commands.command(name="cryptosell", aliases=["csell", "cashout"], description="Sell crypto for money")
     async def sell(self, ctx: commands.Context, coin: str, amount: str = "all"):
         sym = self._coin(coin)
         if not sym:
@@ -431,7 +415,7 @@ class Economy(commands.Cog):
         await self.reply(ctx, ui.card(f"💱 Sold {sym}", f"You sold **{qty:,.6f} {sym}** for {ui.money(value)}.",
                                       ok=profit >= 0, lines=[f"**Profit:** {'+' if profit >= 0 else '-'}{ui.money(abs(profit))}"]))
 
-    @commands.hybrid_command(name="portfolio", aliases=["pf", "holdings"], description="Your crypto holdings")
+    @commands.command(name="portfolio", aliases=["pf", "holdings"], description="Your crypto holdings")
     async def portfolio(self, ctx: commands.Context, member: Optional[discord.Member] = None):
         member = member or ctx.author
         rows = await self.bot.db.all("SELECT * FROM holdings WHERE user_id = ? AND amount > 0", (member.id,))
@@ -453,7 +437,7 @@ class Economy(commands.Cog):
                     if lines else [])
         await self.reply(ctx, p)
 
-    @commands.hybrid_command(name="chart", description="24-hour price chart for a coin")
+    @commands.command(name="chart", description="24-hour price chart for a coin")
     async def chart(self, ctx: commands.Context, coin: str):
         sym = self._coin(coin)
         if not sym:
@@ -474,34 +458,41 @@ class Economy(commands.Cog):
         prices = await self.prices()
         return int(sum(r["amount"] * prices.get(r["symbol"], 0) for r in rows))
 
-    # ---------------------------------------------------------------- admin
-    eco = app_commands.Group(name="economy", description="Economy administration", guild_only=True)
+    # ---------------------------------------------------------------- admin (prefix: -eco give @member 500)
+    @commands.group(name="eco", invoke_without_command=True, description="Economy administration (management)")
+    async def eco(self, ctx: commands.Context):
+        await self.reply(ctx, ui.card("Economy admin", "`-eco give @member <amount>` · `-eco take @member <amount>` · "
+                                                       "`-eco reset @member`"))
 
-    @eco.command(name="give", description="Add money to a member's wallet (management)")
-    @management_only()
-    async def give(self, interaction: discord.Interaction, member: discord.Member, amount: app_commands.Range[int, 1, 1_000_000_000]):
-        new = await self.change(member.id, wallet=amount)
-        await ui.respond_text(interaction, "Money added", f"{member.mention} +{ui.money(amount)} → {ui.money(new['wallet'])}", ok=True)
-        await self.bot.log_to("bot_logs", ui.card("Economy: give", lines=[f"**By:** {interaction.user.mention}",
+    async def cog_check(self, ctx: commands.Context) -> bool:
+        if ctx.command and ctx.command.qualified_name.startswith("eco "):
+            return await self.bot.is_management(ctx.author)
+        return True
+
+    @eco.command(name="give")
+    async def give(self, ctx: commands.Context, member: discord.Member, amount: int):
+        if amount <= 0:
+            return await self.err(ctx, "Invalid amount", "Use a positive number.")
+        new = await self.change(member.id, wallet=min(amount, 1_000_000_000))
+        await self.reply(ctx, ui.card("Money added", f"{member.mention} +{ui.money(amount)} → {ui.money(new['wallet'])}", ok=True))
+        await self.bot.log_to("bot_logs", ui.card("Economy: give", lines=[f"**By:** {ctx.author.mention}",
                                                                           f"**To:** {member.mention}", f"**Amount:** {ui.money(amount)}"]))
 
-    @eco.command(name="take", description="Remove money from a member's wallet (management)")
-    @management_only()
-    async def take(self, interaction: discord.Interaction, member: discord.Member, amount: app_commands.Range[int, 1, 1_000_000_000_000]):
+    @eco.command(name="take")
+    async def take(self, ctx: commands.Context, member: discord.Member, amount: int):
         acc = await self.account(member.id)
-        n = min(amount, acc["wallet"])
+        n = max(0, min(amount, acc["wallet"]))
         new = await self.change(member.id, wallet=-n)
-        await ui.respond_text(interaction, "Money removed", f"{member.mention} -{ui.money(n)} → {ui.money(new['wallet'])}", ok=True)
-        await self.bot.log_to("bot_logs", ui.card("Economy: take", lines=[f"**By:** {interaction.user.mention}",
+        await self.reply(ctx, ui.card("Money removed", f"{member.mention} -{ui.money(n)} → {ui.money(new['wallet'])}", ok=True))
+        await self.bot.log_to("bot_logs", ui.card("Economy: take", lines=[f"**By:** {ctx.author.mention}",
                                                                           f"**From:** {member.mention}", f"**Amount:** {ui.money(n)}"]))
 
-    @eco.command(name="reset", description="Reset a member's money and crypto (management)")
-    @management_only()
-    async def reset(self, interaction: discord.Interaction, member: discord.Member):
-        await self.bot.db.execute("DELETE FROM economy WHERE user_id = ?", (member.id,))
-        await self.bot.db.execute("DELETE FROM holdings WHERE user_id = ?", (member.id,))
-        await ui.respond_text(interaction, "Economy reset", f"{member.mention} starts fresh.", ok=True)
-        await self.bot.log_to("bot_logs", ui.card("Economy: reset", lines=[f"**By:** {interaction.user.mention}", f"**Member:** {member.mention}"]))
+    @eco.command(name="reset")
+    async def reset(self, ctx: commands.Context, member: discord.Member):
+        for table in ("economy", "holdings", "inventory", "life"):
+            await self.bot.db.execute(f"DELETE FROM {table} WHERE user_id = ?", (member.id,))
+        await self.reply(ctx, ui.card("Economy reset", f"{member.mention} starts fresh.", ok=True))
+        await self.bot.log_to("bot_logs", ui.card("Economy: reset", lines=[f"**By:** {ctx.author.mention}", f"**Member:** {member.mention}"]))
 
 
 async def setup(bot: CSRPBot):

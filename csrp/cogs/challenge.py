@@ -143,7 +143,7 @@ class Challenge(commands.Cog):
         self.dirty = True
         await ui.respond_text(interaction, "Count set", f"{member.mention}: **{count:,}** messages.", ok=True)
 
-    @commands.hybrid_command(name="messages", aliases=["msgs"], description="Your message challenge progress")
+    @commands.command(name="messages", aliases=["msgs"], description="Your message challenge progress")
     async def messages(self, ctx: commands.Context, member: Optional[discord.Member] = None):
         member = member or ctx.author
         row = await self.bot.db.one("SELECT * FROM challenge WHERE user_id = ?", (member.id,)) or {"count": 0, "prize_index": 0}

@@ -6,11 +6,10 @@ import time
 from typing import Optional
 
 import discord
-from discord import app_commands
 from discord.ext import commands
 
 from .. import images, ui
-from ..bot import CSRPBot, management_only
+from ..bot import CSRPBot
 from ..settings import cfg
 from ..util import level_from_xp, xp_for_next
 
@@ -65,7 +64,7 @@ class Levels(commands.Cog):
             except discord.Forbidden:
                 pass
 
-    @commands.hybrid_command(name="rank", aliases=["level", "xp"], description="Your level and XP")
+    @commands.command(name="rank", aliases=["level", "xp"], description="Your level and XP")
     async def rank(self, ctx: commands.Context, member: Optional[discord.Member] = None):
         member = member or ctx.author
         row = await self.bot.db.one("SELECT * FROM levels WHERE user_id = ?", (member.id,)) or {"xp": 0, "messages": 0}
@@ -78,7 +77,7 @@ class Levels(commands.Cog):
         card = images.rank_card(avatar, member.display_name, level, into, need, pos, row["messages"])
         await ctx.reply(file=discord.File(card, filename="rank.png"), mention_author=False)
 
-    @commands.hybrid_command(name="levels", aliases=["top", "leveltop"], description="Level leaderboard")
+    @commands.command(name="levels", aliases=["top", "leveltop"], description="Level leaderboard")
     async def levels(self, ctx: commands.Context):
         rows = await self.bot.db.all("SELECT user_id, xp, level FROM levels ORDER BY xp DESC LIMIT 10")
         medals = ["👑", "🥈", "🥉"]
@@ -90,13 +89,16 @@ class Levels(commands.Cog):
         view, files = p.build(timeout=300)
         await ctx.reply(view=view, files=files, mention_author=False)
 
-    @app_commands.command(name="setlevel", description="Set a member's level (management)")
-    @management_only()
-    async def setlevel(self, interaction: discord.Interaction, member: discord.Member, level: app_commands.Range[int, 0, 500]):
+    @commands.command(name="setlevel", description="Set a member's level (management): -setlevel @member 10")
+    async def setlevel(self, ctx: commands.Context, member: discord.Member, level: int):
+        if not await self.bot.is_management(ctx.author):
+            raise commands.CheckFailure()
+        level = max(0, min(level, 500))
         total = sum(xp_for_next(i) for i in range(level))
         await self.bot.db.execute("INSERT INTO levels(user_id, xp, level) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET "
                                   "xp = excluded.xp, level = excluded.level", (member.id, total, level))
-        await ui.respond_text(interaction, "Level set", f"{member.mention} is now level **{level}**.", ok=True)
+        view, files = ui.card("Level set", f"{member.mention} is now level **{level}**.", ok=True).build()
+        await ctx.reply(view=view, files=files, mention_author=False)
 
 
 async def setup(bot: CSRPBot):

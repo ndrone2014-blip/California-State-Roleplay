@@ -38,6 +38,8 @@ TITLES = {
     "milestone": "MILESTONE", "raid": "RAID ALERT", "alt": "ALT ACCOUNT", "id_card": "ID CARD", "warrant": "WARRANT",
     "court": "COURT", "honeypot": "HONEYPOT", "honeypot_hit": "TRAP TRIGGERED", "business": "BUSINESS", "callsign": "CALLSIGNS",
     "roast": "ROAST CHAT", "banned_list": "BANNED LIST",
+    "profile": "PROFILE", "jobs": "JOBS", "store": "STORE", "inventory": "INVENTORY", "player_market": "PLAYER MARKET",
+    "commands": "COMMANDS",
 }
 SUB_PLAIN, SUB_SCRIPT = "Experience More in", "California"
 TAG_BOLD, TAG_LIGHT = "CALIFORNIA STATE", "ROLEPLAY"
