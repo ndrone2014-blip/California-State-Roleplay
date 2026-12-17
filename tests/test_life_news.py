@@ -30,7 +30,7 @@ class LifeTests(unittest.TestCase):
         for job in self.ns["JOBS"].values():
             for need in job["needs"]:
                 for key in need if isinstance(need, list) else [need]:
-                    self.assertIn(key, items)
+                    self.assertTrue(key == "car" or key in items, key)
         for tool, _, _, table in self.ns["ACTIVITIES"].values():
             self.assertIn(tool, items)
             for key, weight in table:

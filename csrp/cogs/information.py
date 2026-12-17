@@ -80,7 +80,7 @@ class Information(commands.Cog):
             p.text("**Quick links:** " + " · ".join(links))
         p.buttons(
             ui.button("Regulations", ui.cid("info", "regulations"), emoji="csrp:rules"),
-            ui.link_button("In Game Map", cfg("information", "in_game_map_url", default=""), emoji="csrp:pin"),
+            ui.button("Live Map", ui.cid("live", "map"), style=discord.ButtonStyle.primary, emoji="csrp:pin"),
             ui.link_button("Quick-Join", ui.quick_join_url(), emoji="csrp:game"),
             ui.button("Staff Team", ui.cid("info", "staff"), emoji="csrp:staff"),
             ui.button("Server Tour", ui.cid("tour", "start"), emoji="csrp:info"),

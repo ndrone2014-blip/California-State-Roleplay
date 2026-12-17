@@ -7,6 +7,7 @@ player market listings in `market_listings`. Every money + item move happens ins
 """
 from __future__ import annotations
 
+import datetime
 import random
 import re
 import time
@@ -50,6 +51,17 @@ ITEMS: dict[str, dict] = {
                    desc="+15% work pay. Counts as a car."),
     "sports_car": dict(name="Sports Car", emoji="🏎️", cat="vehicle", price=120_000, value=60_000, bonus=25, car=True,
                        desc="+25% work pay. Counts as a car."),
+    # ER:LC dealership (count as cars; owning some unlocks driving them in game — see [vehicle_checks])
+    "dealer_camion": dict(name="Chevlon Camion", emoji="🚙", cat="dealership", price=40_000, value=20_000, bonus=15, car=True,
+                          desc="+15% work pay. ER:LC's big SUV."),
+    "dealer_prancer": dict(name="Bullhorn Prancer", emoji="🚘", cat="dealership", price=55_000, value=27_500, bonus=18, car=True,
+                           desc="+18% work pay. A classic muscle sedan."),
+    "dealer_stallion": dict(name="Falcon Stallion 350", emoji="🐎", cat="dealership", price=70_000, value=35_000, bonus=20, car=True,
+                            desc="+20% work pay. Pony car power."),
+    "dealer_determinator": dict(name="Bullhorn Determinator", emoji="🏁", cat="dealership", price=95_000, value=47_500, bonus=22,
+                                car=True, desc="+22% work pay."),
+    "dealer_corbeta": dict(name="Chevlon Corbeta", emoji="🏎️", cat="dealership", price=180_000, value=90_000, bonus=30, car=True,
+                           desc="+30% work pay. Owning it lets you drive the Corbeta in game without the Booster role."),
     # property (rent income per day, collected with -collect)
     "apartment": dict(name="Apartment", emoji="🏢", cat="property", price=75_000, value=50_000, income=1_000,
                       desc="+1,000/day rent. Faster energy."),
@@ -74,6 +86,11 @@ ITEMS: dict[str, dict] = {
     "lottery_ticket": dict(name="Lottery Ticket", emoji="🎟️", cat="misc", price=250, value=0,
                            desc="`-use lottery` for a chance at the 100,000 jackpot."),
     "mystery_box": dict(name="Mystery Box", emoji="🎁", cat="misc", price=2_500, value=0, desc="`-use box`: a random item or cash."),
+    # heist gear (used by -heist, see -crew)
+    "ski_mask": dict(name="Ski Mask", emoji="🎭", cat="gear", price=500, value=200, desc="+5% heist success when the leader has one."),
+    "lockpick": dict(name="Lockpick Set", emoji="🔓", cat="gear", price=900, value=300, desc="Needed for a store heist. Used up."),
+    "drill": dict(name="Thermal Drill", emoji="🛠️", cat="gear", price=6_000, value=2_000, desc="Needed for jewelry and bank heists. Used up."),
+    "hacking_kit": dict(name="Hacking Kit", emoji="💾", cat="gear", price=12_000, value=4_000, desc="Needed for bank and casino heists. Used up."),
     # catches (sold with -sell / -sellall)
     "boot": dict(name="Old Boot", emoji="👢", cat="fish", price=None, value=5),
     "seaweed": dict(name="Seaweed", emoji="🌿", cat="fish", price=None, value=10),
@@ -112,6 +129,8 @@ STORE_CATS = {
     "vehicle": ("🚗", "Vehicles", "Earn more at work; some jobs need a car"),
     "property": ("🏡", "Real Estate", "Earn rent every day with -collect"),
     "education": ("🎓", "Education", "Unlock better jobs"),
+    "dealership": ("🚙", "ER:LC Dealership", "Liberty County cars — more work pay, some unlock in-game use"),
+    "gear": ("🎭", "Heist Gear", "Masks, lockpicks, drills and hacking kits for -heist"),
     "misc": ("🎁", "Extras", "Lottery tickets and mystery boxes"),
 }
 
@@ -139,9 +158,9 @@ JOBS: dict[str, dict] = {
                       lines=["flipped burgers during the lunch rush", "ran the drive-thru on Sunset Blvd"]),
     "clerk": dict(name="Gas Station Clerk", emoji="⛽", pay=(170, 330), needs=[],
                   lines=["worked the night shift at the gas station", "restocked the coolers and ran the register"]),
-    "delivery": dict(name="Delivery Driver", emoji="📦", pay=(250, 460), needs=[["bicycle", "motorcycle", "sedan", "pickup", "sports_car"]],
+    "delivery": dict(name="Delivery Driver", emoji="📦", pay=(250, 460), needs=[["bicycle", "motorcycle", "car"]],
                      lines=["delivered packages across Los Angeles", "made 30 food deliveries in Hollywood"]),
-    "taxi": dict(name="Taxi Driver", emoji="🚕", pay=(300, 560), needs=[["sedan", "pickup", "sports_car"]],
+    "taxi": dict(name="Taxi Driver", emoji="🚕", pay=(300, 560), needs=[["car"]],
                  lines=["drove tourists from LAX to Santa Monica", "picked up fares outside the Crypto.com Arena"]),
     "mechanic": dict(name="Mechanic", emoji="🔧", pay=(350, 650), needs=["ged"],
                      lines=["replaced a transmission", "fixed three cars with check-engine lights"]),
@@ -202,11 +221,54 @@ def label(key: str, qty: int = 1) -> str:
     return f"{it['emoji']} **{it['name']}**" + (f" ×{qty:,}" if qty != 1 else "")
 
 
+def item_name(key: str) -> str:
+    return "any car" if key == "car" else ITEMS[key]["name"]
+
+
 def needs_text(needs: list) -> str:
     out = []
     for n in needs:
-        out.append(" or ".join(ITEMS[x]["name"] for x in n) if isinstance(n, list) else ITEMS[n]["name"])
+        out.append(" or ".join(item_name(x) for x in n) if isinstance(n, list) else item_name(n))
     return ", ".join(out) or "nothing"
+
+
+def owns(items: dict, key: str) -> bool:
+    if key == "car":
+        return any(q > 0 and ITEMS[k].get("car") for k, q in items.items())
+    return bool(items.get(key))
+
+
+# ---------------------------------------------------------------- daily quests & achievements
+# action -> (emoji, text with {n}, (min, max) target, reward per unit)
+QUESTS = {
+    "fish": ("🎣", "Go fishing {n} times", (3, 6), 220),
+    "hunt": ("🏹", "Go hunting {n} times", (2, 4), 320),
+    "mine": ("⛏️", "Go mining {n} times", (3, 6), 260),
+    "dig": ("🪏", "Dig {n} times", (3, 6), 200),
+    "work": ("💼", "Work {n} shifts", (2, 4), 450),
+    "search": ("🔎", "Search {n} places", (3, 6), 120),
+    "eat": ("🍔", "Eat or drink {n} times", (2, 3), 150),
+    "sell": ("💰", "Sell items worth {n}", (1_500, 5_000), 0.35),
+}
+# key -> (emoji, name, how to get it, stat, amount needed, reward)
+ACHIEVEMENTS = {
+    "first_catch": ("🐟", "First Catch", "Go fishing once", "fish", 1, 500),
+    "angler": ("🎣", "Master Angler", "Go fishing 100 times", "fish", 100, 15_000),
+    "hunter": ("🦌", "Big Game Hunter", "Go hunting 50 times", "hunt", 50, 12_000),
+    "miner": ("💎", "Gold Rush", "Go mining 100 times", "mine", 100, 15_000),
+    "digger": ("🦴", "Archaeologist", "Dig 100 times", "dig", 100, 12_000),
+    "golden": ("✨", "Golden Touch", "Catch the Golden Fish", "golden_fish", 1, 25_000),
+    "treasure": ("🧰", "Treasure Hunter", "Dig up a Treasure Chest", "treasure", 1, 10_000),
+    "worker": ("💼", "Hard Worker", "Work 100 shifts", "work", 100, 20_000),
+    "director": ("👔", "Top of the Ladder", "Reach Director rank at a job", "director", 1, 30_000),
+    "homeowner": ("🏡", "Homeowner", "Buy a home or property", "property", 1, 5_000),
+    "collector": ("🚗", "Car Collector", "Own 3 different vehicles", "vehicles", 3, 10_000),
+    "millionaire": ("💵", "Millionaire", "Reach a net worth of 1,000,000", "networth", 1_000_000, 50_000),
+    "quest_master": ("📜", "Quest Master", "Finish 25 daily quests", "quests", 25, 20_000),
+    "crew_founder": ("🏴", "Crew Founder", "Start a crew", "crew", 1, 5_000),
+    "heist_master": ("🎭", "Mastermind", "Win 5 heists", "heists_won", 5, 40_000),
+    "trader": ("🤝", "Market Mogul", "Sell 10 things on the player market", "market_sales", 10, 15_000),
+}
 
 
 class Life(commands.Cog):
@@ -320,6 +382,16 @@ class Life(commands.Cog):
                 ("`-energy` · `-sleep` · `-eat <food>`", "Energy is used by work and activities"),
                 ("`-collect`", "Collect rent from your properties every day"),
                 ("`-daily` · `-weekly`", "Free rewards (keep your daily streak!)"),
+                ("`-quests` · `-achievements`", "3 new daily quests every day, and badges with cash rewards"),
+                ("`-paycheck`", "Money you earn automatically by playing in our ER:LC server (verified players)"),
+            ]),
+            "crews": ("🏴 Crews & Heists", [
+                ("`-crew` · `-crew create <name>`", "Your crew, or start one"),
+                ("`-crew invite @member` · `-crew join <name>`", "Invite people · accept an invite"),
+                ("`-crew leave` · `-crew kick @member` · `-crew disband`", "Leave, remove a member, close the crew"),
+                ("`-crew deposit <amount>` · `-crew withdraw <amount>`", "The crew bank"),
+                ("`-crew top`", "Best crews"),
+                ("`-heist <store|jewelry|bank|casino>`", "Start a heist — crew members press Join (needs gear from `-store gear`)"),
             ]),
             "activities": ("🎣 Activities", [
                 ("`-fish`", "Fish at the Santa Monica Pier and more (needs a Fishing Rod)"),
@@ -331,7 +403,7 @@ class Life(commands.Cog):
                 ("`-crime` · `-rob @member`", "Risky ways to make money"),
             ]),
             "shopping": ("🛒 Store & Market", [
-                ("`-store [category]`", "Tools, food, vehicles, real estate, education, extras"),
+                ("`-store [category]` · `-dealership`", "Tools, food, vehicles, ER:LC cars, real estate, education, heist gear"),
                 ("`-buy <item> [amount]`", "Buy from the store (also crypto: `-buy btc 5k`)"),
                 ("`-sell <item> [amount|all]`", "Sell items to the store (also crypto: `-sell btc all`)"),
                 ("`-sellall [fish|hunt|mine|dig]`", "Sell all your catches at once"),
@@ -373,7 +445,7 @@ class Life(commands.Cog):
         items = await self.inv(member.id)
         job = JOBS.get(row["job"] or "")
         title, bonus = rank_of(row["shifts"] or 0)
-        cars = [k for k in items if ITEMS[k]["cat"] == "vehicle"]
+        cars = [k for k in items if ITEMS[k]["cat"] in ("vehicle", "dealership")]
         homes = [k for k in items if ITEMS[k]["cat"] == "property"]
         degrees = [k for k in items if ITEMS[k]["cat"] == "education"]
         item_value = sum(ITEMS[k]["value"] * q for k, q in items.items())
@@ -390,6 +462,12 @@ class Life(commands.Cog):
         p.text(f"**Wallet:** {ui.money(acc['wallet'])} · **Bank:** {ui.money(acc['bank'])}\n"
                f"**Items:** {ui.money(item_value)} · **Crypto:** {ui.money(crypto)}\n"
                f"**Net worth:** {ui.money(acc['wallet'] + acc['bank'] + item_value + crypto)}")
+        badges = await self.bot.db.get(f"ach:{member.id}", []) or []
+        crew = await self.bot.db.one("SELECT c.name, c.tag FROM crew_members m JOIN crews c ON c.id = m.crew_id WHERE m.user_id = ?",
+                                     (member.id,))
+        crew_text = f"[{crew['tag']}] {crew['name']}" if crew else "None — see `-crew`"
+        p.text(f"**Crew:** {crew_text}\n"
+               f"**Achievements:** {' '.join(ACHIEVEMENTS[k][0] for k in badges if k in ACHIEVEMENTS) or 'none yet — see `-achievements`'}")
         await self.reply(ctx, p)
 
     @commands.command(name="energy", description="How much energy you have")
@@ -443,7 +521,7 @@ class Life(commands.Cog):
 
     @staticmethod
     def qualified(items: dict, needs: list) -> bool:
-        return all((any(items.get(x) for x in n) if isinstance(n, list) else items.get(n)) for n in needs)
+        return all((any(owns(items, x) for x in n) if isinstance(n, list) else owns(items, n)) for n in needs)
 
     @commands.command(name="apply", aliases=["hire", "getjob"], description="Apply for a job")
     async def apply(self, ctx: commands.Context, *, job: str = ""):
@@ -492,11 +570,12 @@ class Life(commands.Cog):
         if not job:
             pay = random.randint(60, 160)
             await self.trade(uid, money=pay)
-            return await self.say(ctx, "🧹 Odd jobs", f"You don't have a job, so you mowed lawns and earned {ui.money(pay)}. "
-                                  "Get a real job with `-jobs`.", ok=True)
+            await self.say(ctx, "🧹 Odd jobs", f"You don't have a job, so you mowed lawns and earned {ui.money(pay)}. "
+                           "Get a real job with `-jobs`.", ok=True)
+            return await self.track(ctx, "work")
         shifts = (row["shifts"] or 0) + 1
         title, bonus = rank_of(shifts)
-        car = max((ITEMS[k].get("bonus", 0) for k in await self.inv(uid) if ITEMS[k]["cat"] == "vehicle"), default=0)
+        car = max((ITEMS[k].get("bonus", 0) for k in await self.inv(uid) if ITEMS[k]["cat"] in ("vehicle", "dealership")), default=0)
         base = random.randint(*job["pay"])
         pay = int(base * (1 + (bonus + car) / 100))
         await self.bot.db.execute("UPDATE life SET shifts = ? WHERE user_id = ?", (shifts, uid))
@@ -507,6 +586,9 @@ class Life(commands.Cog):
         if promoted:
             lines.append(f"🎉 **Promoted to {title} {job['name']}!** (+8% pay)")
         await self.say(ctx, f"{job['emoji']} {title} {job['name']}", f"You {random.choice(job['lines'])}.", ok=True, lines=lines)
+        await self.track(ctx, "work")
+        if promoted and title == RANKS[-1]:
+            await self.track(ctx, "director")
 
     # ================================================================ activities
     async def activity(self, ctx: commands.Context, kind: str) -> None:
@@ -540,6 +622,9 @@ class Life(commands.Cog):
         title = {"fish": "🎣 Fishing", "hunt": "🏹 Hunting", "mine": "⛏️ Mining", "dig": "🪏 Digging"}[kind]
         await self.say(ctx, title + (" — RARE FIND!" if rare else ""), text, ok=True if got else None,
                        lines=["-# Sell it with `-sell <item>` or `-sellall`, or list it on the `-market`."])
+        await self.track(ctx, kind)
+        if got in ("golden_fish", "treasure"):
+            await self.track(ctx, got)
 
     @commands.command(name="fish", description="Go fishing (needs a Fishing Rod)")
     async def fish(self, ctx: commands.Context):
@@ -569,10 +654,12 @@ class Life(commands.Cog):
                               "the Hollywood Walk of Fame", "a laundromat in Glendale", "the beach at Santa Monica",
                               "an old jacket", "the LA Metro station"])
         if random.random() < 0.25:
-            return await self.say(ctx, "🔎 Search", f"You searched {spot} and found nothing.")
+            await self.say(ctx, "🔎 Search", f"You searched {spot} and found nothing.")
+            return await self.track(ctx, "search")
         n = random.randint(20, 180) * (2 if await self.has(uid, "phone") else 1)
         await self.trade(uid, money=n)
         await self.say(ctx, "🔎 Search", f"You searched {spot} and found {ui.money(n)}!", ok=True)
+        await self.track(ctx, "search")
 
     @commands.command(name="beg", description="Ask strangers for spare change")
     async def beg(self, ctx: commands.Context):
@@ -652,6 +739,8 @@ class Life(commands.Cog):
             extra = f"\n🏡 It earns {ui.money(it['income'])} a day — use `-collect`."
         await self.say(ctx, "🛒 Purchased", f"You bought {label(key, amount)} for {ui.money(cost)}.{extra}", ok=True,
                        lines=[f"**Wallet:** {ui.money(wallet)}"])
+        if it["cat"] in ("property", "vehicle", "dealership"):
+            await self.track(ctx, "buy", 0)
 
     @commands.command(name="sell", description="Sell items to the store (or crypto)")
     async def sell(self, ctx: commands.Context, *args: str):
@@ -679,6 +768,7 @@ class Life(commands.Cog):
             return await self.say(ctx, "Try again", "Your inventory changed.", ok=False)
         await self.say(ctx, "💰 Sold", f"You sold {label(key, qty)} for {ui.money(total)}.", ok=True,
                        lines=[f"**Wallet:** {ui.money(wallet)}"])
+        await self.track(ctx, "sell", total)
 
     @commands.command(name="sellall", description="Sell all your catches (fish, hunt, mine, dig)")
     async def sellall(self, ctx: commands.Context, kind: str = ""):
@@ -692,6 +782,7 @@ class Life(commands.Cog):
             return await self.say(ctx, "Try again", "Your inventory changed.", ok=False)
         await self.say(ctx, "💰 Sold everything", "\n".join(label(k, q) for k, q in items.items()), ok=True,
                        lines=[f"**Total:** {ui.money(total)}", f"**Wallet:** {ui.money(wallet)}"])
+        await self.track(ctx, "sell", total)
 
     @commands.command(name="inventory", aliases=["inv", "items", "bag"], description="Your items")
     async def inventory(self, ctx: commands.Context, member: Optional[discord.Member] = None):
@@ -705,7 +796,8 @@ class Life(commands.Cog):
         groups = {}
         for k, q in sorted(items.items(), key=lambda kv: -ITEMS[kv[0]]["value"] * kv[1]):
             groups.setdefault(ITEMS[k]["cat"], []).append(f"{label(k, q)} · {ui.money(ITEMS[k]['value'] * q)}")
-        names = {"tool": "🧰 Tools", "food": "🍔 Food", "vehicle": "🚗 Vehicles", "property": "🏡 Real Estate",
+        names = {"tool": "🧰 Tools", "food": "🍔 Food", "vehicle": "🚗 Vehicles", "dealership": "🚙 ER:LC Cars", "gear": "🎭 Heist Gear",
+                 "property": "🏡 Real Estate",
                  "education": "🎓 Education", "misc": "🎁 Extras", "fish": "🐟 Fish", "hunt": "🦌 Hunting",
                  "mine": "⛏️ Mining", "dig": "🪏 Finds"}
         for cat, rows in groups.items():
@@ -749,7 +841,8 @@ class Life(commands.Cog):
             if key == "energy_drink":
                 await self.bot.db.set(f"boost:work:{uid}", 1)
                 extra = " Your next `-work` has no wait."
-            return await self.say(ctx, f"{it['emoji']} Yum!", f"You had a {it['name']}. Energy: **{new}/{MAX_ENERGY}**.{extra}", ok=True)
+            await self.say(ctx, f"{it['emoji']} Yum!", f"You had a {it['name']}. Energy: **{new}/{MAX_ENERGY}**.{extra}", ok=True)
+            return await self.track(ctx, "eat")
         if key == "lottery_ticket":
             if await self.trade(uid, items={key: -1}) is None:
                 return await self.say(ctx, "No ticket", "Buy one with `-buy lottery`.", ok=False)
@@ -773,6 +866,8 @@ class Life(commands.Cog):
             return await self.say(ctx, "🎁 Mystery Box", f"Inside was {label(got)}!", ok=True)
         hints = {"tool": "Tools are used automatically by `-fish`, `-hunt`, `-mine`, `-dig` and your job.",
                  "vehicle": "Your best vehicle boosts your `-work` pay automatically.",
+                 "dealership": "Your best car boosts your `-work` pay, and some let you drive them in game.",
+                 "gear": "Heist gear is used automatically by `-heist` (see `-crew`).",
                  "property": "Properties earn money every day — use `-collect`.",
                  "education": "Education unlocks jobs — see `-jobs`."}
         await self.say(ctx, it["emoji"] + " " + it["name"], hints.get(it["cat"], "This item can be sold with `-sell`."))
@@ -791,6 +886,7 @@ class Life(commands.Cog):
         wallet = await self.trade(uid, money=total)
         await self.say(ctx, "🏡 Rent collected", "\n".join(f"{label(k, q)} · {ui.money(ITEMS[k]['income'] * q)}" for k, q in props.items()),
                        ok=True, lines=[f"**Total:** {ui.money(total)}", f"**Wallet:** {ui.money(wallet or 0)}"])
+        await self.track(ctx, "collect", 0)
 
     # ================================================================ slots
     @commands.command(name="slots", aliases=["slot"], description="Play the slot machine")
@@ -900,6 +996,8 @@ class Life(commands.Cog):
             return await self.say(ctx, "Not enough money", f"It costs {ui.money(row['price'])}. Withdraw with `-with`.", ok=False)
         await self.say(ctx, "🤝 Deal!", f"You bought {label(row['item'], row['qty'])} from <@{row['seller_id']}> "
                        f"for {ui.money(row['price'])}.", ok=True)
+        await self.stat_add(row["seller_id"], "market_sales", 1)
+        await self.check_achievements(row["seller_id"])
         seller = self.bot.get_user(row["seller_id"])
         if seller:
             try:
@@ -922,6 +1020,115 @@ class Life(commands.Cog):
         rows = await self.bot.db.all("SELECT * FROM market_listings WHERE seller_id = ? ORDER BY id DESC", (ctx.author.id,))
         await self.say(ctx, "📦 Your listings", "\n".join(f"`#{r['id']}` {label(r['item'], r['qty'])} — {ui.money(r['price'])}"
                                                           for r in rows if r["item"] in ITEMS) or "You have no listings.")
+
+    # ================================================================ quests & achievements
+    async def stat_add(self, uid: int, key: str, n: float = 1) -> dict:
+        stats = await self.bot.db.get(f"lstats:{uid}", {}) or {}
+        if n:
+            stats[key] = stats.get(key, 0) + n
+            await self.bot.db.set(f"lstats:{uid}", stats)
+        return stats
+
+    async def quest_state(self, uid: int) -> dict:
+        day = datetime.date.today().isoformat()
+        st = await self.bot.db.get(f"quests:{uid}", {}) or {}
+        if st.get("day") != day:
+            rnd = random.Random(f"{uid}:{day}")
+            picks = rnd.sample(list(QUESTS), 3)
+            qs = []
+            for k in picks:
+                lo, hi = QUESTS[k][2]
+                target = rnd.randint(lo, hi) if k != "sell" else rnd.randrange(lo, hi + 1, 500)
+                reward = int(target * QUESTS[k][3]) if k == "sell" else target * QUESTS[k][3]
+                qs.append({"k": k, "target": target, "prog": 0, "reward": reward, "done": False})
+            st = {"day": day, "list": qs, "bonus": False}
+            await self.bot.db.set(f"quests:{uid}", st)
+        return st
+
+    async def track(self, ctx: commands.Context, action: str, n: float = 1) -> None:
+        """Count an action for daily quests and achievements, pay rewards and tell the member."""
+        uid = ctx.author.id
+        stats = await self.stat_add(uid, action, n)
+        msgs = []
+        st = await self.quest_state(uid)
+        changed = False
+        for q in st["list"]:
+            if q["k"] == action and not q["done"]:
+                q["prog"] = min(q["target"], q["prog"] + n)
+                changed = True
+                if q["prog"] >= q["target"]:
+                    q["done"] = True
+                    await self.trade(uid, money=q["reward"])
+                    stats = await self.stat_add(uid, "quests", 1)
+                    goal = QUESTS[q["k"]][1].format(n=f"{q['target']:,}")
+                    msgs.append(f"📜 **Quest complete:** {goal} — +{ui.money(q['reward'])}")
+        if changed and all(q["done"] for q in st["list"]) and not st.get("bonus"):
+            st["bonus"] = True
+            bonus = int(cfg("economy", "quest_bonus", default=2500))
+            await self.trade(uid, money=bonus)
+            msgs.append(f"🎉 **All daily quests done!** Bonus +{ui.money(bonus)}")
+        if changed:
+            await self.bot.db.set(f"quests:{uid}", st)
+        msgs += await self.check_achievements(uid, stats, check_worth=action in ("sell", "work", "collect", "buy"))
+        if msgs:
+            await self.say(ctx, "🏆 Nice!", "\n".join(msgs), ok=True)
+
+    async def check_achievements(self, uid: int, stats: Optional[dict] = None, *, check_worth: bool = False) -> list[str]:
+        have = set(await self.bot.db.get(f"ach:{uid}", []) or [])
+        if len(have) >= len(ACHIEVEMENTS):
+            return []
+        stats = dict(stats if stats is not None else await self.bot.db.get(f"lstats:{uid}", {}) or {})
+        items = await self.inv(uid)
+        stats["property"] = sum(q for k, q in items.items() if ITEMS[k]["cat"] == "property")
+        stats["vehicles"] = sum(1 for k in items if ITEMS[k]["cat"] in ("vehicle", "dealership"))
+        if check_worth and "millionaire" not in have:
+            acc = await self.eco.account(uid)
+            stats["networth"] = (acc["wallet"] + acc["bank"] + sum(ITEMS[k]["value"] * q for k, q in items.items())
+                                 + await self.eco.crypto_value(uid))
+        out = []
+        for key, (emoji, name, how, stat, need, reward) in ACHIEVEMENTS.items():
+            if key not in have and stats.get(stat, 0) >= need:
+                have.add(key)
+                await self.trade(uid, money=reward)
+                out.append(f"{emoji} **Achievement unlocked: {name}** — {how}. +{ui.money(reward)}")
+        if out:
+            await self.bot.db.set(f"ach:{uid}", sorted(have))
+        return out
+
+    @commands.command(name="quests", aliases=["quest", "dailies"], description="Your 3 daily quests")
+    async def quests(self, ctx: commands.Context):
+        st = await self.quest_state(ctx.author.id)
+        p = ui.Panel("quests")
+        p.title(f"📜 {ctx.author.display_name}'s Daily Quests", 2)
+        rows = []
+        for q in st["list"]:
+            emoji, text, _, _ = QUESTS[q["k"]]
+            mark = ui.e("check") if q["done"] else emoji
+            goal = text.format(n=f"{q['target']:,}")
+            rows.append(f"{mark} **{goal}** — {ui.money(q['reward'])}\n"
+                        f"{ui.progress_bar(q['prog'], q['target'])} {int(q['prog']):,}/{q['target']:,}")
+        p.text("\n".join(rows))
+        tomorrow = int(datetime.datetime.combine(datetime.date.today() + datetime.timedelta(days=1), datetime.time()).timestamp())
+        p.text(f"-# Finish all three for a {ui.money(cfg('economy', 'quest_bonus', default=2500))} bonus · new quests <t:{tomorrow}:R>")
+        await self.reply(ctx, p)
+
+    @commands.command(name="achievements", aliases=["badges", "ach"], description="Achievements you've unlocked")
+    async def achievements(self, ctx: commands.Context, member: Optional[discord.Member] = None):
+        member = member or ctx.author
+        if member.id == ctx.author.id:
+            msgs = await self.check_achievements(member.id, check_worth=True)
+            if msgs:
+                await self.say(ctx, "🏆 Nice!", "\n".join(msgs), ok=True)
+        have = set(await self.bot.db.get(f"ach:{member.id}", []) or [])
+        p = ui.Panel("achievements")
+        p.title(f"🏆 {member.display_name}'s Achievements · {len(have)}/{len(ACHIEVEMENTS)}", 2)
+        p.text("\n".join(f"{emoji if k in have else '🔒'} **{name}** — {how} · {ui.money(reward)}"
+                         for k, (emoji, name, how, _, _, reward) in ACHIEVEMENTS.items()))
+        await self.reply(ctx, p)
+
+    @commands.command(name="dealership", aliases=["dealer", "cars"], description="Buy ER:LC cars")
+    async def dealership(self, ctx: commands.Context):
+        await self.reply(ctx, self.store_panel("dealership"))
 
     # ================================================================ components
     async def on_component(self, interaction: discord.Interaction, args: list[str]) -> None:

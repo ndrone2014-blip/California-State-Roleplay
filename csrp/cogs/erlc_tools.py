@@ -18,7 +18,8 @@ from ..erlc.client import ERLCError
 from ..settings import cfg
 
 log = logging.getLogger(__name__)
-EXTRA_FLAGS = {"Queue": True, "Staff": True, "JoinLogs": True, "KillLogs": True, "CommandLogs": True, "ModCalls": True}
+EXTRA_FLAGS = {"Queue": True, "Staff": True, "JoinLogs": True, "KillLogs": True, "CommandLogs": True, "ModCalls": True,
+               "Vehicles": True}
 
 
 def split_player(raw) -> tuple[str, Optional[int]]:
@@ -145,7 +146,9 @@ class ERLCTools(commands.Cog):
             "ModCalls": lambda e: f"🚨 **{split_player(e.get('Caller'))[0]}** called a moderator"
                                   + (f" — answered by **{split_player(e.get('Moderator'))[0]}**" if e.get("Moderator") else ""),
         }
-        lines: list[tuple[float, str]] = []
+        # kill logs and command logs can have their own channels (/setup channel erlc_kill_logs / erlc_command_logs)
+        routes = {"KillLogs": "erlc_kill_logs", "CommandLogs": "erlc_command_logs"}
+        lines: list[tuple[float, str, str]] = []
         for key, fmt in sections.items():
             entries = raw.get(key)
             if not isinstance(entries, list):
@@ -161,23 +164,26 @@ class ERLCTools(commands.Cog):
                 if ts > self.seen.get(key, 0.0):
                     newest = max(newest, ts)
                     if self.baseline_done:
-                        lines.append((ts, f"<t:{int(ts)}:T> " + fmt(e)))
+                        lines.append((ts, f"<t:{int(ts)}:T> " + fmt(e), routes.get(key, "erlc_logs")))
             self.seen[key] = newest
         self.baseline_done = True   # first poll after start-up only records what already happened
         if not lines:
             return
         lines.sort()
-        channel = await self.bot.channel("erlc_logs")
-        if channel is None:
-            return
-        chunk: list[str] = []
-        for _, line in lines:
-            if sum(len(x) + 1 for x in chunk) + len(line) > 3500:
+        by_channel: dict[int, tuple] = {}
+        for _, line, key in lines:
+            channel = await self.bot.channel(key) or await self.bot.channel("erlc_logs")
+            if channel is not None:
+                by_channel.setdefault(channel.id, (channel, []))[1].append(line)
+        for channel, chan_lines in by_channel.values():
+            chunk: list[str] = []
+            for line in chan_lines:
+                if sum(len(x) + 1 for x in chunk) + len(line) > 3500:
+                    await self._post_logs(channel, chunk)
+                    chunk = []
+                chunk.append(line)
+            if chunk:
                 await self._post_logs(channel, chunk)
-                chunk = []
-            chunk.append(line)
-        if chunk:
-            await self._post_logs(channel, chunk)
 
     async def _post_logs(self, channel, lines: list[str]) -> None:
         p = ui.Panel(None, footer=False)

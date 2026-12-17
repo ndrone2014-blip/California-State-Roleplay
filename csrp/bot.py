@@ -24,7 +24,7 @@ COGS = [
     "welcome", "help", "regulations", "roleplay", "staff", "giveaways", "suggestions", "departments",
     "logs", "antiping", "boosters", "events", "partnerships", "rpinfo", "voice", "news",
     "erlc_events", "maintenance", "appeals", "staff_tools", "community",
-    "security", "session_tools", "rp_tools", "honeypot", "life",
+    "security", "session_tools", "rp_tools", "honeypot", "life", "erlc_plus", "crews",
 ]
 
 # Channel and role keys used by /setup. key -> description
@@ -78,6 +78,15 @@ CHANNEL_KEYS = {
     "erlc_joins": "Someone joined the ER:LC server (player card with avatar)",
     "erlc_leaves": "Someone left the ER:LC server",
     "erlc_detections": "Automatic RDM / team kill / spawn kill / NLR / combat log alerts",
+    "modcalls": "In-game mod calls with Claim / Done buttons (staff channel)",
+    "priority": "Priority & peacetime panel (live)",
+    "priority_requests": "Where staff approve priority requests (optional, defaults to the mod calls channel)",
+    "vehicle_alerts": "Restricted / banned vehicle alerts (optional, defaults to the detections channel)",
+    "player_alerts": "'We need players!' alerts (optional, defaults to the sessions channel)",
+    "status": "Bot & server status panel (live)",
+    "erlc_kill_logs": "In-game kill logs (optional, defaults to erlc_logs)",
+    "erlc_command_logs": "In-game command logs (optional, defaults to erlc_logs)",
+    "heists": "Heist announcements (optional)",
     "appeals": "Ban appeals to review (Accept & unban / Deny)",
     "rosters": "Live department rosters panel",
     "trainings": "Department trainings with sign-ups",
@@ -98,6 +107,7 @@ ROLE_KEYS = {
     "verified": "Given after Roblox verification",
     "unverified": "Removed after verification (optional)",
     "session_ping": "Pinged when a session starts (Session Notification)",
+    "modcall_ping": "Pinged for new in-game mod calls (optional, defaults to the staff role)",
     "staff": "Staff team: moderation, sessions, dispatch control",
     "management": "Management: reviews applications, economy admin",
     "support": "Answers General Support tickets",

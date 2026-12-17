@@ -40,6 +40,9 @@ TITLES = {
     "roast": "ROAST CHAT", "banned_list": "BANNED LIST",
     "profile": "PROFILE", "jobs": "JOBS", "store": "STORE", "inventory": "INVENTORY", "player_market": "PLAYER MARKET",
     "commands": "COMMANDS", "help": "HELP CENTER",
+    "live_map": "LIVE MAP", "modcall": "MOD CALL", "priority": "PRIORITY", "status": "SERVER STATUS",
+    "vehicle_alert": "VEHICLE ALERT", "players_needed": "PLAYERS NEEDED", "crews": "CREWS", "heist": "HEIST",
+    "quests": "DAILY QUESTS", "achievements": "ACHIEVEMENTS",
 }
 SUB_PLAIN, SUB_SCRIPT = "Experience More in", "California"
 TAG_BOLD, TAG_LIGHT = "CALIFORNIA STATE", "ROLEPLAY"

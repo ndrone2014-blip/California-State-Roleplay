@@ -177,7 +177,7 @@ Using anything on this list without permission is **Fail RP** and leads to a kic
 • **Emergency vehicles driven by civilians** — police, fire, EMS and DOT vehicles are for on-duty members of that team only.
 
 **🔒 Restricted vehicles (role needed)**
-• **Supercars and exotics** (Surrey, Falcon Heritage, Ferdinand and similar) — **Server Booster** or **VIP** role only.
+• **Supercars and exotics** (Chevlon Corbeta, Surrey, Falcon Heritage, Ferdinand and similar) — **Server Booster** or **VIP** role only. Owning the car in our economy dealership (`-dealership`) also counts for the Corbeta. The bot checks this automatically.
 • **Unmarked and slick-top police vehicles** — approved detectives, supervisors and command only.
 • **Motorcycles in pursuits** — no motorcycle pursuits unless a supervisor approves it.
 
@@ -990,6 +990,73 @@ text = """
 **Calling for help**
 • Use the dispatch channel or in-game 911 with a clear location.
 """
+
+# ---------------------------------------------------------------------------- live map (dashboard "Live Map" button)
+# Uses the official ER:LC map (downloaded once from api.erlc.gg and shrunk so it fits small hosts).
+[map]
+who_can_see = "everyone"                     # everyone / verified / staff
+hide_civilians = false                       # true: only Police, Sheriff, Fire and DOT are drawn
+style = "auto"                               # auto (snow in Dec-Feb, fall otherwise) / fall / snow
+postals = true                               # show postal codes on the map
+units_per_pixel = 1.0                        # only change these if the dots look shifted
+offset_x = 0
+offset_z = 0
+
+# ---------------------------------------------------------------------------- in-game mod calls
+[modcalls]
+ping = true                                  # ping the modcall_ping role (or staff) for each call
+pm_player = true                             # tell the player in game that a staff member is coming when it's claimed
+
+# ---------------------------------------------------------------------------- priority & peacetime
+[priority]
+cooldown_minutes = 20
+announce_in_game = true
+
+# ---------------------------------------------------------------------------- vehicle checks
+# Each rule: vehicles (part of the ER:LC car name) and who may drive them. A rule with no roles, items or boosters
+# means the car is banned for everyone. items = economy dealership cars that unlock it. Staff are never flagged.
+[vehicle_checks]
+enabled = true
+pm_player = true                             # in-game PM asking them to despawn it
+alert_unverified = true                      # also alert for players who haven't verified (we can't see their roles)
+repeat_minutes = 20
+
+[[vehicle_checks.rules]]
+name = "Banned hypercar"
+vehicles = ["Strugatti Ettore"]
+
+[[vehicle_checks.rules]]
+name = "Chevlon Corbeta (Booster, VIP or dealership owner)"
+vehicles = ["Chevlon Corbeta"]
+boosters = true
+roles = ["booster_perks"]
+items = ["dealer_corbeta"]
+
+[[vehicle_checks.rules]]
+name = "Supercars (Booster or VIP)"
+vehicles = ["Surrey", "Falcon Heritage", "Ferdinand"]
+boosters = true
+roles = ["booster_perks"]
+
+# ---------------------------------------------------------------------------- low player alerts
+[low_players]
+threshold = 8                                # alert when fewer players than this are in game…
+after_minutes = 10                           # …for this long
+cooldown_minutes = 90
+ping_role = "session_ping"
+
+# ---------------------------------------------------------------------------- paychecks for playing
+[paychecks]
+enabled = true
+every_minutes = 10
+civilian = 60
+on_duty = 120                                # Police, Sheriff, Fire / EMS, DOT
+
+# ---------------------------------------------------------------------------- crews & heists (-crew, -heist)
+[crews]
+create_cost = 25000
+max_members = 12
+heist_cooldown_hours = 2
 
 # ---------------------------------------------------------------------------- California Daily News
 # Real Los Angeles & California news. /news shows staff a preview (Post / Next stories / Write my own / Cancel).
