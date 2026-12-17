@@ -3,6 +3,10 @@
 Category -> urgency -> short form -> private channel with a ticket card: Claim / Unclaim, Request close, Close,
 and a staff-only urgency switcher. Close requests auto-close after a while if nobody answers. On close the opener gets
 a DM summary with a 1-5 star rating, and a transcript goes to the ticket log.
+
+AI assistant: in categories marked `ai = true` the bot answers the member's questions itself (using the server's rules and
+info) until a staff member claims the ticket or talks in it. "Talk to staff" hands over at any time.
+Inactivity: when nobody has talked for `inactive_ping_minutes`, staff are pinged again — repeating until the ticket is closed.
 """
 from __future__ import annotations
 
@@ -16,10 +20,28 @@ import discord
 from discord import app_commands
 from discord.ext import commands, tasks
 
+import logging
+import re
+
 from .. import ui
+from ..ai.manager import AIUnavailable
 from ..bot import CSRPBot, staff_only
 from ..settings import cfg
 from ..util import fmt_duration
+
+log = logging.getLogger(__name__)
+
+AI_SYSTEM = """You are the support assistant for {server}, a Roblox ER:LC (Emergency Response: Liberty County) roleplay community.
+You are answering inside a private support ticket ({category}). Be friendly, short and professional (2-6 sentences, Discord markdown).
+Rules for you:
+- Only use the server information below. If the answer is not there, or the member needs a decision (unbans, refunds, reports,
+  role changes, punishments, purchases), say a staff member will help them shortly. Never invent rules, prices, links or promises.
+- Never claim to be a human. Never ask for passwords, Roblox cookies or personal information.
+- Don't ping anyone. Don't repeat the whole rulebook; quote only what helps.
+- If the member says thanks / it's solved, tell them they can press **Request close**.
+
+SERVER INFORMATION
+{knowledge}"""
 
 URGENCY = {
     "low": ("🟢", "Low", "No rush — general questions", 0x3BA55D),
@@ -78,10 +100,21 @@ class Tickets(commands.Cog):
         self.bot = bot
         bot.route("ticket", self.on_component)
         bot.register_panel("assistance", "assistance", self.panel, "Assistance tickets")
+        self.open_channels: set[int] = set()
+        self.ai_busy: dict[int, float] = {}
         self.auto_close.start()
+        self.inactivity.start()
+
+    async def cog_load(self) -> None:
+        try:
+            rows = await self.bot.db.all("SELECT channel_id FROM tickets WHERE status = 'open'")
+            self.open_channels = {r["channel_id"] for r in rows}
+        except Exception:   # noqa: BLE001 - database not ready yet; filled as tickets open
+            pass
 
     def cog_unload(self):
         self.auto_close.cancel()
+        self.inactivity.cancel()
 
     # ================================================================ panel
     async def panel(self) -> ui.Panel:
@@ -142,6 +175,10 @@ class Tickets(commands.Cog):
             if not (staff or opener):
                 return await ui.respond_text(interaction, "Not allowed", ok=False)
             await interaction.response.send_modal(CloseModal(self))
+        elif action == "human":
+            if not (staff or opener):
+                return await ui.respond_text(interaction, "Not allowed", ok=False)
+            await self.hand_over(interaction, row)
         elif action == "seturg":
             if not staff:
                 return await ui.respond_text(interaction, "Not allowed", "Only staff can change the urgency.", ok=False)
@@ -173,11 +210,17 @@ class Tickets(commands.Cog):
         extra = {k: v for k, v in fields.items() if not k.startswith("_")}
         if extra:
             p.text("\n".join(f"**{k}**\n{v}" for k, v in extra.items()))
-        p.text("-# Thanks for reaching out! Please don't ping staff — they'll be with you shortly.")
+        ai_on = await self.ai_active(row)
+        if ai_on:
+            p.text(f"-# {ui.e('info')} Our **AI assistant** will try to answer your question right away. It stops as soon as a "
+                   "staff member claims this ticket. Press **Talk to staff** if you'd rather wait for a person.")
+        else:
+            p.text("-# Thanks for reaching out! Please don't ping staff — they'll be with you shortly.")
         p.sep()
         claimed_now = bool(row.get("claimed_by"))
         p.buttons(ui.button("Unclaim" if claimed_now else "Claim", ui.cid("ticket", "claim"),
                             style=discord.ButtonStyle.secondary if claimed_now else discord.ButtonStyle.success, emoji="csrp:check"),
+                  ui.button("Talk to staff", ui.cid("ticket", "human"), emoji="csrp:staff") if ai_on else None,
                   ui.button("Request close", ui.cid("ticket", "reqclose"), emoji="csrp:clock"),
                   ui.button("Close", ui.cid("ticket", "close"), style=discord.ButtonStyle.danger, emoji="csrp:lock"))
         p.select(discord.ui.Select(custom_id=ui.cid("ticket", "seturg"), placeholder="Change urgency (staff)", options=urgency_options()))
@@ -252,8 +295,12 @@ class Tickets(commands.Cog):
             await msg.pin()
         except discord.HTTPException:
             pass
+        self.open_channels.add(channel.id)
+        await self.bot.db.set(f"ticket:last:{tid}", time.time())
         d, n, _, _ = URGENCY[urgency]
         await ui.respond_text(interaction, f"{ui.e('check')} Ticket opened", f"{channel.mention} — {d} {n} urgency.", ok=True)
+        if await self.ai_active(row):
+            asyncio.create_task(self.ai_reply(channel, row, f"Subject: {subject}\n{details}"))
 
     # ================================================================ actions
     async def claim(self, interaction: discord.Interaction, row: dict) -> None:
@@ -261,6 +308,8 @@ class Tickets(commands.Cog):
             return await ui.respond_text(interaction, "Already claimed", f"Claimed by <@{row['claimed_by']}>.", ok=False)
         new = None if row["claimed_by"] == interaction.user.id else interaction.user.id
         await self.bot.db.execute("UPDATE tickets SET claimed_by = ? WHERE id = ?", (new, row["id"]))
+        if new:
+            await self.bot.db.set(f"ticket:ai_off:{row['id']}", 1)
         text = (f"🙋 {interaction.user.mention} has claimed this ticket and will be assisting you." if new
                 else f"↩️ {interaction.user.mention} unclaimed this ticket.")
         await interaction.response.send_message(text, allowed_mentions=discord.AllowedMentions.none())
@@ -316,6 +365,9 @@ class Tickets(commands.Cog):
         await self.bot.db.execute("UPDATE tickets SET status = 'closed', closed_at = ?, closed_by = ?, reason = ? WHERE id = ?",
                                   (time.time(), closer.id, reason, row["id"]))
         await self.bot.db.delete(f"ticket:closereq:{row['id']}")
+        self.open_channels.discard(row["channel_id"])
+        for k in ("last", "pinged", "pings", "ai_off", "ai_count"):
+            await self.bot.db.delete(f"ticket:{k}:{row['id']}")
         cat = categories().get(row["category"], {"name": row["category"]})
         d, n, _, _ = URGENCY.get(row.get("urgency") or "normal", URGENCY["normal"])
         claimed = f"<@{row['claimed_by']}>" if row["claimed_by"] else "nobody"
@@ -362,6 +414,138 @@ class Tickets(commands.Cog):
         handled = f"<@{row['claimed_by']}>" if row["claimed_by"] else "nobody"
         await self.bot.log_to("ticket_logs", ui.card(f"Ticket #{tid:04d} rated {'⭐' * stars}", lines=[
             f"**By:** <@{row['user_id']}>", f"**Handled by:** {handled}"]))
+
+    # ================================================================ AI assistant
+    async def ai_active(self, row: dict) -> bool:
+        if not cfg("tickets", "ai_assistant", default=True) or not (self.bot.ai and self.bot.ai.enabled):
+            return False
+        if not categories().get(row["category"], {}).get("ai") or row.get("claimed_by"):
+            return False
+        if await self.bot.db.get(f"ticket:ai_off:{row['id']}"):
+            return False
+        return int(await self.bot.db.get(f"ticket:ai_count:{row['id']}") or 0) < int(cfg("tickets", "ai_max_replies", default=12))
+
+    @staticmethod
+    def knowledge() -> str:
+        """What the ticket AI is allowed to know: server basics, rules, roleplay info and the ticket categories."""
+        parts = [f"Server: {ui.brand()}. ER:LC private server join code: {cfg('erlc', 'join_code', default='')}."]
+        sess = cfg("sessions", default={}) or {}
+        if sess.get("schedule"):
+            parts.append(f"Session times: {sess['schedule']}")
+        extra = (cfg("tickets", "ai_extra_knowledge", default="") or "").strip()
+        if extra:
+            parts.append(extra)
+        parts.append("Ticket categories: " + "; ".join(f"{c['name']} ({c.get('description', '')})" for c in categories().values()))
+        for r in cfg("regulations", default=[]):
+            if r.get("staff_only"):
+                continue
+            parts.append(f"## {r.get('name')}\n{(r.get('text') or '').strip()[:2200]}")
+        for r in cfg("roleplay_info", default=[]):
+            parts.append(f"## {r.get('name') or r.get('title') or r.get('key')}\n{(r.get('text') or '').strip()[:1200]}")
+        for f in cfg("applications", "forms", default=[]):
+            parts.append(f"Application form: {f.get('name')} — {f.get('description', '')}")
+        text = re.sub(r"<a?:\w+:\d+>", "", "\n\n".join(parts))
+        return text[:14000]
+
+    async def ai_reply(self, channel: discord.TextChannel, row: dict, latest: str) -> None:
+        if time.time() - self.ai_busy.get(channel.id, 0) < 6:
+            return
+        self.ai_busy[channel.id] = time.time()
+        history = []
+        try:
+            async for m in channel.history(limit=14):
+                if m.content and not m.content.startswith(("🔒", "🙋", "↩️", "➕", "➖")):
+                    who = "Assistant" if m.author.id == self.bot.user.id else ("Member" if m.author.id == row["user_id"] else "Staff")
+                    history.append(f"{who}: {m.content[:600]}")
+        except discord.HTTPException:
+            pass
+        history.reverse()
+        cat = categories().get(row["category"], {}).get("name", "Support")
+        prompt = ("Conversation so far:\n" + "\n".join(history[-12:]) + f"\n\nMember's latest message:\n{latest[:1500]}\n\n"
+                  "Write the assistant's reply.")
+        try:
+            async with channel.typing():
+                resp = await self.bot.ai.generate(system=AI_SYSTEM.format(server=ui.brand(), category=cat, knowledge=self.knowledge()),
+                                                  prompt=prompt, max_tokens=400, temperature=0.4, timeout=25)
+        except (AIUnavailable, asyncio.TimeoutError, discord.HTTPException) as e:
+            log.info("Ticket AI unavailable: %s", e)
+            return
+        text = re.sub(r"@(everyone|here)", "@\u200b\\1", (resp.text or "").strip())[:1800]
+        fresh = await self.bot.db.one("SELECT * FROM tickets WHERE id = ?", (row["id"],))
+        if not text or not fresh or fresh["status"] != "open" or not await self.ai_active(fresh):
+            return   # staff took over while the AI was thinking
+        count = int(await self.bot.db.get(f"ticket:ai_count:{row['id']}") or 0) + 1
+        await self.bot.db.set(f"ticket:ai_count:{row['id']}", count)
+        note = "-# 🤖 Automated answer from our AI assistant · a staff member can still help — press **Talk to staff**."
+        if count >= int(cfg("tickets", "ai_max_replies", default=12)):
+            note = "-# 🤖 That's all the assistant can do here — a staff member will take over from now on."
+        try:
+            await channel.send(f"{text}\n{note}", allowed_mentions=discord.AllowedMentions.none())
+        except discord.HTTPException:
+            pass
+
+    async def hand_over(self, interaction: discord.Interaction, row: dict) -> None:
+        await self.bot.db.set(f"ticket:ai_off:{row['id']}", 1)
+        role = await self.bot.role(categories().get(row["category"], {}).get("role", "support"))
+        mention = role.mention if role else "Support team"
+        await interaction.response.send_message(
+            f"👋 {mention}, {interaction.user.mention} would like to talk to a staff member. The AI assistant has stopped.",
+            allowed_mentions=discord.AllowedMentions(roles=True))
+        await self.refresh(row["id"])
+
+    @commands.Cog.listener()
+    async def on_message(self, message: discord.Message) -> None:
+        if message.author.bot or message.channel.id not in self.open_channels or not message.guild:
+            return
+        row = await self.row(message.channel.id)
+        if not row:
+            return
+        await self.bot.db.set(f"ticket:last:{row['id']}", time.time())
+        await self.bot.db.delete(f"ticket:pings:{row['id']}")
+        if message.author.id != row["user_id"] and await self.can_handle(message.author, row):
+            if not await self.bot.db.get(f"ticket:ai_off:{row['id']}"):
+                await self.bot.db.set(f"ticket:ai_off:{row['id']}", 1)    # a staff member is talking: the AI steps back
+                await self.refresh(row["id"])
+            return
+        if message.author.id == row["user_id"] and message.content and await self.ai_active(row):
+            await self.ai_reply(message.channel, row, message.content)
+
+    # ================================================================ inactivity reminders
+    @tasks.loop(minutes=5)
+    async def inactivity(self):
+        minutes = float(cfg("tickets", "inactive_ping_minutes", default=30))
+        if minutes <= 0 or self.bot.user is None:
+            return
+        now = time.time()
+        for row in await self.bot.db.all("SELECT * FROM tickets WHERE status = 'open' AND close_requested_by IS NULL"):
+            ch = self.bot.get_channel(row["channel_id"])
+            if not isinstance(ch, discord.TextChannel):
+                continue
+            last = float(await self.bot.db.get(f"ticket:last:{row['id']}") or row["created_at"])
+            pinged = float(await self.bot.db.get(f"ticket:pinged:{row['id']}") or 0)
+            if now - max(last, pinged) < minutes * 60:
+                continue
+            count = int(await self.bot.db.get(f"ticket:pings:{row['id']}") or 0) + 1
+            if row.get("claimed_by"):
+                who = [f"<@{row['claimed_by']}>"]
+            else:
+                role = await self.bot.role(categories().get(row["category"], {}).get("role", "support"))
+                who = [role.mention] if role else []
+            if count >= int(cfg("tickets", "inactive_escalate_after", default=3)) and (mgmt := await self.bot.role("management")):
+                who.append(mgmt.mention)
+            waited = fmt_duration(now - last)
+            text = (f"⏰ {' '.join(who) or 'Support team'} — this ticket has had no activity for **{waited}**. "
+                    f"<@{row['user_id']}> is still waiting for help. (Reminder #{count})")
+            try:
+                await ch.send(text, allowed_mentions=discord.AllowedMentions(users=True, roles=True))
+            except discord.HTTPException:
+                continue
+            await self.bot.db.set(f"ticket:pinged:{row['id']}", now)
+            await self.bot.db.set(f"ticket:pings:{row['id']}", count)
+
+    @inactivity.before_loop
+    async def _ready_inactivity(self):
+        await self.bot.wait_until_ready()
 
     @tasks.loop(minutes=15)
     async def auto_close(self):

@@ -684,6 +684,12 @@ Need assistance? Open a ticket by choosing a category below. You'll choose how u
 response_time = "10 minutes"
 max_open_per_user = 3
 auto_close_hours = 24                        # after a close request, close automatically if nobody answers (0 = off)
+inactive_ping_minutes = 30                   # nobody has talked for this long -> ping staff again (repeats until closed, 0 = off)
+inactive_escalate_after = 3                  # after this many reminders Management is pinged too
+ai_assistant = true                          # AI answers in tickets marked `ai = true` until a staff member claims or talks
+ai_max_replies = 12                          # AI replies per ticket before it hands over to staff
+ai_extra_knowledge = """
+"""                                          # extra facts the ticket AI may use (FAQ, links, prices…)
 
 [[tickets.categories]]
 key = "general"
@@ -691,6 +697,7 @@ name = "General Support"
 emoji = "csrp:ticket"
 description = "Questions or help that our support team can handle."
 role = "support"
+ai = true                                    # the AI assistant tries to answer first
 
 [[tickets.categories]]
 key = "player_report"
@@ -733,6 +740,7 @@ name = "Department Support"
 emoji = "csrp:police"
 description = "LAPD, CHP, LAFD, Caltrans and Communications questions."
 role = "department_heads"
+ai = true
 fields = [
   { label = "Department (LAPD, CHP, LAFD, Caltrans, Comms)", style = "short" },
 ]
@@ -743,6 +751,7 @@ name = "Partnerships"
 emoji = "csrp:link"
 description = "Partner your server with California State Roleplay."
 role = "partnership_team"
+ai = true
 fields = [
   { label = "Server name & invite link", style = "short" },
   { label = "Member count", style = "short" },
@@ -755,6 +764,7 @@ name = "Purchases & Marketplace"
 emoji = "csrp:money"
 description = "Buy paid ads, custom roles, or ask about a purchase."
 role = "management"
+ai = true
 fields = [
   { label = "What would you like to buy?", style = "short" },
 ]
@@ -765,6 +775,7 @@ name = "Bot / Technical Issue"
 emoji = "csrp:info"
 description = "Something with the bot or server isn't working."
 role = "management"
+ai = true
 
 [[tickets.categories]]
 key = "management"
