@@ -242,26 +242,12 @@ class ConsistencyTests(unittest.TestCase):
         import difflib
         self.assertGreater(difflib.SequenceMatcher(None, "troll_king", "troll_king2").ratio(), 0.8)
 
-    def test_holiday_themes(self):
-        import datetime
-        import tempfile
+    def test_no_holiday_themes(self):
         from csrp import themes
-        self.assertEqual(themes.theme_for(datetime.date(2026, 12, 12)), "christmas")
-        self.assertEqual(themes.theme_for(datetime.date(2027, 1, 2)), "newyear")
-        self.assertEqual(themes.theme_for(datetime.date(2026, 10, 31)), "halloween")
-        self.assertEqual(themes.theme_for(datetime.date(2026, 7, 4)), "july4")
-        self.assertIsNone(themes.theme_for(datetime.date(2026, 5, 5)))
-        self.assertIsNone(themes.current("off", 0))
-        self.assertEqual(themes.current("halloween", 0), "halloween")
-        old = themes.CACHE
-        themes.CACHE = Path(tempfile.mkdtemp())
-        try:
-            for th in themes.THEMES:
-                for name in ("sessions", "footer"):
-                    out = themes.themed_path(ROOT / "assets" / "banners" / f"{name}.png", th)
-                    self.assertNotEqual(out.parent, ROOT / "assets" / "banners", th)
-        finally:
-            themes.CACHE = old
+        self.assertFalse(hasattr(themes, "THEMES"))
+        self.assertGreaterEqual(themes.VERSION, 3)
+        src = (ROOT / "csrp" / "ui.py").read_text(encoding="utf-8")
+        self.assertNotIn("themed_path", src)
 
     def test_honeypot_assets_and_hidden_providers(self):
         self.assertIn("honeypot", BANNERS)

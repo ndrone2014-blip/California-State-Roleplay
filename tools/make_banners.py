@@ -139,161 +139,132 @@ def shadowed_text(img: Image.Image, xy, text: str, fnt, *, anchor="ls", blur=7, 
     ImageDraw.Draw(img).text(xy, text, font=fnt, fill=(255, 255, 255), anchor=anchor)
 
 
-# ------------------------------------------------------------------ banner (night style: matches the CSRP logo)
-import math
-import random
+# ------------------------------------------------------------------ banner (professional style)
+# Dark navy, California gold accents, Montserrat (bundled in assets/fonts), the badge on a slanted panel.
+SS = 2                                   # drawn at 2x, then scaled down = crisp edges
+GOLD = (214, 170, 74)
+JOIN_CODE = "CALRPX"
+try:
+    import tomllib
+    for _p in (ROOT / "config.toml", ROOT / "config.example.toml"):
+        if _p.exists():
+            JOIN_CODE = tomllib.loads(_p.read_text(encoding="utf-8")).get("erlc", {}).get("join_code", JOIN_CODE) or JOIN_CODE
+            break
+except Exception:   # noqa: BLE001
+    pass
 
 
-def ridge(w: int, base: float, amp: float, seed: int, peaks: int) -> list:
-    """A mountain ridge line: a few big peaks plus small jagged detail."""
-    rnd = random.Random(seed)
-    phases = [rnd.uniform(0, math.tau) for _ in range(4)]
-    pts = []
-    for x in range(0, w + 8, 8):
-        t = x / w
-        y = base
-        y -= amp * 0.55 * (0.5 + 0.5 * math.sin(t * math.tau * peaks * 0.5 + phases[0]))
-        y -= amp * 0.30 * (0.5 + 0.5 * math.sin(t * math.tau * peaks * 1.3 + phases[1]))
-        y -= amp * 0.10 * (0.5 + 0.5 * math.sin(t * math.tau * peaks * 4.1 + phases[2]))
-        y -= amp * 0.05 * rnd.random()
-        pts.append((x, y))
-    return pts
+def mont(size: int, weight: int = 800) -> ImageFont.FreeTypeFont:
+    f = ImageFont.truetype(str(FONTS / "Montserrat-Variable.ttf"), size)
+    f.set_variation_by_axes([weight])
+    return f
 
 
-def palm(d: ImageDraw.ImageDraw, x: float, ground: float, height: float, lean: float, fill) -> None:
-    """A palm tree silhouette: curved tapering trunk and drooping fronds."""
-    top = (x + lean * height, ground - height)
-    n = 24
-    left, right = [], []
-    for i in range(n + 1):
-        t = i / n
-        cx = x + lean * height * (t ** 1.6)
-        cy = ground - height * t
-        wdt = height * (0.045 - 0.025 * t)
-        left.append((cx - wdt, cy))
-        right.append((cx + wdt, cy))
-    d.polygon(left + right[::-1], fill=fill)
-    for k in range(9):
-        ang = math.radians(-180 + k * 22.5 + (lean * 20))
-        length = height * (0.42 if k in (0, 8) else 0.5)
-        droop = height * (0.30 if k in (0, 1, 7, 8) else 0.14)
-        pts_a, pts_b = [], []
-        for i in range(13):
-            t = i / 12
-            px = top[0] + math.cos(ang) * length * t
-            py = top[1] + math.sin(ang) * length * t * 0.55 + droop * t * t
-            w = height * 0.055 * math.sin(math.pi * min(1, t * 1.15))
-            nx, ny = -math.sin(ang), math.cos(ang)
-            pts_a.append((px + nx * w, py + ny * w))
-            pts_b.append((px - nx * w * 0.4, py - ny * w * 0.4))
-        d.polygon(pts_a + pts_b[::-1], fill=fill)
-    d.ellipse((top[0] - height * 0.035, top[1] - height * 0.03, top[0] + height * 0.035, top[1] + height * 0.04), fill=fill)
-
-
-def make_background(_sky=None) -> Image.Image:
-    img = hgradient(W, H, (10, 11, 14), (28, 30, 35)).convert("RGBA")
-    # soft light behind the badge
-    glow = Image.new("L", (W, H), 0)
-    ImageDraw.Draw(glow).ellipse((W - 820, -260, W - 60, H + 260), fill=95)
-    img.alpha_composite(Image.merge("RGBA", (Image.new("L", (W, H), 150),) * 3 + (glow.filter(ImageFilter.GaussianBlur(150)),)))
-    # far mountains, then nearer hills (very faint, like the reference)
-    for base, amp, seed, peaks, col in ((H * 0.80, H * 0.30, 3, 5, (60, 63, 71, 120)), (H * 0.93, H * 0.22, 9, 7, (36, 38, 44, 200))):
-        layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        ImageDraw.Draw(layer).polygon(ridge(W, base, amp, seed, peaks) + [(W, H), (0, H)], fill=col)
-        img.alpha_composite(layer.filter(ImageFilter.GaussianBlur(2)))
-    # palm silhouettes on the right, around the badge
-    k = 2
-    pl = Image.new("RGBA", (W * k, H * k), (0, 0, 0, 0))
-    pd = ImageDraw.Draw(pl)
-    for x, h, lean in ((0.655, 0.30, -0.12), (0.695, 0.40, 0.08), (0.735, 0.33, 0.16), (0.915, 0.36, -0.10), (0.955, 0.50, 0.06),
-                       (0.99, 0.34, -0.14)):
-        palm(pd, x * W * k, H * k + 6, h * H * k, lean, (8, 9, 11, 235))
-    img.alpha_composite(pl.resize((W, H), Image.LANCZOS))
-    # dark fade at the bottom and on the left so the title stays readable
-    shade = Image.new("L", (W, H), 0)
-    sd = ImageDraw.Draw(shade)
-    for y in range(H):
-        sd.line([(0, y), (W, y)], fill=int(110 * max(0, (y - H * 0.75) / (H * 0.25))))
-    img.alpha_composite(Image.merge("RGBA", (Image.new("L", (W, H), 0),) * 3 + (shade,)))
-    left = hgradient(W, H, (120, 120, 120), (0, 0, 0)).convert("L").point(lambda p: int(p * 0.9))
-    img.alpha_composite(Image.merge("RGBA", (Image.new("L", (W, H), 6),) * 3 + (left,)))
-    return img
-
-
-def spaced(d: ImageDraw.ImageDraw, xy, text: str, fnt, spacing: float, fill="white") -> float:
-    """Letter-spaced text; returns the x after the last letter."""
+def tracked(d: ImageDraw.ImageDraw, xy, text: str, f, track: float, fill) -> float:
+    """Letter-spaced text (baseline at xy). Returns the x after the last letter."""
     x, y = xy
     for ch in text:
-        d.text((x, y), ch, font=fnt, fill=fill, anchor="ls")
-        x += d.textlength(ch, font=fnt) + spacing
+        d.text((x, y), ch, font=f, fill=fill, anchor="ls")
+        x += d.textlength(ch, font=f) + track
     return x
 
 
+def tracked_width(d: ImageDraw.ImageDraw, text: str, f, track: float) -> float:
+    return sum(d.textlength(c, font=f) for c in text) + track * (len(text) - 1)
+
+
+def make_background(w: int, h: int) -> tuple[Image.Image, int, int]:
+    img = Image.new("RGB", (w, h), (9, 11, 17))
+    g = Image.linear_gradient("L").rotate(90).resize((w, h))
+    img = Image.composite(Image.new("RGB", (w, h), (20, 26, 40)), img, g.point(lambda p: int(p * 0.9))).convert("RGBA")
+    glow = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(glow).ellipse((w * 0.62, -h * 0.4, w * 1.12, h * 1.4), fill=140)
+    glow = glow.filter(ImageFilter.GaussianBlur(160 * SS))
+    img.alpha_composite(Image.merge("RGBA", (Image.new("L", (w, h), 38), Image.new("L", (w, h), 52), Image.new("L", (w, h), 84), glow)))
+    tex = Image.new("L", (w, h), 0)
+    td = ImageDraw.Draw(tex)
+    for x in range(-h, w, 14 * SS):
+        td.line((x, h, x + h, 0), fill=255, width=1)
+    img.alpha_composite(Image.merge("RGBA", (Image.new("L", (w, h), 255),) * 3 + (tex.point(lambda p: int(p * 0.035)),)))
+    px, slant = int(w * 0.63), int(h * 0.22)
+    panel = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(panel).polygon([(px + slant, 0), (w, 0), (w, h), (px, h)], fill=(255, 255, 255, 10))
+    img.alpha_composite(panel)
+    d = ImageDraw.Draw(img)
+    d.line((px + slant, 0, px, h), fill=GOLD + (200,), width=3 * SS)
+    d.line((px + slant + 18 * SS, 0, px + 18 * SS, h), fill=GOLD + (60,), width=SS)
+    return img, px, slant
+
+
 def make_banner(title: str, logo_w: Image.Image, logo_f: Image.Image, sky=None) -> Image.Image:
-    img = make_background()
-    d = ImageDraw.Draw(img)
-
-    # badge on the right with a white edge, soft glow and drop shadow
-    target_h = int(H * 0.86)
-    big = logo_f.resize((int(logo_f.size[0] * target_h / logo_f.size[1]), target_h), Image.LANCZOS)
-    bx, by = W - big.size[0] - 120, (H - target_h) // 2 + 4
+    w, h = W * SS, H * SS
+    img, px, slant = make_background(w, h)
+    # badge on the right panel: soft shadow + faint warm glow
+    th = int(h * 0.80)
+    big = logo_f.resize((int(logo_f.width * th / logo_f.height), th), Image.LANCZOS)
+    cx = px + slant // 2 + (w - px - slant // 2) // 2
+    bx, by = cx - big.width // 2, (h - th) // 2
     a = big.getchannel("A")
-    halo = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    halo.paste(Image.new("RGBA", big.size, (255, 255, 255, 255)), (bx, by), a.point(lambda v: int(v * 0.35)))
-    img.alpha_composite(halo.filter(ImageFilter.GaussianBlur(30)))
-    sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    sh.paste(Image.new("RGBA", big.size, (0, 0, 0, 255)), (bx + 10, by + 14), a.point(lambda v: int(v * 0.7)))
-    img.alpha_composite(sh.filter(ImageFilter.GaussianBlur(12)))
+    sh = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    sh.paste(Image.new("RGBA", big.size, (0, 0, 0, 255)), (bx + 8 * SS, by + 14 * SS), a.point(lambda v: int(v * 0.75)))
+    img.alpha_composite(sh.filter(ImageFilter.GaussianBlur(16 * SS)))
+    gl = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    gl.paste(Image.new("RGBA", big.size, (255, 236, 190, 255)), (bx, by), a.point(lambda v: int(v * 0.22)))
+    img.alpha_composite(gl.filter(ImageFilter.GaussianBlur(26 * SS)))
     img.alpha_composite(big, (bx, by))
-
-    # tag line:  ——  CALIFORNIA STATE ROLEPLAY
-    fb, fl = poppins(30, "Bold"), poppins(30, "Regular")
-    d.rounded_rectangle((74, 104, 120, 110), radius=3, fill="white")
-    x = spaced(d, (140, 118), TAG_BOLD, fb, 5)
-    spaced(d, (x + 12, 118), TAG_LIGHT, fl, 5, fill=(225, 227, 232))
-
-    # big title (heavy italic, shrinks to fit left of the badge)
-    max_w = bx - 120
-    size = 190
-    while size > 70:
-        tf = poppins(size, "BoldItalic")
-        if d.textlength(title, font=tf) + size * 0.04 <= max_w:
-            break
-        size -= 6
-    ty = 264 if size >= 150 else 250
-    sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(sh).text((66, ty + 8), title, font=tf, fill=(0, 0, 0, 170), anchor="ls", stroke_width=3, stroke_fill=(0, 0, 0, 170))
-    img.alpha_composite(sh.filter(ImageFilter.GaussianBlur(9)))
     d = ImageDraw.Draw(img)
-    d.text((62, ty), title, font=tf, fill="white", anchor="ls", stroke_width=max(2, size // 55), stroke_fill="white")
-
-    # Experience More in **California**
-    fp, fpb = poppins(48, "Regular"), poppins(48, "Bold")
-    d.text((74, 360), SUB_PLAIN + " ", font=fp, fill="white", anchor="ls")
-    d.text((74 + d.textlength(SUB_PLAIN + " ", font=fp), 360), SUB_SCRIPT, font=fpb, fill="white", anchor="ls")
-
-    # thin edge + rounded corners
-    d.rounded_rectangle((1, 1, W - 2, H - 2), radius=RADIUS - 18, outline=(58, 60, 66), width=2)
-    out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    out.paste(img, (0, 0), rounded_mask((W, H), RADIUS - 18))
-    return out
+    x0 = 86 * SS
+    # title: as big as fits (max 136 px)
+    maxw = px - x0 - 70 * SS
+    size = 136 * SS
+    while True:
+        tf = mont(size, 900)
+        if tracked_width(d, title, tf, SS) <= maxw or size < 64 * SS:
+            break
+        size -= 4 * SS
+    hb = tf.getbbox("H")
+    cap = hb[3] - hb[1]
+    block = 24 * SS + 26 * SS + cap + 30 * SS + 8 * SS + 44 * SS + 26 * SS
+    ey = (h - block) // 2 - 8 * SS + 24 * SS
+    # eyebrow
+    d.polygon([(x0, ey - 10 * SS), (x0 + 9 * SS, ey - 19 * SS), (x0 + 18 * SS, ey - 10 * SS), (x0 + 9 * SS, ey - SS)], fill=GOLD)
+    tracked(d, (x0 + 34 * SS, ey), "CALIFORNIA STATE ROLEPLAY", mont(24 * SS, 700), 6 * SS, GOLD)
+    ty = ey + 26 * SS + cap
+    shd = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    tracked(ImageDraw.Draw(shd), (x0 + 4 * SS, ty + 8 * SS), title, tf, SS, (0, 0, 0, 170))
+    img.alpha_composite(shd.filter(ImageFilter.GaussianBlur(10 * SS)))
+    d = ImageDraw.Draw(img)
+    tracked(d, (x0, ty), title, tf, SS, (255, 255, 255))
+    bar = ty + 30 * SS
+    d.rounded_rectangle((x0, bar, x0 + 110 * SS, bar + 8 * SS), radius=4 * SS, fill=GOLD)
+    sy = bar + 72 * SS
+    sf, sb = mont(33 * SS, 500), mont(33 * SS, 700)
+    d.text((x0, sy), SUB_PLAIN + " ", font=sf, fill=(201, 206, 216), anchor="ls")
+    d.text((x0 + d.textlength(SUB_PLAIN + " ", font=sf), sy), SUB_SCRIPT, font=sb, fill=GOLD, anchor="ls")
+    tracked(d, (x0, h - 34 * SS), f"ER:LC PRIVATE SERVER   •   JOIN CODE  {JOIN_CODE}", mont(17 * SS, 600), 3 * SS, (110, 118, 134))
+    d.rounded_rectangle((1, 1, w - 2, h - 2), radius=26 * SS, outline=(40, 46, 60), width=2 * SS)
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    out.paste(img, (0, 0), rounded_mask((w, h), 26 * SS))
+    return out.resize((W, H), Image.LANCZOS)
 
 
 def make_footer() -> Image.Image:
-    w, h = 1600, 74
-    img = hgradient(w, h, (12, 13, 16), (30, 32, 37)).convert("RGBA")
+    w, h = 1600 * SS, 74 * SS
+    img = Image.new("RGB", (w, h), (9, 11, 17))
+    g = Image.linear_gradient("L").rotate(90).resize((w, h))
+    img = Image.composite(Image.new("RGB", (w, h), (20, 26, 40)), img, g).convert("RGBA")
     d = ImageDraw.Draw(img)
-    fp, fpb = poppins(30, "Regular"), poppins(30, "Bold")
-    total = d.textlength(SUB_PLAIN + " ", font=fp) + d.textlength(SUB_SCRIPT, font=fpb)
-    x = (w - total) / 2
-    d.text((x, h // 2 + 11), SUB_PLAIN + " ", font=fp, fill="white", anchor="ls")
-    d.text((x + d.textlength(SUB_PLAIN + " ", font=fp), h // 2 + 11), SUB_SCRIPT, font=fpb, fill="white", anchor="ls")
-    d.rounded_rectangle((x - 70, h // 2 - 2, x - 30, h // 2 + 2), radius=2, fill=(200, 202, 208))
-    d.rounded_rectangle((x + total + 30, h // 2 - 2, x + total + 70, h // 2 + 2), radius=2, fill=(200, 202, 208))
-    d.rounded_rectangle((1, 1, w - 2, h - 2), radius=h // 2 - 1, outline=(58, 60, 66), width=2)
+    f = mont(22 * SS, 700)
+    text = "EXPERIENCE MORE IN CALIFORNIA"
+    tw = tracked_width(d, text, f, 7 * SS)
+    x = (w - tw) / 2
+    tracked(d, (x, h / 2 + 8 * SS), text, f, 7 * SS, GOLD)
+    for x1, x2 in ((x - 150 * SS, x - 40 * SS), (x + tw + 40 * SS, x + tw + 150 * SS)):
+        d.rounded_rectangle((x1, h / 2 - 2 * SS, x2, h / 2 + 1 * SS), radius=SS, fill=GOLD + (170,))
+    d.rounded_rectangle((1, 1, w - 2, h - 2), radius=h // 2, outline=(40, 46, 60), width=2 * SS)
     out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     out.paste(img, (0, 0), rounded_mask((w, h), h // 2))
-    return out
+    return out.resize((1600, 74), Image.LANCZOS)
 
 
 def main() -> None:
@@ -312,7 +283,7 @@ def main() -> None:
     f.resize((OUT_W, int(f.height * OUT_W / f.width)), Image.LANCZOS).save(OUT / "footer.png", optimize=True)
     for name in ("banner_stars.jpg", "banner_stripes.png", "banner_skyline.png"):
         Image.open(SRC / name).convert("RGB").save(OUT / ("csrp_" + Path(name).stem.replace("banner_", "") + ".png"), optimize=True)
-    print(f"Wrote {len(TITLES)} banners (night style), footer and logos to {OUT}")
+    print(f"Wrote {len(TITLES)} banners (professional style), footer and logos to {OUT}")
 
 
 if __name__ == "__main__":

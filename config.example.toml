@@ -1211,12 +1211,6 @@ max_employees = 5                            # +1 per level
 [callsigns]
 pattern = "^[A-Z0-9]{1,4}(-[A-Z0-9]{1,4})?$"
 
-# ---------------------------------------------------------------------------- holiday themes
-# Banners get snow & lights (Christmas), confetti (New Year), hearts (Valentine's), fireworks (4th of July),
-# bats (Halloween) or leaves (Thanksgiving). "auto" = by date. Change it from Discord with /setup theme.
-[theme]
-mode = "auto"
-
 # ---------------------------------------------------------------------------- welcome
 [welcome]
 enabled = true

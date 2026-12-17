@@ -77,6 +77,7 @@ def quick_join_url() -> str:
 
 # Default accent colour (the bar on the left of a panel) for each banner, when a panel doesn't choose its own.
 # Override any of them in config.toml:  [branding.colors]  sessions = "5B9BD5"
+BRAND_GOLD = 0xD6AA4A     # California gold: the accent bar of every panel (matches the banners)
 BANNER_COLORS = {
     "dashboard": 0x6FA8DC, "information": 0x6FA8DC, "about": 0x6FA8DC, "sessions": 0x5B9BD5, "session_vote": 0x5865F2,
     "regulations": 0xE5B13A, "staff_rules": 0x9B59B6, "verification": 0x3BA55D, "applications": 0x5865F2,
@@ -91,32 +92,25 @@ BANNER_COLORS = {
 
 def banner_color(banner: Optional[str]) -> Optional[int]:
     if not banner:
-        return accent()
+        return accent() if accent() is not None else BRAND_GOLD
     raw = str(cfg("branding", "colors", banner, default="") or "").lstrip("#")
     if raw:
         try:
             return int(raw, 16)
         except ValueError:
             pass
-    return accent() if accent() is not None else BANNER_COLORS.get(banner)
+    return accent() if accent() is not None else BRAND_GOLD
 
 
 def brand() -> str:
     return cfg("branding", "server_name", default="California State Roleplay")
 
 
-def current_theme() -> Optional[str]:
-    """Holiday theme in use right now (None = normal banners). See csrp/themes.py."""
-    from . import themes
-    return themes.current(str(cfg("theme", "mode", default="auto")), float(cfg("events", "utc_offset_hours", default=-8)))
-
-
 def banner_file(key: str) -> Optional[discord.File]:
-    from . import themes
     path = BANNERS / f"{key}.png"
     if not path.exists():
         return None
-    return discord.File(themes.themed_path(path, current_theme()), filename=f"{key}.png")
+    return discord.File(path, filename=f"{key}.png")
 
 
 def quote(text: str) -> str:

@@ -111,8 +111,7 @@ class Setup(commands.GroupCog, group_name="setup", group_description="Configure 
         self.theme_watch.start()
 
     async def cog_load(self) -> None:
-        from .. import themes
-        themes.OVERRIDE = await self.bot.db.get("theme:mode") or None
+        pass
 
     def cog_unload(self) -> None:
         self.theme_watch.cancel()
@@ -130,12 +129,10 @@ class Setup(commands.GroupCog, group_name="setup", group_description="Configure 
 
     @tasks.loop(minutes=30)
     async def theme_watch(self) -> None:
-        """When a holiday starts or ends, every posted panel is re-drawn with the new banners."""
+        """When the banner artwork changes (themes.VERSION), every posted panel is re-drawn once with the new banners."""
         from .. import themes
-        now = ui.current_theme() or "none"
-        art = str(themes.VERSION)      # bumped when the banner artwork changes -> every posted panel gets the new banners
-        if await self.bot.db.get("theme:last") != now or await self.bot.db.get("banners:version") != art:
-            await self.bot.db.set("theme:last", now)
+        art = str(themes.VERSION)
+        if await self.bot.db.get("banners:version") != art:
             await self.bot.db.set("banners:version", art)
             await self.refresh_all_panels()
 
@@ -178,27 +175,6 @@ class Setup(commands.GroupCog, group_name="setup", group_description="Configure 
         await ui.respond_text(interaction, "Honeypot ready", f"{ch.mention} is the trap. Anyone who isn't staff and types there is "
                               f"removed automatically (`[honeypot] action` in config.toml: softban / ban / kick / timeout).{warn}\n"
                               "-# Keep it visible to everyone near the top: bots post in the first channels they see.", ok=True)
-
-    @app_commands.command(name="theme", description="Holiday banners: automatic by date, off, or force one")
-    @app_commands.choices(theme=[app_commands.Choice(name=n, value=v) for v, n in (
-        ("auto", "Automatic (by date)"), ("off", "Off (normal banners)"), ("christmas", "Christmas"), ("newyear", "New Year"),
-        ("valentines", "Valentine's Day"), ("july4", "4th of July"), ("halloween", "Halloween"), ("thanksgiving", "Thanksgiving"))])
-    async def theme(self, interaction: discord.Interaction, theme: app_commands.Choice[str]):
-        from .. import themes
-        await interaction.response.defer(ephemeral=True, thinking=True)
-        if theme.value == "auto":
-            await self.bot.db.delete("theme:mode")
-            themes.OVERRIDE = None
-        else:
-            await self.bot.db.set("theme:mode", theme.value)
-            themes.OVERRIDE = theme.value
-        now = ui.current_theme()
-        await self.bot.db.set("theme:last", now or "none")
-        n = await self.refresh_all_panels()
-        dates = ("\n**Automatic dates:** Christmas Dec 1–30 · New Year Dec 31–Jan 3 · Valentine's Feb 7–14 · 4th of July Jul 1–7 · "
-                 "Halloween Oct 15–31 · Thanksgiving Nov 20–30")
-        await ui.respond_text(interaction, "Theme updated", f"**Now showing:** {themes.NAMES.get(now, 'normal banners')}\n"
-                              f"Re-drew {n} posted panel(s) with the new banners." + dates, ok=True)
 
     # -------- tools that live in other modules (kept under /setup so they don't use extra slash-command slots)
     @app_commands.command(name="doctor", description="Health check: channels, roles, permissions, AI, ER:LC, voice")
