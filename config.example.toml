@@ -686,8 +686,8 @@ max_open_per_user = 3
 auto_close_hours = 24                        # after a close request, close automatically if nobody answers (0 = off)
 inactive_ping_minutes = 30                   # nobody has talked for this long -> ping staff again (repeats until closed, 0 = off)
 inactive_escalate_after = 3                  # after this many reminders Management is pinged too
-ai_assistant = true                          # AI answers in tickets marked `ai = true` until a staff member claims or talks
-ai_max_replies = 12                          # AI replies per ticket before it hands over to staff
+ai_assistant = true                          # AI answers question tickets until a staff member presses Claim
+ai_max_replies = 25                          # AI answers per ticket before it hands over to staff
 ai_extra_knowledge = """
 """                                          # extra facts the ticket AI may use (FAQ, links, prices…)
 

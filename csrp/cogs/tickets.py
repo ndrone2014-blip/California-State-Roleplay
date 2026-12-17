@@ -4,8 +4,9 @@ Category -> urgency -> short form -> private channel with a ticket card: Claim /
 and a staff-only urgency switcher. Close requests auto-close after a while if nobody answers. On close the opener gets
 a DM summary with a 1-5 star rating, and a transcript goes to the ticket log.
 
-AI assistant: in categories marked `ai = true` the bot answers the member's questions itself (using the server's rules and
-info) until a staff member claims the ticket or talks in it. "Talk to staff" hands over at any time.
+AI assistant: in question categories the bot answers the member's questions itself (using the server's rules, info and
+channels, e.g. "where do I apply?" → #applications) until a staff member claims the ticket, up to 25 answers per ticket.
+"Talk to staff" hands over at any time.
 Inactivity: when nobody has talked for `inactive_ping_minutes`, staff are pinged again — repeating until the ticket is closed.
 """
 from __future__ import annotations
@@ -40,6 +41,10 @@ Rules for you:
 - Never claim to be a human. Never ask for passwords, Roblox cookies or personal information.
 - Don't ping anyone. Don't repeat the whole rulebook; quote only what helps.
 - If the member says thanks / it's solved, tell them they can press **Request close**.
+- When the answer is a place in the Discord (apply for staff, rules, sessions, support, verify…), point them to the right
+  channel from the CHANNELS list and write the channel exactly as given there, like <#123456789> — Discord turns it into
+  a clickable channel. Pick the channel whose name fits best (e.g. "apply" → the applications channel).
+- Don't sign your messages and don't say you are an AI or an assistant.
 
 SERVER INFORMATION
 {knowledge}"""
@@ -213,8 +218,8 @@ class Tickets(commands.Cog):
             p.text("\n".join(f"**{k}**\n{v}" for k, v in extra.items()))
         ai_on = await self.ai_active(row)
         if ai_on:
-            p.text(f"-# {ui.e('info')} Our **AI assistant** will try to answer your question right away. It stops as soon as a "
-                   "staff member claims this ticket. Press **Talk to staff** if you'd rather wait for a person.")
+            p.text(f"-# {ui.e('info')} You'll get an answer right away while you wait. When a staff member claims this ticket "
+                   "they take over. Press **Talk to staff** if you'd rather wait for a person.")
         else:
             p.text("-# Thanks for reaching out! Please don't ping staff — they'll be with you shortly.")
         p.sep()
@@ -426,7 +431,31 @@ class Tickets(commands.Cog):
             return False
         if await self.bot.db.get(f"ticket:ai_off:{row['id']}"):
             return False
-        return int(await self.bot.db.get(f"ticket:ai_count:{row['id']}") or 0) < int(cfg("tickets", "ai_max_replies", default=12))
+        return int(await self.bot.db.get(f"ticket:ai_count:{row['id']}") or 0) < int(cfg("tickets", "ai_max_replies", default=25))
+
+    async def channels_text(self, member: Optional[discord.Member]) -> str:
+        """Every channel the member can see, grouped by category, as <#id> so the AI can point to them."""
+        g = self.bot.guild
+        if g is None:
+            return ""
+        lines = []
+        for cat, chans in g.by_category():
+            visible = [c for c in chans if isinstance(c, (discord.TextChannel, discord.ForumChannel))
+                       and (member is None or c.permissions_for(member).view_channel)
+                       and not c.name.startswith(("🟢", "🟡", "🟠", "🔴"))]       # skip other tickets
+            if not visible:
+                continue
+            clean = lambda n: re.sub(r"[^\w\s\-&']", "", n).replace("|", " ").strip(" -")   # noqa: E731
+            lines.append(f"[{clean(cat.name) if cat else 'No category'}] " + ", ".join(f"{clean(c.name)} = <#{c.id}>" for c in visible))
+        # what each bot feature's channel is for (e.g. applications, verification, regulations)
+        from ..bot import CHANNEL_KEYS
+        known = []
+        for key, desc in CHANNEL_KEYS.items():
+            cid = await self.bot.channel_id(key)
+            ch = g.get_channel(cid) if cid else None
+            if ch and (member is None or ch.permissions_for(member).view_channel):
+                known.append(f"{desc.split('(')[0].strip()}: <#{cid}>")
+        return "CHANNELS (by category)\n" + "\n".join(lines) + ("\n\nWHAT CHANNELS ARE FOR\n" + "\n".join(known) if known else "")
 
     @staticmethod
     def knowledge() -> str:
@@ -468,7 +497,9 @@ class Tickets(commands.Cog):
                   "Write the assistant's reply.")
         try:
             async with channel.typing():
-                resp = await self.bot.ai.generate(system=AI_SYSTEM.format(server=ui.brand(), category=cat, knowledge=self.knowledge()),
+                member = channel.guild.get_member(row["user_id"])
+                know = (await self.channels_text(member))[:5000] + "\n\n" + self.knowledge()
+                resp = await self.bot.ai.generate(system=AI_SYSTEM.format(server=ui.brand(), category=cat, knowledge=know),
                                                   prompt=prompt, max_tokens=400, temperature=0.4, timeout=25)
         except (AIUnavailable, asyncio.TimeoutError, discord.HTTPException) as e:
             log.info("Ticket AI unavailable: %s", e)
@@ -479,11 +510,11 @@ class Tickets(commands.Cog):
             return   # staff took over while the AI was thinking
         count = int(await self.bot.db.get(f"ticket:ai_count:{row['id']}") or 0) + 1
         await self.bot.db.set(f"ticket:ai_count:{row['id']}", count)
-        note = "-# 🤖 Automated answer from our AI assistant · a staff member can still help — press **Talk to staff**."
-        if count >= int(cfg("tickets", "ai_max_replies", default=12)):
-            note = "-# 🤖 That's all the assistant can do here — a staff member will take over from now on."
+        note = ""
+        if count >= int(cfg("tickets", "ai_max_replies", default=25)):
+            note = "\n-# A staff member will take over from here."
         try:
-            await channel.send(f"{text}\n{note}", allowed_mentions=discord.AllowedMentions.none())
+            await channel.send(f"{text}{note}", allowed_mentions=discord.AllowedMentions.none())
         except discord.HTTPException:
             pass
 
@@ -505,11 +536,8 @@ class Tickets(commands.Cog):
             return
         await self.bot.db.set(f"ticket:last:{row['id']}", time.time())
         await self.bot.db.delete(f"ticket:pings:{row['id']}")
-        if message.author.id != row["user_id"] and await self.can_handle(message.author, row):
-            if not await self.bot.db.get(f"ticket:ai_off:{row['id']}"):
-                await self.bot.db.set(f"ticket:ai_off:{row['id']}", 1)    # a staff member is talking: the AI steps back
-                await self.refresh(row["id"])
-            return
+        if message.author.id != row["user_id"]:
+            return       # staff (or someone added) talking: the AI keeps helping until a staff member presses Claim
         if message.author.id == row["user_id"] and message.content and await self.ai_active(row):
             await self.ai_reply(message.channel, row, message.content)
 
@@ -583,7 +611,7 @@ class Tickets(commands.Cog):
                 if m.author.bot and m.author.id != self.bot.user.id:
                     continue
                 if m.author.id == self.bot.user.id:
-                    if m.content and "Automated answer" in m.content:
+                    if m.content and not m.content.startswith(("🔒", "🙋", "↩️", "➕", "➖", "👋", "⏰", "✅", "❌", "<@")):
                         convo.append(f"Assistant: {m.content[:400]}")
                         last_human = last_human or "assistant"
                     continue
